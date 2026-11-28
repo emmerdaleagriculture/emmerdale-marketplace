@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_messages: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string | null
+          link: string | null
+          read_at: string | null
+          sender: string
+          submission_id: string | null
+          user_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind?: string | null
+          link?: string | null
+          read_at?: string | null
+          sender: string
+          submission_id?: string | null
+          user_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string | null
+          link?: string | null
+          read_at?: string | null
+          sender?: string
+          submission_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       bank_detail_changes: {
         Row: {
           contractor_id: string

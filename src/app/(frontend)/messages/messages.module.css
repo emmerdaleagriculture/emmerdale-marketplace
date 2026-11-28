@@ -109,3 +109,13 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Admin messages, pinned above the conversations. */
+.pinned {
+  border-color: var(--jd-green);
+}
+.pinnedAvatar {
+  background: var(--jd-yellow);
+  color: var(--on-yellow);
+  font-size: 14px;
+}

@@ -450,8 +450,8 @@ export async function clearClientNoteAction(
  * the price closed and marked withdrawn (so the admin list's range leaves
  * it out), the contractor's quote no longer standing (position, market
  * data), their invitation back to 'viewed' so they can price again, and
- * the reason logged and, unless no_email is ticked, emailed to the
- * contractor (sq_price_withdrawn) with the way back in.
+ * the reason logged and, unless no_notify is ticked, sent to the
+ * contractor in their admin messages and by email (sq_price_withdrawn).
  */
 export async function withdrawClientQuoteAction(
   _prev: FormState,
@@ -463,7 +463,7 @@ export async function withdrawClientQuoteAction(
   const reason = String(formData.get('reason') ?? '').trim();
   if (!submissionId || !clientQuoteId) return { error: 'Missing the price.' };
   if (!reason) return { error: 'Say why you are withdrawing it.' };
-  const notify = formData.get('no_email') !== '1';
+  const notify = formData.get('no_notify') !== '1';
 
   const { data, error } = await createServiceRoleClient().rpc('sq_withdraw_client_quote', {
     p_submission_id: submissionId,
@@ -476,7 +476,7 @@ export async function withdrawClientQuoteAction(
     console.error('[admin] sq_withdraw_client_quote failed:', error);
     return { error: 'Could not withdraw that price, so nothing was changed. Try again.' };
   }
-  const result = data as { ok: boolean; reason?: string; told?: boolean } | null;
+  const result = data as { ok: boolean; reason?: string; told?: boolean; emailed?: boolean } | null;
   if (!result?.ok) {
     return {
       error:
@@ -489,11 +489,11 @@ export async function withdrawClientQuoteAction(
   refresh(submissionId);
   return {
     ok: true,
-    message: result.told
-      ? 'withdrawn, contractor emailed'
-      : notify
-        ? 'withdrawn, but there is no email for the contractor: tell them yourself'
-        : 'withdrawn, not emailed',
+    message: !result.told
+      ? 'withdrawn, contractor not told'
+      : result.emailed
+        ? 'withdrawn, contractor messaged and emailed'
+        : 'withdrawn, contractor messaged on the site (no email address)',
   };
 }
 

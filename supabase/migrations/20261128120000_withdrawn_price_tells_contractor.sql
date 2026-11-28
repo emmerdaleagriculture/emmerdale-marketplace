@@ -9,6 +9,9 @@
 -- first: an overload with a defaulted fifth argument would make PostgREST's
 -- four-argument call ambiguous.
 --
+-- The same notice goes into their admin messages (20261128110000), so it is
+-- on the site as well as in their inbox.
+--
 -- Deploy send-emails first (it must know sq_price_withdrawn), then this.
 -- The app passes p_notify only after this is applied.
 
@@ -32,6 +35,7 @@ declare
   v_inv uuid;
   v_token text;
   v_told boolean := false;
+  v_emailed boolean := false;
 begin
   if coalesce(trim(p_reason), '') = '' then
     return jsonb_build_object('ok', false, 'reason', 'no_reason');
@@ -66,7 +70,7 @@ begin
     select token into v_token from job_invitations
      where submission_id = v_cq.submission_id and contractor_id = v_cq.contractor_id;
     if v_ct.email is not null then
-      v_told := sq_notify_once(v_cq.submission_id, v_cq.contractor_id::text || ':withdrawn:' || v_cq.id,
+      v_emailed := sq_notify_once(v_cq.submission_id, v_cq.contractor_id::text || ':withdrawn:' || v_cq.id,
         'sq_price_withdrawn', v_ct.email, jsonb_build_object(
           'service', sq_service_label(v_js.service_id, v_js.service_verbatim),
           'postcode_district', split_part(v_js.postcode, ' ', 1),
@@ -74,6 +78,21 @@ begin
           'job_open', v_js.status = 'quotes_receiving',
           'token', v_token));
     end if;
+    -- On the site too, whether or not there is an email address.
+    insert into admin_messages (user_id, sender, body, kind, submission_id, link)
+    values (
+      v_cq.contractor_id, 'admin',
+      'We''ve taken your price for the '
+        || coalesce(sq_service_label(v_js.service_id, v_js.service_verbatim), 'land work') || ' job'
+        || coalesce(' in ' || nullif(split_part(v_js.postcode, ' ', 1), ''), '')
+        || ' off the customer''s list, so they can no longer see or accept it.'
+        || E'\n\nWhy: ' || trim(p_reason)
+        || case when v_js.status = 'quotes_receiving' and v_token is not null
+             then E'\n\nThe job is still open, so you can send a new price.' else '' end,
+      'price_withdrawn', v_cq.submission_id,
+      case when v_js.status = 'quotes_receiving' and v_token is not null then '/quote/' || v_token end
+    );
+    v_told := true;
   end if;
 
   perform log_job_event(
@@ -82,11 +101,12 @@ begin
       'client_quote_id', v_cq.id,
       'contractor_id', v_cq.contractor_id,
       'client_price_pence', v_cq.client_price_pence,
-      'contractor_told', v_told
+      'contractor_told', v_told,
+      'contractor_emailed', v_emailed
     )
   );
 
-  return jsonb_build_object('ok', true, 'told', v_told);
+  return jsonb_build_object('ok', true, 'told', v_told, 'emailed', v_emailed);
 end;
 $function$;
 

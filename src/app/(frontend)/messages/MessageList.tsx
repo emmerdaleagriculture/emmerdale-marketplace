@@ -9,7 +9,18 @@ import s from './messages.module.css';
  * The conversations, with a search box over them: by name, job or message.
  * The list is already loaded, so searching is instant and never a fetch.
  */
-export function MessageList({ threads, empty }: { threads: InboxThread[]; empty: string }) {
+type Pinned = { last: { body: string; when: string; mine: boolean } | null; unread: number };
+
+export function MessageList({
+  threads,
+  empty,
+  pinned = null,
+}: {
+  threads: InboxThread[];
+  empty: string;
+  /** Admin messages, our conversation with them, above the rest; null hides it. */
+  pinned?: Pinned | null;
+}) {
   const [q, setQ] = useState('');
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -27,6 +38,26 @@ export function MessageList({ threads, empty }: { threads: InboxThread[]; empty:
           <span className={s.srOnly}>Search messages</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, job or message" autoComplete="off" />
         </label>
+      )}
+      {pinned && !q.trim() && (
+        <div className={s.list} style={{ marginBottom: 10 }}>
+          <Link href="/messages/admin" className={`${s.thread} ${s.pinned}`}>
+            <span className={`${s.avatar} ${s.pinnedAvatar}`} aria-hidden="true">
+              EA
+            </span>
+            <span style={{ minWidth: 0 }}>
+              <span className={s.name}>Emmerdale Agriculture</span>
+              <span className={s.job}> · Admin messages</span>
+              <div className={`${s.last} ${pinned.unread > 0 ? s.unreadLast : ''}`}>
+                {pinned.last ? `${pinned.last.mine ? 'You: ' : ''}${pinned.last.body}` : 'Notices about your account and jobs. Write to us here.'}
+              </div>
+            </span>
+            <span className={s.meta}>
+              {pinned.last && <span>{pinned.last.when}</span>}
+              {pinned.unread > 0 && <span className={s.count}>{pinned.unread}</span>}
+            </span>
+          </Link>
+        </div>
       )}
       {shown.length === 0 ? (
         <div className={s.empty}>{threads.length === 0 ? empty : `Nothing matches “${q.trim()}”.`}</div>
