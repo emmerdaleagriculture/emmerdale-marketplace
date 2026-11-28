@@ -81,7 +81,7 @@ const SQ_CONTRACTOR_KINDS = new Set([
   'sq_job_amended', 'sq_message_to_contractor',
   'sq_visit_reminder', 'sq_visit_accepted', 'sq_visit_declined',
   'sq_weekly_digest', 'sq_thread_visit_to_contractor', 'sq_job_withdrawn', 'sq_price_passed',
-  'sq_contact_warning', 'directory_enquiry', 'sq_members_first_notice', 'sq_pro_offer',
+  'sq_price_withdrawn', 'sq_contact_warning', 'directory_enquiry', 'sq_members_first_notice', 'sq_pro_offer',
 ]);
 
 /** The customer's reason for passing on a price, in the contractor's email. */
@@ -1647,6 +1647,31 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
           `included, send a revised price and they’ll see it as new:\n${SITE_URL}/quote/${p.token}\n\n` +
           `If not, nothing else is needed. Thanks for pricing it.`,
       };
+
+    // An admin took this contractor's price off the customer's list
+    // (sq_withdraw_client_quote, 20261128120000), with the admin's own
+    // reason. Their invitation is back to 'viewed', so the way back in is a
+    // fresh price, while the job is still taking them.
+    case 'sq_price_withdrawn': {
+      const where = `${p.service ?? 'land work'}${p.postcode_district ? `, ${p.postcode_district}` : ''}`;
+      const reason = typeof p.reason === 'string' && p.reason.trim() ? p.reason.trim() : null;
+      return {
+        subject: `We’ve withdrawn your price: ${where}`,
+        text:
+          `We’ve taken your price for the ${p.service ?? 'land work'} job` +
+          `${p.postcode_district ? ` in ${p.postcode_district}` : ''} off the customer’s list, ` +
+          `so they can no longer see or accept it.
+
+` +
+          (reason ? `Why: ${reason}
+
+` : '') +
+          (p.job_open && p.token
+            ? `The job is still open. You can send a new price here and the customer will see it as new:\n${SITE_URL}/quote/${p.token}\n\n`
+            : '') +
+          `If you think we’ve got this wrong, reply to this email.`,
+      };
+    }
 
     case 'sq_message_to_contractor':
       return {

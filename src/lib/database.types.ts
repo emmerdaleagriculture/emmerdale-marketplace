@@ -5044,6 +5044,7 @@ export type Database = {
         Args: {
           p_actor_id: string
           p_client_quote_id: string
+          p_notify?: boolean
           p_reason: string
           p_submission_id: string
         }

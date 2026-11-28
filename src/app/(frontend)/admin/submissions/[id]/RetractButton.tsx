@@ -18,12 +18,13 @@ const EMPTY: FormState = {};
  * is the one that does it.
  *
  * kind="price" is the same retraction for the whole price: it comes off the
- * customer's list (withdrawClientQuoteAction). Telling the contractor why
- * is left to you, in your own words.
+ * customer's list (withdrawClientQuoteAction), and the contractor is
+ * emailed the reason as written (sq_price_withdrawn), unless you tick the
+ * box because you have already told them.
  */
 const COPY = {
   note: { button: 'Clear', placeholder: 'Why are you pulling it?', busy: 'Clearing…', done: 'cleared' },
-  price: { button: 'Withdraw', placeholder: 'Why are you withdrawing it?', busy: 'Withdrawing…', done: 'withdrawn' },
+  price: { button: 'Withdraw', placeholder: 'Why? The contractor is emailed this', busy: 'Withdrawing…', done: 'withdrawn' },
 };
 
 export function RetractButton({
@@ -42,7 +43,7 @@ export function RetractButton({
   const [asking, setAsking] = useState(false);
   const copy = COPY[kind];
 
-  if (state.ok) return <small> · {copy.done}</small>;
+  if (state.ok) return <small> · {state.message && kind === 'price' ? state.message : copy.done}</small>;
 
   if (!asking) {
     return (
@@ -67,8 +68,14 @@ export function RetractButton({
         placeholder={copy.placeholder}
         required
         maxLength={200}
-        style={{ fontSize: 12, padding: '4px 8px', minWidth: 180 }}
+        style={{ fontSize: 12, padding: '4px 8px', minWidth: 220 }}
       />
+      {kind === 'price' && (
+        <label style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <input type="checkbox" name="no_email" value="1" />
+          Don’t email them
+        </label>
+      )}
       <button
         type="submit"
         className={f.btnGhost}
