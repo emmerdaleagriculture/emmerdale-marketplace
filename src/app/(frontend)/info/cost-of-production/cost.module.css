@@ -1,0 +1,272 @@
+/* Cost of production: the pieces calc.module.css does not have. */
+
+.sub {
+  font-family: var(--font-body-stack);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 18px 0 8px;
+}
+
+/* Two or three-way choice. */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.seg button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink-2);
+  font: 600 14px var(--font-body-stack);
+  cursor: pointer;
+}
+.seg button[aria-pressed='true'] {
+  border-color: var(--jd-green);
+  background: var(--jd-green-pale);
+  color: var(--jd-green-deep);
+}
+
+/* Budget rows: one card a line, wrapping on a phone. */
+.rows {
+  display: grid;
+  gap: 8px;
+}
+.row {
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.rowHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.rowLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.rowFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 96px;
+  min-width: 0;
+}
+.mini > span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+/* 16px or iOS zooms on focus; trimmed padding so narrow boxes still show the figure. */
+.miniInput {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: 600 16px var(--font-body-stack);
+}
+.miniInput:focus {
+  outline: none;
+  border-color: var(--jd-green);
+  box-shadow: 0 0 0 2px var(--jd-green-pale);
+}
+.inline {
+  width: 4.5em;
+  height: 30px;
+  margin: 0 2px;
+  padding: 0 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: 600 16px var(--font-body-stack);
+}
+.remove {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink-3);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.addRow {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.add,
+.use {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  margin: 8px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--jd-green);
+  color: var(--white);
+  font: 600 15px var(--font-body-stack);
+  cursor: pointer;
+}
+.addRow .add {
+  margin: 0;
+}
+.add:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.use {
+  margin: 12px 0 0;
+}
+.check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.check input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--jd-green);
+}
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding: 0 0 6px;
+}
+.neg {
+  color: var(--danger-ink);
+}
+
+/* Members' panel: saved budgets and their own records. */
+.members {
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 12px;
+  background: var(--green-wash);
+}
+.members > p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.ghost {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: 600 15px var(--font-body-stack);
+  cursor: pointer;
+}
+.addRow {
+  flex-wrap: wrap;
+}
+.ok,
+.err {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ok {
+  color: var(--jd-green-deep);
+}
+.err {
+  color: var(--danger-ink);
+}
+.saved {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.saved li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.savedOpen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: 15px var(--font-body-stack);
+  text-align: left;
+  cursor: pointer;
+}
+.savedOpen span {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.saved li[aria-current='true'] .savedOpen {
+  border-color: var(--jd-green);
+}
+.lineCost {
+  flex: 1 1 96px;
+  align-self: center;
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.mine {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--green-wash);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.linkBtn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--jd-green-deep);
+  font: 700 14px var(--font-body-stack);
+  text-decoration: underline;
+  cursor: pointer;
+}

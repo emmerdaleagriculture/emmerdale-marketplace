@@ -1109,6 +1109,48 @@ export type Database = {
         }
         Relationships: []
       }
+      cost_budgets: {
+        Row: {
+          area_acres: number | null
+          cost_per_unit: number | null
+          created_at: string
+          crop_id: string
+          id: string
+          name: string
+          season: number | null
+          state: Json
+          total_per_ha: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          area_acres?: number | null
+          cost_per_unit?: number | null
+          created_at?: string
+          crop_id: string
+          id?: string
+          name: string
+          season?: number | null
+          state: Json
+          total_per_ha?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          area_acres?: number | null
+          cost_per_unit?: number | null
+          created_at?: string
+          crop_id?: string
+          id?: string
+          name?: string
+          season?: number | null
+          state?: Json
+          total_per_ha?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       coverage_runs: {
         Row: {
           active_seconds: number
