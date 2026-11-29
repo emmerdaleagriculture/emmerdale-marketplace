@@ -314,10 +314,12 @@ export async function uploadInvoiceAction(
     : { data: null };
   const owedPence =
     (accepted?.cq as { contractor_price_pence: number } | null)?.contractor_price_pence ?? null;
-  // Members are paid once the customer's balance payment goes through, not
-  // once Stripe's payout reaches our bank (terms clause 12, expedited payouts).
-  const { data: member, error: memberErr } = await admin.rpc('contractor_is_premium', { p_contractor_id: user.id });
+  // Premium members (tier 'open') are paid once the customer's balance payment
+  // goes through, not once Stripe's payout reaches our bank (terms clause 12,
+  // expedited payouts). Pro lost it 2026-11-29.
+  const { data: tier, error: memberErr } = await admin.rpc('contractor_tier', { p_contractor_id: user.id });
   if (memberErr) console.error('[sq] membership check failed, invoice treated as non-member:', memberErr);
+  const member = tier === 'open';
   if (contractor?.email) {
     const { error: mailErr } = await admin.from('pending_emails').insert({
       kind: 'sq_invoice_received',
@@ -340,7 +342,7 @@ export async function uploadInvoiceAction(
     [
       `${contractor?.business_name ?? 'A contractor'} has sent their invoice for the job for ${js.contact_name ?? 'a customer'}. ` +
       (member && !differs
-        ? `They're a member, so pay it as soon as the customer's balance shows as paid on /admin/money (expedited payout).`
+        ? `They're a Premium member, so pay it as soon as the customer's balance shows as paid on /admin/money (expedited payout).`
         : `Pay it once the customer's balance shows as cleared on /admin/money.`),
       ...(differs
         ? [
