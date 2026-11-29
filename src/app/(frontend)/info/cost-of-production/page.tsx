@@ -71,6 +71,27 @@ export default function CostOfProductionPage() {
             For a crop you feed rather than sell (silage, grazing, maize), the price is what it would cost to buy in. The cost a tonne is the useful figure.
           </p>
 
+          <h2 id="saving">Saving budgets and your own records</h2>
+          <p>
+            Pro and Premium members can save a budget for each field and year, and download it as a spreadsheet. Signed in, the page also reads your
+            own records:
+          </p>
+          <ul>
+            <li>
+              <strong>Spray diary:</strong> pick a field and year and the products and doses you recorded go into the budget, with the spraying job
+              going out once for each day you sprayed. You put in what each product cost.
+            </li>
+            <li>
+              <strong>Coverage map:</strong> your saved runs give your own hectares an hour for spraying, spreading and drilling. The clock runs while
+              the machine is moving, so turning counts and stops to fill do not.
+            </li>
+            <li>
+              <strong>Books:</strong> the last twelve months of farm fuel, seed, fertiliser and sprays, contractors and crop sales, as a check on the
+              budgets added up across your fields.
+            </li>
+          </ul>
+          <p>Budgets you have saved stay yours to open if your membership ends.</p>
+
           <h2 id="contractors">Contractor rates</h2>
           <p>
             These are the NAAC’s 2026 survey of its members: UK averages, including tractor and driver. They assume red diesel at {NAAC_FUEL_BASIS * 100}p a

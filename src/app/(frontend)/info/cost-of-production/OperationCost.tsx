@@ -19,6 +19,7 @@ import { surchargePerHa } from '@/lib/info/costModel';
 import { ACRES_PER_HA } from '@/lib/info/sprayMaths';
 import { money } from '@/lib/info/costMaths';
 import { NumInput } from './NumInput';
+import type { RunRate } from './actions';
 import c from '../calc.module.css';
 import css from './cost.module.css';
 
@@ -32,7 +33,9 @@ type Owned = { price: number; years: number; hoursPerYear: number; resale: numbe
  * One operation, costed per hour, hectare and acre. Defaults from
  * src/lib/info/costData.ts; sums from costMaths.ts.
  */
-export function OperationCost({ onUse }: { onUse: (opId: string, variablePerHa: number, fixedPerHa: number) => void }) {
+const RUN_TASK: Record<string, RunRate['task']> = { sprayArable: 'spray', sprayGrass: 'spray', fert: 'fertiliser', drill: 'seed', directDrill: 'seed', grassSeed: 'seed' };
+
+export function OperationCost({ onUse, runs }: { onUse: (opId: string, variablePerHa: number, fixedPerHa: number) => void; runs: RunRate[] }) {
   const [opId, setOpId] = useState('mow');
   const op = operationById(opId)!;
   const machine: Machine | undefined = op.machine ? MACHINES[op.machine] : undefined;
@@ -208,6 +211,28 @@ export function OperationCost({ onUse }: { onUse: (opId: string, variablePerHa: 
             ? `ASABE’s typical ${machine.label.toLowerCase()}: ${machine.speed?.[1]} km/h, working ${machine.fe[1]}% of the time (${machine.fe[0]} to ${machine.fe[2]}%). Turning, filling and unblocking take the rest.`
             : 'Time working is the share of the hour spent actually doing the job, after turning, filling and unblocking.'}
       </p>
+
+      {(() => {
+        const mine = runs.find((r) => r.task === RUN_TASK[opId]);
+        if (!mine || !(mine.hours > 0)) return null;
+        const rate = mine.ha / mine.hours;
+        return (
+          <p className={css.mine}>
+            Your coverage maps: {mine.runs} {mine.runs === 1 ? 'run' : 'runs'} in the last year averaged <strong>{rate.toFixed(2)} ha an hour</strong> (
+            {(rate * ACRES_PER_HA).toFixed(1)} acres).{' '}
+            <button
+              type="button"
+              className={css.linkBtn}
+              onClick={() => {
+                setRateMode('given');
+                setHaPerHour(Math.round(rate * 100) / 100);
+              }}
+            >
+              Use it
+            </button>
+          </p>
+        );
+      })()}
 
       <h3 className={css.sub}>Fuel</h3>
       <div className={css.seg} role="group" aria-label="Fuel from">

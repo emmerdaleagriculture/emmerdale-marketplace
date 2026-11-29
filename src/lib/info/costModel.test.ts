@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CROPS, MACHINES, OPERATIONS, SOURCES, cropById, operationById } from './costData';
 import { budget } from './costMaths';
-import { balesFromYield, budgetLines, contractorPerHa, fertiliserPerHa, initialState, strawOutputPerHa, surchargePerHa } from './costModel';
+import {
+  balesFromYield,
+  budgetLines,
+  contractorPerHa,
+  diarySeasons,
+  fertiliserPerHa,
+  initialState,
+  productPerHa,
+  reviveState,
+  strawOutputPerHa,
+  surchargePerHa,
+} from './costModel';
 
 describe('cost data', () => {
   it('every template names real operations and every figure a real source', () => {
@@ -65,5 +76,63 @@ describe('cost model', () => {
     const s = initialState(cropById('haySmall')!, 1.204);
     expect(budgetLines(s).missing).toContain('Baling, small bales');
     expect(budgetLines({ ...s, balesPerHa: 200 }).missing).toEqual([]);
+  });
+});
+
+describe('spray products and the diary', () => {
+  it('prices a product by its dose unit', () => {
+    expect(productPerHa({ dose: 2, unit: 'L/ha', price: 10 })).toBe(20);
+    expect(productPerHa({ dose: 500, unit: 'ml/ha', price: 10 })).toBe(5);
+    expect(productPerHa({ dose: 30, unit: 'g/ha', price: 100 })).toBeCloseTo(3, 6);
+  });
+
+  it('groups diary rows by field and year', () => {
+    const seasons = diarySeasons([
+      { site: 'Long Field', sprayed_on: '2026-04-02', product: 'Doxstar Pro', dose: 2, dose_unit: 'L/ha' },
+      { site: 'long field ', sprayed_on: '2026-04-02', product: 'Adjuvant', dose: 100, dose_unit: 'ml/ha' },
+      { site: 'Long Field', sprayed_on: '2026-09-10', product: 'doxstar pro', dose: 1.5, dose_unit: 'L/ha' },
+      { site: 'Long Field', sprayed_on: '2025-05-01', product: 'Doxstar Pro', dose: 2, dose_unit: 'L/ha' },
+      { site: 'Bad', sprayed_on: '2026-05-01', product: 'X', dose: 1, dose_unit: 'pints' },
+    ]);
+    expect(seasons.map((s) => `${s.site} ${s.year}`)).toEqual(['Long Field 2026', 'Long Field 2025']);
+    const s = seasons[0];
+    expect(s.days).toBe(2);
+    expect(s.products).toContainEqual({ name: 'Doxstar Pro', dose: 3.5, unit: 'L/ha', applications: 2 });
+    expect(s.products).toHaveLength(2);
+  });
+
+  it('counts products in the budget and flags one with no price', () => {
+    const s = initialState(cropById('paddock')!, 1.2);
+    const withProducts = {
+      ...s,
+      sprayProducts: [
+        { id: 'a', name: 'Doxstar Pro', dose: 2, unit: 'L/ha' as const, price: 12, applications: 1 },
+        { id: 'b', name: 'Unpriced', dose: 1, unit: 'L/ha' as const, price: 0, applications: 1 },
+      ],
+    };
+    const { lines, missing } = budgetLines(withProducts);
+    expect(lines.find((l) => l.label === 'Doxstar Pro')?.costPerHa).toBe(24);
+    expect(missing).toContain('Unpriced (price)');
+  });
+});
+
+describe('reviving a saved budget', () => {
+  const t = cropById('winterWheat')!;
+
+  it('gives the template back for rubbish', () => {
+    expect(reviveState(null, t, 1.2)).toEqual(initialState(t, 1.2));
+    expect(reviveState('x', t, 1.2).ops).toHaveLength(t.ops.length);
+  });
+
+  it('keeps a round trip exactly', () => {
+    const s = { ...initialState(t, 1.2), yieldPerHa: 9.1, straw: null, custom: [{ id: 'c1', kind: 'other' as const, label: 'Rent', costPerHa: 250, passes: 1, variable: false }] };
+    expect(reviveState(JSON.parse(JSON.stringify(s)), t, 1.2)).toEqual(s);
+  });
+
+  it('drops unknown operations and bad numbers', () => {
+    const r = reviveState({ yieldPerHa: -4, ops: [{ op: 'nope' }, { op: 'plough', passes: 2, choice: { mode: 'own', variablePerHa: 30 } }] }, t, 1.2);
+    expect(r.yieldPerHa).toBe(t.yieldPerHa!.value);
+    expect(r.ops).toHaveLength(1);
+    expect(r.ops[0]).toMatchObject({ op: 'plough', passes: 2, choice: { mode: 'own', variablePerHa: 30, fixedPerHa: 0 } });
   });
 });

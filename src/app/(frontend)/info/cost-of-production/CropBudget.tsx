@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react';
 import { CROPS, FUEL_PRICE, OPERATIONS, SOURCES, cropById, operationById, type CropTemplate } from '@/lib/info/costData';
 import { budget, sensitivity, type LineKind } from '@/lib/info/costMaths';
-import { budgetLines, initialState, strawOutputPerHa, type CropState, type CustomRow, type OpRow } from '@/lib/info/costModel';
+import { budgetLines, initialState, priceUnitOf, productPerHa, reviveState, strawOutputPerHa, type CropState, type CustomRow, type OpRow, type SprayProduct } from '@/lib/info/costModel';
+import type { CostContext } from './actions';
+import { MyBudgets, type Loaded } from './MyBudgets';
 import { ACRES_PER_HA } from '@/lib/info/sprayMaths';
 import { useAcresParam } from '@/lib/info/useAcresParam';
 import { NumInput } from './NumInput';
@@ -31,7 +33,7 @@ const newId = () => `r${++rowSeq}`;
  * every line is editable, and an own-kit cost can arrive from the operation
  * calculator above (`carried`).
  */
-export function CropBudget({ carried }: { carried: CarriedOp | null }) {
+export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | null; ctx: CostContext | null; refresh: () => void }) {
   const [cropId, setCropId] = useState('winterWheat');
   const crop = cropById(cropId)!;
   const [s, setS] = useState<CropState>(() => initialState(crop, FUEL_PRICE.value));
@@ -39,6 +41,7 @@ export function CropBudget({ carried }: { carried: CarriedOp | null }) {
   const [area, setArea] = useState(0);
   const [addOp, setAddOp] = useState('');
   const [seenCarry, setSeenCarry] = useState(0);
+  const [current, setCurrent] = useState<{ id: string | null; name: string; season: number | null }>({ id: null, name: '', season: null });
   useAcresParam((a) => {
     setArea(Number(a));
     setUnit('acre');
@@ -69,14 +72,40 @@ export function CropBudget({ carried }: { carried: CarriedOp | null }) {
   const pickCrop = (id: string) => {
     setCropId(id);
     setS(initialState(cropById(id)!, s.fuelPrice));
+    setCurrent({ id: null, name: '', season: current.season });
   };
+
+  const onLoad = (b: Loaded) => {
+    const t = cropById(b.cropId) ?? crop;
+    setCropId(t.id);
+    setS(reviveState(b.state, t, FUEL_PRICE.value));
+    setArea(b.areaAcres ?? 0);
+    setCurrent({ id: b.id, name: b.name, season: b.season });
+  };
+
+  // A field-year from the spray diary: its products replace the single sprays figure,
+  // and the spraying job goes out once for each day sprayed.
+  const onDiary = (i: number) => {
+    if (!ctx || !ctx.signedIn || !ctx.member) return;
+    const d = ctx.diary[i];
+    if (!d) return;
+    const products: SprayProduct[] = d.products.map((p) => ({ id: newId(), name: p.name, dose: p.dose, unit: p.unit, price: 0, applications: p.applications }));
+    const sprayRow = s.ops.findIndex((r) => r.op === 'sprayArable' || r.op === 'sprayGrass');
+    set({
+      sprayProducts: products,
+      spraysPerHa: 0,
+      ops: sprayRow >= 0 ? s.ops.map((r, j) => (j === sprayRow ? { ...r, passes: d.days } : r)) : s.ops,
+    });
+    if (!current.name) setCurrent({ ...current, name: `${d.site} ${d.year}`, season: d.year });
+  };
+  const setProduct = (id: string, patch: Partial<SprayProduct>) => set({ sprayProducts: s.sprayProducts.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
 
   const out = useMemo(() => {
     const { lines, missing } = budgetLines(crop.unit === 'bale' ? { ...s, balesPerHa: s.yieldPerHa } : s);
     const input = { lines, yieldPerHa: crop.unit === 'none' ? 0 : s.yieldPerHa, pricePerUnit: s.pricePerUnit, otherOutputPerHa: strawOutputPerHa(s) };
     const b = budget(input);
     const grid = b && input.yieldPerHa > 0 && input.pricePerUnit > 0 ? sensitivity(input, STEPS, STEPS) : null;
-    return { b, missing, grid };
+    return { b, missing, grid, lines };
   }, [s, crop.unit]);
   const b = out.b;
 
@@ -152,6 +181,20 @@ export function CropBudget({ carried }: { carried: CarriedOp | null }) {
         </label>
       </div>
       <Fine crop={crop} />
+
+      <MyBudgets
+        ctx={ctx}
+        refresh={refresh}
+        cropId={cropId}
+        state={s}
+        budget={b}
+        lines={out.lines}
+        area={area}
+        current={current}
+        setCurrent={setCurrent}
+        onLoad={onLoad}
+        onDiary={onDiary}
+      />
 
       <h3 className={css.sub}>The work</h3>
       <div className={css.rows}>
@@ -351,6 +394,34 @@ export function CropBudget({ carried }: { carried: CarriedOp | null }) {
           </label>
         )}
       </div>
+      {s.sprayProducts.length > 0 && (
+        <div className={css.rows} style={{ marginTop: 10 }}>
+          {s.sprayProducts.map((p) => (
+            <div className={css.row} key={p.id}>
+              <div className={css.rowHead}>
+                <span className={css.rowLabel}>
+                  {p.name}
+                  {p.applications > 1 ? ` (${p.applications} times)` : ''}
+                </span>
+                <button type="button" className={css.remove} aria-label={`Remove ${p.name}`} onClick={() => set({ sprayProducts: s.sprayProducts.filter((x) => x.id !== p.id) })}>
+                  ×
+                </button>
+              </div>
+              <div className={css.rowFields}>
+                <label className={css.mini}>
+                  <span>Season’s dose, {p.unit}</span>
+                  <NumInput value={p.dose} onChange={(v) => setProduct(p.id, { dose: v })} label={`${p.name} dose`} digits={3} className={css.miniInput} />
+                </label>
+                <label className={css.mini}>
+                  <span>£ a {priceUnitOf(p.unit)}</span>
+                  <NumInput value={p.price} onChange={(v) => setProduct(p.id, { price: v })} label={`${p.name} price`} className={css.miniInput} />
+                </label>
+                <span className={css.lineCost}>{productPerHa(p) > 0 ? `${money(productPerHa(p) / f)} ${per}` : 'Put in the price'}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {crop.nutrients && <p className={c.fine}>Fertiliser from RB209: {crop.nutrients.note}. Prices are AHDB’s for the week to 20 November 2026.</p>}
 
       {crop.straw && (
