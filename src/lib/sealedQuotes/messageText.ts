@@ -210,6 +210,10 @@ export function normaliseMessage(body: string): string {
  */
 export const PAID_ONLY_PRICE =
   'Pricing jobs now needs a paid membership, after a second attempt to pass contact details or take work off the site. Join Pro or Premium on your membership page and you can price this job straight away.';
+/** A free account has priced its jobs for the month (sq_free_job_limit_reached). */
+export const FREE_JOB_LIMIT = 4;
+export const MONTHLY_LIMIT_PRICE =
+  `Free accounts can price ${FREE_JOB_LIMIT} jobs a calendar month, and you’ve priced ${FREE_JOB_LIMIT} this month. Join Pro or Premium on your membership page and you can price this job straight away, or it resets on the 1st.`;
 export const PAID_ONLY_MESSAGE =
   'Messaging customers before a job is booked now needs a paid membership, after a second attempt to pass contact details or take work off the site. Join Pro or Premium on your membership page.';
 

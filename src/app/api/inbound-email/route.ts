@@ -208,6 +208,12 @@ export async function POST(request: Request) {
     await log(invitation.id, 'error', { error: error.message, parse });
     return NextResponse.json({ received: true, outcome: 'error' });
   }
+  const outcome = submitted as { ok?: boolean; reason?: string } | null;
+  if (outcome && outcome.ok === false) {
+    // Refused by the RPC (closed, suspended, paid-only, the free monthly limit…).
+    await log(invitation.id, 'error', { refused: outcome.reason ?? 'unknown', parse });
+    return NextResponse.json({ received: true, outcome: 'refused', reason: outcome.reason ?? null });
+  }
   await log(invitation.id, 'quote_pending_confirm', parse);
   return NextResponse.json({ received: true, outcome: 'quote_pending_confirm', result: submitted });
 }

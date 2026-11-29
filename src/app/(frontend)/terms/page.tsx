@@ -230,6 +230,13 @@ export default function TermsPage() {
 
           <h2>12. Pro and Premium membership</h2>
           <p>
+            Without a membership you can price up to <strong>4 jobs</strong> in each calendar
+            month (UK time). A job counts in the month you first send a price for it; revising
+            that price later does not count again. You still receive every job you are
+            invited to, and can pass on them or message the customer as usual. Pro and Premium
+            members have no limit.
+          </p>
+          <p>
             Membership is optional. Pro costs <strong>£20 a month</strong> or{' '}
             <strong>£199 a year</strong>; Premium costs <strong>£49 a month</strong> or{' '}
             <strong>£399 a year</strong>, paid by card through Stripe. It renews

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { MEMBERSHIP_PRICES } from '@/lib/membership';
-import { PAID_ONLY_MESSAGE } from '@/lib/sealedQuotes/messageText';
+import { FREE_JOB_LIMIT, PAID_ONLY_MESSAGE } from '@/lib/sealedQuotes/messageText';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
@@ -177,6 +177,18 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   // is still theirs to read and pass on, but pricing it and writing to the
   // customer before award wait for a paid membership.
   const paidOnly = Boolean(contractorRes.data?.paid_only_since) && !isPremium;
+  // Free accounts price FREE_JOB_LIMIT jobs a calendar month (20261129130000);
+  // a job they've already priced can always be revised. Only asked on a live
+  // job, and only of a free account.
+  const [limitRes, usedRes] =
+    jobOpen && !isPremium && !paidOnly
+      ? await Promise.all([
+          admin.rpc('sq_free_job_limit_reached', { p_contractor_id: invitation.contractor_id, p_submission_id: js.id }),
+          admin.rpc('sq_free_jobs_this_month', { p_contractor_id: invitation.contractor_id }),
+        ])
+      : [{ data: false }, { data: null }];
+  const atMonthlyLimit = limitRes.data === true;
+  const freeJobsUsed = typeof usedRes.data === 'number' ? usedRes.data : null;
 
   // An Open member sees the customer's details on every live invitation
   // (20261019120000). The RPC decides who and when — not Open, passed, or
@@ -471,8 +483,23 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                     <Link href="/account/membership">See membership</Link>
                   </p>
                 </div>
+              ) : atMonthlyLimit ? (
+                <div id="price" className={q.closedPanel} role="alert">
+                  <strong>You’ve priced your {FREE_JOB_LIMIT} jobs for this month.</strong> Free accounts can
+                  price {FREE_JOB_LIMIT} jobs a calendar month; it starts again on the 1st. Join Pro (£
+                  {MEMBERSHIP_PRICES.premium.monthly} a month) or Premium (£{MEMBERSHIP_PRICES.open.monthly} a
+                  month) to price as many as you like, starting with this one.
+                  <p style={{ margin: '12px 0 0' }}>
+                    <Link href="/account/membership">See membership</Link>
+                  </p>
+                </div>
               ) : (
               <div id="price">
+                {freeJobsUsed != null && (
+                  <p style={{ fontSize: 13, margin: "0 0 8px", color: "var(--ink-3)" }}>
+                    Free account: {Math.min(freeJobsUsed, FREE_JOB_LIMIT)} of {FREE_JOB_LIMIT} jobs priced this month.
+                  </p>
+                )}
                 <QuoteForm
                   token={token}
                   markupRate={effectiveRate}
