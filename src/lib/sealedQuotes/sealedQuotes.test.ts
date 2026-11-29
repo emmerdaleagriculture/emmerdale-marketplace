@@ -100,6 +100,12 @@ describe('computeClientPricePence — §18 markup, ceil to £5', () => {
     }
   });
 
+  it('free accounts are capped at £200, members at £100 (20261129170000)', () => {
+    expect(computeClientPricePence(200000, 0.15, null, 20000)).toBe(223500); // (£2,000 + £200 + 40p) / 0.985 → £2,235
+    expect(computeClientPricePence(200000, 0.05, null, 10000)).toBe(213500); // member: £100 cap
+    expect(computeClientPricePence(40000, 0.15, null, 20000)).toBe(47000); // under both caps: unchanged
+  });
+
   it('hay is £2 a bale, no floor or cap', () => {
     expect(computeClientPricePence(522000, 0.15, 58)).toBe(542000); // (£5,220 + £116 + 40p) / 0.985 → £5,420
     expect(computeClientPricePence(15000, 0.15, 5)).toBe(16500); // (£150 + £10 + 40p) / 0.985 = £162.84 → £165

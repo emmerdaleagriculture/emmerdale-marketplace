@@ -192,7 +192,7 @@ export default async function SubmissionDetailPage({
     admin
       .from('client_quotes')
       .select(
-        `id, status, withdrawn_at, client_price_pence, markup_rate, fee_bales, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
+        `id, status, withdrawn_at, client_price_pence, markup_rate, fee_bales, fee_cap_pence, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
          cq:contractor_quotes(contractor_price_pence, quote_type, rate_value_pence, rate_minimum_pence, source, notes_internal, site_visit_required,
            contractor:contractors(id, business_name))`,
       )
@@ -485,6 +485,7 @@ export default async function SubmissionDetailPage({
                 row={invoiceAmount}
                 markupRate={Number(acceptedQuote?.markup_rate ?? markupRate)}
                 feeBales={acceptedQuote?.fee_bales ?? null}
+                feeCapPence={acceptedQuote?.fee_cap_pence ?? null}
                 clientPricePence={acceptedQuote?.client_price_pence ?? null}
                 paidOut={Boolean(payout)}
               />
@@ -738,6 +739,7 @@ function InvoiceAmountLine({
   row,
   markupRate,
   feeBales = null,
+  feeCapPence = null,
   clientPricePence,
   paidOut,
 }: {
@@ -756,6 +758,8 @@ function InvoiceAmountLine({
   markupRate: number;
   /** Hay: the bales the £2-a-bale fee was charged on. */
   feeBales?: number | null;
+  /** The fee cap the price was set with (null = £100). */
+  feeCapPence?: number | null;
   clientPricePence: number | null;
   /** A payout is recorded: the question is closed, whatever the invoice said. */
   paidOut: boolean;
@@ -807,7 +811,7 @@ function InvoiceAmountLine({
       </>
     );
   }
-  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate, feeBales);
+  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate, feeBales, feeCapPence ?? undefined);
   const diff = clientPricePence != null ? newTotal - clientPricePence : null;
   return (
     <>

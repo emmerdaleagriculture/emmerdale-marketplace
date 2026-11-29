@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.16, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.17, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -108,7 +108,7 @@ export default function TermsPage() {
           <p>
             Our margin is a percentage of your price (currently 15%, or the member rate in
             clause 12), but never less than <strong>£20</strong> or more than{' '}
-            <strong>£100</strong> on a price. For hay, straw and haylage it is instead{' '}
+            <strong>£200</strong> on a price, or <strong>£100</strong> while you are a member. For hay, straw and haylage it is instead{' '}
             <strong>£2 a bale</strong>, on the number of bales you price for (or, if you give a
             single price, the number the customer asked for), with no minimum or maximum. The
             cost of the customer&rsquo;s card payments (currently 1.5% of their total plus 20p on
