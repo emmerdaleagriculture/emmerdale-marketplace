@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.17, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.18, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -277,6 +277,14 @@ export default function TermsPage() {
             simply sees a lower total. The rate is fixed when you send the price.
           </p>
           <p>
+            <strong>Premium: lower margin, card costs on us.</strong> While you are a Premium
+            member the margin is <strong>3%</strong>, with a minimum of <strong>£25</strong> and
+            the same £100 maximum, and we pay the cost of the customer&rsquo;s card payments
+            ourselves rather than adding it to their total. Where the margin reaches the £100
+            maximum, the card costs are added to the customer&rsquo;s total as in clause 4. Hay,
+            straw and haylage stay at £2 a bale, with card costs added.
+          </p>
+          <p>
             <strong>Premium: the customer&rsquo;s details.</strong> Premium includes everything in
             Pro. In addition, every job you are invited to while a Premium member shows you
             the customer&rsquo;s name, phone number, email address and postcode as soon as you
@@ -285,7 +293,7 @@ export default function TermsPage() {
             nothing to what you agree. Work agreed directly is a contract between you and the
             customer alone: we are not party to it, take no deposit or payment for it, and our
             insurance cover, guarantee and payment protection do not apply. You may instead send
-            a price through us as usual, at the member rate. Clause 7 applies to every detail
+            a price through us as usual, at the Premium rate. Clause 7 applies to every detail
             you are shown: use them only for that job, do not pass them on, and delete them
             when it is done. We record which jobs&rsquo; details each member has seen, and may
             end a Premium membership, without refund of the current period, if the details are

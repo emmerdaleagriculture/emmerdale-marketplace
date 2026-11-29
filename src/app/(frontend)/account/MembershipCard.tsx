@@ -87,7 +87,7 @@ export function MembershipCard({
     : suspended && member
       ? 'Your account is suspended, so membership isn’t working just now. You can still manage your billing, or get in touch.'
     : membership === 'open'
-      ? 'The customer’s details on every job you’re invited to, first refusal on new jobs in your area and 5% commission on prices sent through us.'
+      ? 'The customer’s details on every job you’re invited to, first refusal on new jobs in your area and 3% commission on prices sent through us, with the card fees on us.'
       : membership === 'premium'
         ? 'First refusal on new jobs in your area and 5% commission on your prices.'
         : suspended

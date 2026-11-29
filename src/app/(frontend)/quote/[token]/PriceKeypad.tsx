@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { computeClientPricePence, FEE_MAX_FREE_PENCE, FEE_MAX_PENCE, feeBasis, formatGBP } from '@/lib/sealedQuotes/money';
+import { computeClientPricePence, computeFeePence, FEE_MAX_PENCE, feeBasis, feeTermsFor, formatGBP, type FeeTerms } from '@/lib/sealedQuotes/money';
 import ui from '@/app/(frontend)/app/app-ui.module.css';
 import s from './keypad.module.css';
 
@@ -10,9 +10,16 @@ export function customerPaysPence(
   contractorPence: number,
   rate: number,
   bales: number | null = null,
-  capPence: number = FEE_MAX_PENCE,
+  terms: FeeTerms = {},
 ): number {
-  return computeClientPricePence(contractorPence, rate, bales, capPence);
+  return computeClientPricePence(
+    contractorPence,
+    rate,
+    bales,
+    terms.capPence ?? FEE_MAX_PENCE,
+    terms.floorPence,
+    terms.absorbCard,
+  );
 }
 
 /**
@@ -24,6 +31,7 @@ export function customerPaysPence(
 export function PriceKeypad({
   rate,
   premium,
+  open = false,
   premiumRate,
   summary,
   onChange,
@@ -33,6 +41,8 @@ export function PriceKeypad({
   bales?: number | null;
   rate: number;
   premium: boolean;
+  /** Premium (the 'open' tier): 3%, £25 minimum, card costs paid by us. */
+  open?: boolean;
   premiumRate: number;
   summary: string;
   onChange: (pounds: string) => void;
@@ -40,9 +50,12 @@ export function PriceKeypad({
   const [digits, setDigits] = useState('');
   const pounds = Number(digits || 0);
   const pence = pounds * 100;
-  // Members' fee is capped at £100, free accounts' at £200.
-  const cap = premium ? FEE_MAX_PENCE : FEE_MAX_FREE_PENCE;
-  const customer = pence ? customerPaysPence(pence, rate, bales, cap) : 0;
+  // Free: £200 cap. Pro: £100. Premium: £25 minimum, card costs paid by us.
+  const terms = feeTermsFor(open ? 'open' : premium ? 'member' : 'free');
+  const customer = pence ? customerPaysPence(pence, rate, bales, terms) : 0;
+  const cardPaidByUs =
+    terms.absorbCard && !(bales != null && bales > 0) && pence > 0 &&
+    computeFeePence(pence, rate, bales, terms.capPence, terms.floorPence) < terms.capPence;
   const fee = customer - pence;
   // No membership pitch in the app (store rules; plans live on the website
   // only, the Spotify way). Kept null so the layout below is unchanged.
@@ -67,7 +80,7 @@ export function PriceKeypad({
       </p>
       <div className={ui.card} style={{ marginBottom: 12 }}>
         <div className={s.line}><span>Customer pays</span><span>{customer ? formatGBP(customer) : '—'}</span></div>
-        <div className={s.line}><span>Emmerdale fee ({feeBasis(rate, bales, cap)}) + card costs</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
+        <div className={s.line}><span>Emmerdale fee ({feeBasis(rate, bales, terms.capPence, terms.floorPence)}){cardPaidByUs ? ', card costs paid by us' : ' + card costs'}</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
         <div className={`${s.line} ${s.total}`}><span>You receive</span><span>{pence ? formatGBP(pence) : '—'}</span></div>
       </div>
       {withPremium != null && (

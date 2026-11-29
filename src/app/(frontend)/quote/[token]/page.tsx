@@ -145,13 +145,14 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   // assigned: sq_job_markup_rate stamps a split-test arm on first use, and
   // a page view must not do that, so a job with no stamp yet shows the
   // standard rate and the keypad says so.
-  const [stampRes, premRes, openRes, premRateRes, stdRateRes, openedHoursRes] = await Promise.all([
+  const [stampRes, premRes, openRes, premRateRes, stdRateRes, openedHoursRes, openRateRes] = await Promise.all([
     admin.from('job_submissions').select('markup_rate').eq('id', js.id).maybeSingle(),
     admin.rpc('contractor_is_premium', { p_contractor_id: invitation.contractor_id }),
     admin.rpc('contractor_is_open', { p_contractor_id: invitation.contractor_id }),
     admin.rpc('app_config_num', { p_key: 'sq_premium_markup_rate', p_default: 0.05 }),
     admin.rpc('app_config_num', { p_key: 'sq_markup_rate', p_default: 0.15 }),
     admin.rpc('app_config_num', { p_key: 'sq_premium_opened_reply_hours', p_default: 6 }),
+    admin.rpc('app_config_num', { p_key: 'sq_open_markup_rate', p_default: 0.03 }),
   ]);
   const premiumRate = Number(premRateRes.data ?? 0.05);
   const isPremium = Boolean(premRes.data);
@@ -203,7 +204,12 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   }
   const stamped = stampRes.data?.markup_rate;
   const jobRate = stamped != null ? Number(stamped) : Number(stdRateRes.data ?? 0.15);
-  const effectiveRate = isPremium ? Math.min(jobRate, premiumRate) : jobRate;
+  // Premium (the 'open' tier) 3% (20261129190000), Pro 5%, otherwise the job's rate.
+  const effectiveRate = isOpen
+    ? Math.min(jobRate, premiumRate, Number(openRateRes.data ?? 0.03))
+    : isPremium
+      ? Math.min(jobRate, premiumRate)
+      : jobRate;
 
   // Further work the customer also wants, beside the primary service. Operator
   // set; the names in the order they were set.
@@ -510,6 +516,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                       : null
                   }
                   premium={isPremium}
+                  open={isOpen}
                   premiumRate={premiumRate}
                   summary={[service?.name ?? 'Land work', acres != null ? `${acres} acres` : null, spec.location ?? county ?? null].filter(Boolean).join(' · ')}
                   areaPriced={Boolean(service?.area_priced && acres)}

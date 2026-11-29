@@ -19,6 +19,7 @@ export function QuoteForm({
   markupRate = 0.15,
   feeBales = null,
   premium = false,
+  open = false,
   premiumRate = 0.05,
   summary = '',
 }: {
@@ -32,6 +33,8 @@ export function QuoteForm({
   /** Hay jobs: the bales asked for, for the keypad's £2-a-bale fee. */
   feeBales?: number | null;
   premium?: boolean;
+  /** Premium (the 'open' tier): 3%, £25 minimum, card costs paid by us. */
+  open?: boolean;
   premiumRate?: number;
   /** "Paddock topping · 4 acres · Lymington", over the keypad. */
   summary?: string;
@@ -152,7 +155,7 @@ export function QuoteForm({
       ) : quoteType === 'total' ? (
         app ? (
           <>
-            <PriceKeypad rate={markupRate} bales={feeBales} premium={premium} premiumRate={premiumRate} summary={summary} onChange={setKeyed} />
+            <PriceKeypad rate={markupRate} bales={feeBales} premium={premium} open={open} premiumRate={premiumRate} summary={summary} onChange={setKeyed} />
             <input type="hidden" name="price" value={keyed} />
           </>
         ) : (

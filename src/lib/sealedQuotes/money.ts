@@ -11,6 +11,19 @@ export const FEE_MIN_PENCE = 2000;
 export const FEE_MAX_PENCE = 10000;
 export const FEE_MAX_FREE_PENCE = 20000;
 export const FEE_PER_BALE_PENCE = 200;
+/** Premium (the 'open' tier): 3%, £25 minimum, card costs paid by us below the cap (20261129190000). */
+export const OPEN_RATE = 0.03;
+export const FEE_MIN_OPEN_PENCE = 2500;
+
+/** How a price's fee is worked out, beyond the rate and any bales. */
+export type FeeTerms = { capPence?: number; floorPence?: number; absorbCard?: boolean };
+
+/** The fee terms for a contractor: free, Pro (member) or Premium (open). */
+export function feeTermsFor(tier: 'free' | 'member' | 'open'): Required<FeeTerms> {
+  if (tier === 'open') return { capPence: FEE_MAX_PENCE, floorPence: FEE_MIN_OPEN_PENCE, absorbCard: true };
+  if (tier === 'member') return { capPence: FEE_MAX_PENCE, floorPence: FEE_MIN_PENCE, absorbCard: false };
+  return { capPence: FEE_MAX_FREE_PENCE, floorPence: FEE_MIN_PENCE, absorbCard: false };
+}
 /** Card costs carried in the customer's price (20261129150000): Stripe's 1.5% + 20p on each of two charges. */
 export const CARD_RATE = 0.015;
 export const CARD_FIXED_PENCE = 40;
@@ -25,12 +38,13 @@ export function computeFeePence(
   rate = 0.1,
   bales: number | null = null,
   capPence: number = FEE_MAX_PENCE,
+  floorPence: number = FEE_MIN_PENCE,
 ): number {
   if (bales != null && bales > 0) return FEE_PER_BALE_PENCE * bales;
   // rate as an exact rational: 0.1 → 1/10 via a scaled integer numerator.
   const SCALE = 1_000_000;
   const pct = (contractorPence * Math.round(rate * SCALE)) / SCALE;
-  return Math.min(Math.max(pct, FEE_MIN_PENCE), capPence);
+  return Math.min(Math.max(pct, floorPence), capPence);
 }
 
 /**
@@ -44,20 +58,30 @@ export function computeClientPricePence(
   rate = 0.1,
   bales: number | null = null,
   capPence: number = FEE_MAX_PENCE,
+  floorPence: number = FEE_MIN_PENCE,
+  absorbCard = false,
 ): number {
   if (!Number.isInteger(contractorPence) || contractorPence <= 0) {
     throw new Error('contractorPence must be a positive integer');
   }
+  const fee = computeFeePence(contractorPence, rate, bales, capPence, floorPence);
+  // Premium: we pay the card costs, unless the fee is capped or it's hay.
+  const absorbed = absorbCard && !(bales != null && bales > 0) && fee < capPence;
   // ÷ (1 − 1.5%) as × 1000 / 985, so whole-pence inputs stay exact.
-  const gross = ((contractorPence + computeFeePence(contractorPence, rate, bales, capPence) + CARD_FIXED_PENCE) * 1000) / 985;
+  const gross = absorbed ? contractorPence + fee : ((contractorPence + fee + CARD_FIXED_PENCE) * 1000) / 985;
   const marked = Math.ceil(gross - 1e-9);
   return Math.ceil(marked / 500) * 500;
 }
 
 /** "15%, £20 minimum, £100 maximum" or "£2 a bale × 60" — how a fee was worked out. */
-export function feeBasis(rate: number, bales: number | null = null, capPence: number = FEE_MAX_PENCE): string {
+export function feeBasis(
+  rate: number,
+  bales: number | null = null,
+  capPence: number = FEE_MAX_PENCE,
+  floorPence: number = FEE_MIN_PENCE,
+): string {
   if (bales != null && bales > 0) return `£2 a bale × ${bales}`;
-  return `${Math.round(rate * 100)}%, £20 min, £${capPence / 100} max`;
+  return `${Math.round(rate * 100)}%, £${floorPence / 100} min, £${capPence / 100} max`;
 }
 
 /** "£1,250" — pence shown only when non-zero ("£1,252.50"). */
