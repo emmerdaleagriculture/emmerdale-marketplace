@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { computeClientPricePence, formatGBP } from '@/lib/sealedQuotes/money';
+import { computeClientPricePence, feeBasis, formatGBP } from '@/lib/sealedQuotes/money';
 import ui from '@/app/(frontend)/app/app-ui.module.css';
 import s from './keypad.module.css';
 
 /** The customer's figure for a contractor price: computeClientPricePence, the TS twin of SQL client_price_pence. */
-export function customerPaysPence(contractorPence: number, rate: number): number {
-  return computeClientPricePence(contractorPence, rate);
+export function customerPaysPence(contractorPence: number, rate: number, bales: number | null = null): number {
+  return computeClientPricePence(contractorPence, rate, bales);
 }
 
 /**
@@ -22,7 +22,10 @@ export function PriceKeypad({
   premiumRate,
   summary,
   onChange,
+  bales = null,
 }: {
+  /** Hay, straw and haylage: the bales asked for, so the fee is £2 a bale. */
+  bales?: number | null;
   rate: number;
   premium: boolean;
   premiumRate: number;
@@ -32,7 +35,7 @@ export function PriceKeypad({
   const [digits, setDigits] = useState('');
   const pounds = Number(digits || 0);
   const pence = pounds * 100;
-  const customer = pence ? customerPaysPence(pence, rate) : 0;
+  const customer = pence ? customerPaysPence(pence, rate, bales) : 0;
   const fee = customer - pence;
   // No membership pitch in the app (store rules; plans live on the website
   // only, the Spotify way). Kept null so the layout below is unchanged.
@@ -57,7 +60,7 @@ export function PriceKeypad({
       </p>
       <div className={ui.card} style={{ marginBottom: 12 }}>
         <div className={s.line}><span>Customer pays</span><span>{customer ? formatGBP(customer) : '—'}</span></div>
-        <div className={s.line}><span>Emmerdale fee ({Math.round(rate * 100)}%)</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
+        <div className={s.line}><span>Emmerdale fee ({feeBasis(rate, bales)})</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
         <div className={`${s.line} ${s.total}`}><span>You receive</span><span>{pence ? formatGBP(pence) : '—'}</span></div>
       </div>
       {withPremium != null && (

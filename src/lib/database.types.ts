@@ -199,6 +199,7 @@ export type Database = {
           contractor_note: string | null
           contractor_quote_id: string
           contractor_rating_avg: number | null
+          fee_bales: number | null
           contractor_rating_count: number
           contractor_real_name: string | null
           created_at: string
@@ -225,6 +226,7 @@ export type Database = {
           contractor_note?: string | null
           contractor_quote_id: string
           contractor_rating_avg?: number | null
+          fee_bales?: number | null
           contractor_rating_count?: number
           contractor_real_name?: string | null
           created_at?: string
@@ -251,6 +253,7 @@ export type Database = {
           contractor_note?: string | null
           contractor_quote_id?: string
           contractor_rating_avg?: number | null
+          fee_bales?: number | null
           contractor_rating_count?: number
           contractor_real_name?: string | null
           created_at?: string

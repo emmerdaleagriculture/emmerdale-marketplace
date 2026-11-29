@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.14, 24 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.15, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -104,6 +104,16 @@ export default function TermsPage() {
             You keep the price you quote. Our margin is added on top and is paid by the
             customer. It is not deducted from you. The customer sees a single price
             that includes both.
+          </p>
+          <p>
+            Our margin is a percentage of your price (currently 15%, or the member rate in
+            clause 12), but never less than <strong>£20</strong> or more than{' '}
+            <strong>£100</strong> on a price. For hay, straw and haylage it is instead{' '}
+            <strong>£2 a bale</strong>, on the number of bales you price for (or, if you give a
+            single price, the number the customer asked for), with no minimum or maximum. The
+            customer&rsquo;s total is then rounded up to the next £5. The margin is fixed when
+            you send the price, and if your price changes later (after a site visit, or on your
+            invoice) it is worked out again on the same basis.
           </p>
           <p>
             The customer pays a deposit to book the job, and the balance falls due when
@@ -253,7 +263,8 @@ export default function TermsPage() {
           <p>
             <strong>Lower margin.</strong> While you are a member, the margin we add to
             each price you give is <strong>5%</strong> instead of our standard rate
-            (currently 15%). You still keep the price you quote (clause 4); the customer
+            (currently 15%), within the same £20 minimum and £100 maximum (clause 4; hay,
+            straw and haylage stay at £2 a bale). You still keep the price you quote (clause 4); the customer
             simply sees a lower total. The rate is fixed when you send the price.
           </p>
           <p>
