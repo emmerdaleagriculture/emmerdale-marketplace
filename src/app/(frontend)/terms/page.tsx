@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.19, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.20, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -235,8 +235,9 @@ export default function TermsPage() {
             Without a membership you can price up to <strong>4 jobs</strong> in each calendar
             month (UK time). A job counts in the month you first send a price for it; revising
             that price later does not count again. You still receive every job you are
-            invited to, and can pass on them or message the customer as usual. Pro and Premium
-            members have no limit.
+            invited to and can pass on them. You can message the customer on a job before pricing
+            it while you are under the limit; once you have priced 4 jobs that month, you can
+            message customers only on jobs you have priced. Pro and Premium members have no limit.
           </p>
           <p>
             Membership is optional. Pro costs <strong>£20 a month</strong> or{' '}

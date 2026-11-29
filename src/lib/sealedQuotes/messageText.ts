@@ -214,6 +214,9 @@ export const PAID_ONLY_PRICE =
 export const FREE_JOB_LIMIT = 4;
 export const MONTHLY_LIMIT_PRICE =
   `Free accounts can price ${FREE_JOB_LIMIT} jobs a calendar month, and you’ve priced ${FREE_JOB_LIMIT} this month. Join Pro or Premium on your membership page and you can price this job straight away, or it resets on the 1st.`;
+/** At the monthly limit, a free account writes only on jobs it has priced (20261129220000). */
+export const MONTHLY_LIMIT_MESSAGE =
+  `Free accounts can price ${FREE_JOB_LIMIT} jobs a calendar month, and once those are used you can only message customers on jobs you’ve priced. Join Pro or Premium on your membership page to price and message on this one, or it resets on the 1st.`;
 export const PAID_ONLY_MESSAGE =
   'Messaging customers before a job is booked now needs a paid membership, after a second attempt to pass contact details or take work off the site. Join Pro or Premium on your membership page.';
 
@@ -232,6 +235,8 @@ export function postRefusal(reason: string | undefined): string {
       return 'You can message a contractor once they’ve sent a price or a question.';
     case 'upgrade_required':
       return PAID_ONLY_MESSAGE;
+    case 'monthly_limit':
+      return MONTHLY_LIMIT_MESSAGE;
     default:
       return 'That didn’t send. Please try again.';
   }

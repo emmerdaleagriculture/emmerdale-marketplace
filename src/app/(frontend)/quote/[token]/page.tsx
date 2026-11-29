@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { MEMBERSHIP_PRICES } from '@/lib/membership';
-import { FREE_JOB_LIMIT, PAID_ONLY_MESSAGE } from '@/lib/sealedQuotes/messageText';
+import { FREE_JOB_LIMIT, MONTHLY_LIMIT_MESSAGE, PAID_ONLY_MESSAGE } from '@/lib/sealedQuotes/messageText';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
@@ -190,6 +190,9 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       : [{ data: false }, { data: null }];
   const atMonthlyLimit = limitRes.data === true;
   const freeJobsUsed = typeof usedRes.data === 'number' ? usedRes.data : null;
+  // Before award, writing to the customer is closed on the same terms as
+  // pricing (sq_post_message refuses monthly_limit / upgrade_required).
+  const writeBlocked = threadState === 'pre_award' && (paidOnly || atMonthlyLimit);
 
   // An Open member sees the customer's details on every live invitation
   // (20261019120000). The RPC decides who and when — not Open, passed, or
@@ -567,14 +570,14 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                     ? `Until ${formatDate(moderatedUntil.toISOString())}, your messages with customers are checked by a moderator before they are delivered, and so are theirs to you. This follows contact details being exchanged before a job was booked, which is against clause 8 of the contractor terms. Replies may take a few hours to reach the customer, and they may book another contractor in the meantime.`
                     : undefined
                 }
-                action={threadState === 'closed' || (paidOnly && threadState === 'pre_award') ? null : sendContractorMessageAction}
+                action={threadState === 'closed' || writeBlocked ? null : sendContractorMessageAction}
                 monitored={!isOpen}
-                closedNote={threadState === 'closed' ? 'This conversation has closed.' : PAID_ONLY_MESSAGE}
+                closedNote={threadState === 'closed' ? 'This conversation has closed.' : paidOnly ? PAID_ONLY_MESSAGE : MONTHLY_LIMIT_MESSAGE}
                 hidden={{ token }}
                 unread={unread}
                 markRead={markContractorThreadReadAction.bind(null, token)}
                 visits={visits}
-                visitAction={visitBlock || (paidOnly && threadState === 'pre_award') ? null : contractorVisitAction}
+                visitAction={visitBlock || writeBlocked ? null : contractorVisitAction}
                 visitContact={visitContact}
               />
             </>
