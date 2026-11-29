@@ -55,7 +55,7 @@ function Pay({
 
 /**
  * The free plan as a card beside the two tiers, so the page shows what you
- * get for nothing next to what you get for £20 and £49, rather than leaving
+ * get for nothing next to what you get for £29 and £69, rather than leaving
  * the free contractor to work out what the tiers are being compared with.
  *
  *   free   → theirs: "Your plan", no button;
@@ -92,7 +92,7 @@ function FreeCard({ state, forever = false }: { state: 'free' | 'billed' | 'comp
  */
 type TierState =
   | { kind: 'free' }
-  | { kind: 'billed'; plan: Plan }
+  | { kind: 'billed'; plan: Plan; pence: number | null }
   | { kind: 'comped' }
   | { kind: 'other'; plan: Plan | null; outranked: boolean };
 
@@ -107,12 +107,14 @@ function PaidCard({ tier, state, returnPath }: { tier: Tier; state: TierState; r
     buttons = <ActionNote>You already have all of this, and more, on us.</ActionNote>;
   } else if (state.kind === 'billed') {
     const swap: Plan = state.plan === 'monthly' ? 'annual' : 'monthly';
+    // From what they pay now: a member on a pre-rise monthly price saves less.
+    const save = swap === 'annual' ? saving(tier, state.pence) : 0;
     buttons = (
       <>
-        <ActionCurrent>Your plan: {label(tier, state.plan)}</ActionCurrent>
+        <ActionCurrent>Your plan: {label(tier, state.plan, state.pence)}</ActionCurrent>
         <Pay action="checkout" tier={tier} plan={swap} returnPath={returnPath} className={f.btnGhost}>
           Switch to {label(tier, swap)}
-          {swap === 'annual' ? `, save ${gbp(saving(tier))}` : ''}
+          {save > 0 ? `, save ${gbp(save)}` : ''}
         </Pay>
       </>
     );
@@ -220,7 +222,7 @@ export function MembershipView({
         <>Ends <b>{day(sub.current_period_end)}</b> and won’t renew.</>
       ) : (
         <>
-          <b>{label(billed, plan)}</b>
+          <b>{label(billed, plan, sub?.price_pence)}</b>
           {billed !== tier ? <> for {NAME[billed]}</> : null}
           {sub?.current_period_end ? <> · renews {day(sub.current_period_end)}</> : null}
         </>
@@ -236,7 +238,7 @@ export function MembershipView({
     // Premium under an Open comp is "Your plan" on one card and "Yours, on
     // us" on the other, and nothing is sold that the comp already covers.
     const stateOf = (t: Tier): TierState => {
-      if (t === billed) return { kind: 'billed', plan };
+      if (t === billed) return { kind: 'billed', plan, pence: sub?.price_pence ?? null };
       if (t === tier) return { kind: 'comped' };
       return { kind: 'other', plan: billed ? plan : null, outranked: !billed && tier === 'open' };
     };

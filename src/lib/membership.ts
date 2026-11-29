@@ -21,6 +21,9 @@ export type SubRow = {
   tier?: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  /** What Stripe bills them, in pence; can be below the list price for a
+   *  member who joined before a rise (20261129230000). */
+  price_pence?: number | null;
 } | null;
 
 /** Stripe is billing them: active, or a card being retried. */
@@ -56,21 +59,27 @@ export function membershipOf(sub: SubLike, contractor: CompLike, now = Date.now(
 export type MembershipTier = 'premium' | 'open';
 export type MembershipPlan = 'monthly' | 'annual';
 export const MEMBERSHIP_PRICES: Record<MembershipTier, Record<MembershipPlan, number>> = {
-  premium: { monthly: 20, annual: 199 },
-  open: { monthly: 49, annual: 399 },
+  premium: { monthly: 29, annual: 199 },
+  open: { monthly: 69, annual: 399 },
 };
 export const MEMBERSHIP_NAMES: Record<MembershipTier, string> = { premium: 'Pro', open: 'Premium' };
 /** The tier's mark, wherever its name is shown: a star for Premium, a diamond for Open. */
 export const MEMBERSHIP_GLYPHS: Record<MembershipTier, string> = { premium: '★', open: '◆' };
 
-/** "£20 a month" / "£199 a year". */
-export function priceLabel(tier: MembershipTier, plan: MembershipPlan): string {
-  const n = MEMBERSHIP_PRICES[tier][plan];
+/** "£29 a month" / "£199 a year". Pass the member's own price (pence) to
+ *  show what they pay rather than the list price. */
+export function priceLabel(tier: MembershipTier, plan: MembershipPlan, pence?: number | null): string {
+  const n = pence != null && pence > 0
+    ? (pence % 100 === 0 ? String(pence / 100) : (pence / 100).toFixed(2))
+    : MEMBERSHIP_PRICES[tier][plan];
   return plan === 'monthly' ? `£${n} a month` : `£${n} a year`;
 }
-/** What a year saves over twelve months. */
-export function annualSaving(tier: MembershipTier): number {
-  return MEMBERSHIP_PRICES[tier].monthly * 12 - MEMBERSHIP_PRICES[tier].annual;
+/** What a year saves over twelve months: £149 on Pro, £429 on Premium at
+ *  list prices. Pass a monthly member's own price (pence) to get their
+ *  saving, which is less for someone who joined before the rise. */
+export function annualSaving(tier: MembershipTier, monthlyPence?: number | null): number {
+  const monthly = monthlyPence != null && monthlyPence > 0 ? monthlyPence / 100 : MEMBERSHIP_PRICES[tier].monthly;
+  return Math.max(0, Math.round(monthly * 12 - MEMBERSHIP_PRICES[tier].annual));
 }
 /** "12 November 2026", in UK time. */
 export function membershipDay(iso: string): string {

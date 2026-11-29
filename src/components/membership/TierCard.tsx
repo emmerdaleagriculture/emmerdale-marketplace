@@ -19,6 +19,7 @@ export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>Price as many jobs as you like.</b> No monthly limit.</>,
   <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
   <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
+  <><b>Photograph a weed and have it named</b> on the Info tab, then go straight to what controls it. Up to 20 a day.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
@@ -39,6 +40,17 @@ export const FREE_BENEFITS: ReactNode[] = [
   <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
   <><b>Price or message on up to 4 jobs a month.</b> Each job counts once, however many messages or revisions.</>,
   <><b>Nothing to pay</b>, no card, no commitment.</>,
+];
+/** The Info tab (src/lib/info/topics.ts), free to every account; keep in step when a tool is added. */
+export const FREE_INFO_BENEFITS: ReactNode[] = [
+  <><b>Work windows:</b> when to spray, spread fertiliser or sow, hour by hour from the forecast for your postcode.</>,
+  <><b>The year, month by month:</b> which jobs belong in which month, and the dates the law closes for hedges, slurry and nitrogen.</>,
+  <><b>Area map:</b> tap round a field on the satellite map, or walk its edge, for the acres, hectares and the length round it.</>,
+  <><b>Name that weed:</b> pick it from the list, say whether horses or livestock graze the field, and see what controls it.</>,
+  <><b>Spray rates:</b> water volumes, dose per hectare and per acre, and how much to put in the tank.</>,
+  <><b>Coverage map:</b> set the working width and watch the field fill in as you spray or spread, overlap and all.</>,
+  <><b>Spray diary:</b> the record the law asks you to keep, saved as you finish the job.</>,
+  <><b>Fertilising and seeding:</b> what grass needs and when, bags per acre, seed rates and the mixtures that suit horses.</>,
 ];
 
 const BLURB: Record<CardTier, string> = {
@@ -141,8 +153,13 @@ export function TierCard({
       )}
       {tier === 'open' ? (
         <Benefits plus="Everything in Pro, plus" items={OPEN_BENEFITS} />
+      ) : tier === 'premium' ? (
+        <Benefits items={PREMIUM_BENEFITS} />
       ) : (
-        <Benefits items={tier === 'premium' ? PREMIUM_BENEFITS : FREE_BENEFITS} />
+        <>
+          <Benefits items={FREE_BENEFITS} />
+          <Benefits plus="Plus every tool on the Info tab" items={FREE_INFO_BENEFITS} />
+        </>
       )}
       <div className={s.actions}>{children}</div>
     </article>

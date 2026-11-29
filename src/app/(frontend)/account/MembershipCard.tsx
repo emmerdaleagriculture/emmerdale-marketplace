@@ -73,7 +73,7 @@ export function MembershipCard({
   } else if (member && billed) {
     status = (
       <>
-        {priceLabel(billed, plan)}
+        {priceLabel(billed, plan, sub?.price_pence)}
         {billed !== membership ? ` for ${MEMBERSHIP_NAMES[billed]}` : ''}
         {sub?.current_period_end ? `, renews ${membershipDay(sub.current_period_end)}` : ''}.
       </>
@@ -91,10 +91,10 @@ export function MembershipCard({
       : membership === 'premium'
         ? 'First refusal on new jobs in your area and 5% commission on your prices.'
         : suspended
-          ? 'Join and your account is restored straight away: first refusal on new jobs in your area and 5% commission instead of 15%, from £20 a month.'
+          ? 'Join and your account is restored straight away: first refusal on new jobs in your area and 5% commission instead of 15%, from £29 a month.'
           : pending
-            ? 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £20 a month. You can join now; it starts the moment we approve you.'
-            : 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £20 a month. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for your area.';
+            ? 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £29 a month. You can join now; it starts the moment we approve you.'
+            : 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £29 a month. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for your area.';
 
   if (app) {
     // A member's status without the price or a "update your card": the
@@ -137,7 +137,7 @@ export function MembershipCard({
       <span className={ac.subHead}>
         <span className={ac.subTitle}>Membership</span>
         <span className={`${ac.subPill} ${member ? ac.subActive : ac.subInactive}`}>
-          {member ? `${name} member` : 'From £20 a month'}
+          {member ? `${name} member` : 'From £29 a month'}
         </span>
       </span>
       {notice === 'success' && (

@@ -209,19 +209,19 @@ function visitWhen(iso: unknown): string {
  * The Premium pitch for a free contractor at the moments the members' head
  * start is concrete: the market-open invitation, the digest's members-first
  * count and the members-first notice. One copy, so a price change is one edit
- * (stripe.ts holds the real prices: premium_monthly_2000 / premium_annual_19900).
+ * (stripe.ts holds the real prices: premium_monthly_2900 / premium_annual_19900).
  */
 const PREMIUM_PITCH =
   `Pro members see every new job the moment it arrives, ahead of the rest of the ` +
-  `network, and pay 5% commission instead of 15%. It’s £20 a month or £199 a year: ` +
+  `network, and pay 5% commission instead of 15%. It’s £29 a month or £199 a year: ` +
   `${SITE_URL}/account/membership`;
 
 function openOfferClose(billedPremium: boolean): string {
   return (
     (billedPremium
-      ? `You’re on Pro now, so it’s a move up to £49 a month or £399 a year, prorated ` +
+      ? `You’re on Pro now, so it’s a move up to £69 a month or £399 a year, prorated ` +
         `against what you’ve already paid.`
-      : `It’s £49 a month or £399 a year, and it includes everything in Pro: first ` +
+      : `It’s £69 a month or £399 a year, and it includes everything in Pro: first ` +
         `refusal on new jobs and 5% commission instead of 15%.`) +
     `\n\n` +
     `${billedPremium ? 'Move up to Premium' : 'Join Premium'}: ${SITE_URL}/account/membership`
@@ -367,8 +367,8 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
           `- To send a price, or to message a customer before a job is booked, you need a paid ` +
           `membership.\n` +
           `- Jobs you have already won are not affected.\n\n` +
-          `Pro is £20 a month or £199 a year: first refusal on new jobs and 5% commission ` +
-          `instead of 15%. Premium is £49 a month or £399 a year: everything in Pro, plus the ` +
+          `Pro is £29 a month or £199 a year: first refusal on new jobs and 5% commission ` +
+          `instead of 15%. Premium is £69 a month or £399 a year: everything in Pro, plus the ` +
           `customer's name, phone and email on every job you're invited to, so you can ring ` +
           `them and agree the work directly.\n\n` +
           `Join here and you can price straight away: ${SITE_URL}/account/membership\n\n` +
@@ -632,7 +632,7 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
         (n > jobs.length ? `   …and ${n - jobs.length} more.\n` : '') +
         `\n` +
         `Pro members are sent new jobs in their area before contractors who aren’t members, and pay 5% ` +
-        `commission instead of 15% on work they win. It’s £20 a month or £199 a year, and you ` +
+        `commission instead of 15% on work they win. It’s £29 a month or £199 a year, and you ` +
         `can cancel from your account whenever you like.\n\n` +
         `See Pro: ${link}\n\n` +
         `We send this at most once every two months, and only when there’s something to show. ` +
