@@ -7,7 +7,7 @@
  * before every page exists. To add a page: build it under /info/<slug>, give
  * its entry here an `href`, and add it to the sitemap.
  */
-export type InfoIcon = 'window' | 'calendar' | 'weed' | 'rates' | 'diary' | 'fertiliser' | 'seed' | 'map';
+export type InfoIcon = 'window' | 'calendar' | 'weed' | 'rates' | 'diary' | 'fertiliser' | 'seed' | 'map' | 'cost';
 
 export type InfoTopic = {
   slug: string;
@@ -101,6 +101,18 @@ export const INFO_GROUPS: InfoGroup[] = [
         blurb: 'Seed rates for a new ley and for overseeding, the mixtures that suit horses, and when the soil is warm enough.',
         icon: 'seed',
         href: '/info/seeding',
+      },
+    ],
+  },
+  {
+    title: 'Costs',
+    topics: [
+      {
+        slug: 'cost-of-production',
+        title: 'Cost of production',
+        blurb: 'What a job costs with your own kit against a contractor, and a season’s budget for hay, silage or an arable crop: cost a tonne and the margin.',
+        icon: 'cost',
+        href: '/info/cost-of-production',
       },
     ],
   },

@@ -16,6 +16,8 @@ const P: Record<InfoIcon, string> = {
   // map: three folded panels
   map: 'M9 3 3 5.5v15L9 18l6 3 6-2.500v-15L15 6 9 3zM9 3v15M15 6v15',
   // wheat-ish: a stem with paired leaves
+  // calculator
+  cost: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01',
   seed: 'M12 22V8M12 8c0-3 2-5 5-5 0 3-2 5-5 5zM12 8C12 5 10 3 7 3c0 3 2 5 5 5zM12 15c0-3 2-5 5-5 0 3-2 5-5 5zM12 15c0-3-2-5-5-5 0 3 2 5 5 5z',
 };
 
