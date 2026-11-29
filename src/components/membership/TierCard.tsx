@@ -16,7 +16,7 @@ export const gbp = (n: number) => `£${n}`;
 
 export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
-  <><b>Price as many jobs as you like.</b> No monthly limit; free accounts can price 4.</>,
+  <><b>Price as many jobs as you like.</b> No monthly limit.</>,
   <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
