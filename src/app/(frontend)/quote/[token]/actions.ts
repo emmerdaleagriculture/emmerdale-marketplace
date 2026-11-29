@@ -334,7 +334,7 @@ export async function contractorVisitAction(_prev: FormState, formData: FormData
       p_contractor_id: invitation.contractor_id,
     });
     if (paidOnly === true) return { error: postRefusal('upgrade_required') };
-    // At the free monthly limit, only on a job they've priced (as sq_post_message).
+    // At the free monthly limit, only on a job they've already priced or messaged on (as sq_post_message).
     const submissionId = invitation.submission?.id;
     const { data: atLimit } = submissionId
       ? await createServiceRoleClient().rpc('sq_free_job_limit_reached', {
