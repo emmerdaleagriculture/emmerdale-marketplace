@@ -106,6 +106,14 @@ describe('computeClientPricePence — §18 markup, ceil to £5', () => {
     expect(computeClientPricePence(40000, 0.15, null, 20000)).toBe(47000); // under both caps: unchanged
   });
 
+  it('Premium: 3%, £25 minimum, card costs paid by us below the cap (20261129190000)', () => {
+    expect(computeClientPricePence(40000, 0.03, null, 10000, 2500, true)).toBe(42500); // £400 + £25
+    expect(computeClientPricePence(100000, 0.03, null, 10000, 2500, true)).toBe(103000); // £1,000 + £30
+    expect(computeClientPricePence(330000, 0.03, null, 10000, 2500, true)).toBe(340000); // £3,300 + £99 → £3,400
+    expect(computeClientPricePence(340000, 0.03, null, 10000, 2500, true)).toBe(355500); // capped: card costs added
+    expect(computeClientPricePence(522000, 0.03, 58, 10000, 2500, true)).toBe(542000); // hay: card costs added
+  });
+
   it('hay is £2 a bale, no floor or cap', () => {
     expect(computeClientPricePence(522000, 0.15, 58)).toBe(542000); // (£5,220 + £116 + 40p) / 0.985 → £5,420
     expect(computeClientPricePence(15000, 0.15, 5)).toBe(16500); // (£150 + £10 + 40p) / 0.985 = £162.84 → £165

@@ -146,7 +146,7 @@ export default async function MarketDataPage() {
                   <h2>Part of Premium membership</h2>
                   <p>
                     Premium is £49 a month or £399 a year, and includes first look at every new job,
-                    the customer’s contact details on every invitation, 5% commission and a listing
+                    the customer’s contact details on every invitation, 3% commission with the card fees on us, and a listing
                     in Find a contractor.
                   </p>
                   <Link href="/account/membership">See the membership tiers →</Link>

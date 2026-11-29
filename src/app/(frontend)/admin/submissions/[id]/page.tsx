@@ -192,7 +192,7 @@ export default async function SubmissionDetailPage({
     admin
       .from('client_quotes')
       .select(
-        `id, status, withdrawn_at, client_price_pence, markup_rate, fee_bales, fee_cap_pence, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
+        `id, status, withdrawn_at, client_price_pence, markup_rate, fee_bales, fee_cap_pence, fee_floor_pence, fee_absorbs_card, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
          cq:contractor_quotes(contractor_price_pence, quote_type, rate_value_pence, rate_minimum_pence, source, notes_internal, site_visit_required,
            contractor:contractors(id, business_name))`,
       )
@@ -486,6 +486,8 @@ export default async function SubmissionDetailPage({
                 markupRate={Number(acceptedQuote?.markup_rate ?? markupRate)}
                 feeBales={acceptedQuote?.fee_bales ?? null}
                 feeCapPence={acceptedQuote?.fee_cap_pence ?? null}
+                feeFloorPence={acceptedQuote?.fee_floor_pence ?? null}
+                feeAbsorbsCard={acceptedQuote?.fee_absorbs_card ?? false}
                 clientPricePence={acceptedQuote?.client_price_pence ?? null}
                 paidOut={Boolean(payout)}
               />
@@ -740,6 +742,8 @@ function InvoiceAmountLine({
   markupRate,
   feeBales = null,
   feeCapPence = null,
+  feeFloorPence = null,
+  feeAbsorbsCard = false,
   clientPricePence,
   paidOut,
 }: {
@@ -760,6 +764,8 @@ function InvoiceAmountLine({
   feeBales?: number | null;
   /** The fee cap the price was set with (null = £100). */
   feeCapPence?: number | null;
+  feeFloorPence?: number | null;
+  feeAbsorbsCard?: boolean;
   clientPricePence: number | null;
   /** A payout is recorded: the question is closed, whatever the invoice said. */
   paidOut: boolean;
@@ -811,7 +817,7 @@ function InvoiceAmountLine({
       </>
     );
   }
-  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate, feeBales, feeCapPence ?? undefined);
+  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate, feeBales, feeCapPence ?? undefined, feeFloorPence ?? undefined, feeAbsorbsCard);
   const diff = clientPricePence != null ? newTotal - clientPricePence : null;
   return (
     <>

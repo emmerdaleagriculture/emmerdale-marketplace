@@ -25,7 +25,8 @@ export const OPEN_BENEFITS: ReactNode[] = [
   <><b>First look ahead of Pro.</b> New jobs reach Premium members up to 2 hours before Pro members in the same area.</>,
   <><b>Expedited payouts.</b> We pay you as soon as the customer’s payment goes through, up to 3 days sooner than other accounts.</>,
   <><b>The customer’s name, phone and email</b> on every job you’re invited to, the moment it arrives.</>,
-  <><b>Agree the work directly</b> with nothing added on top, or send a price through us at 5% as usual.</>,
+  <><b>Customer pays 3% commission</b> (£25 minimum) capped at £100, and we pay the card fees.</>,
+  <><b>Agree the work directly</b> with nothing added on top, or send a price through us at 3%.</>,
   <><b>A listing in Find a contractor</b> and on our county pages, with a link to your website and customers’ enquiries sent straight to you.</>,
   <><b>Market data for your area:</b> jobs month by month, what each kind of work goes for, and your win rate against the field.</>,
   <><b>Council tenders on your patch:</b> grass cutting, verge, hedge and grounds contracts from Contracts Finder and Find a Tender every morning, and running contracts coming up for renewal.</>,
@@ -43,7 +44,7 @@ export const FREE_BENEFITS: ReactNode[] = [
 const BLURB: Record<CardTier, string> = {
   free: 'Every job in your area for the work you do, after members have seen it, at our standard commission. Price up to 4 a month.',
   premium: 'Every job in your area for the work you do, ahead of the market, with no limit on how many you price and 5% commission instead of 15%.',
-  open: 'Everything in Pro, plus first look, the customer’s details, expedited payouts, a county-page listing, market data, council tenders and Books.',
+  open: 'Everything in Pro, plus 3% commission with the card fees on us, first look, the customer’s details, expedited payouts, a county-page listing, market data, council tenders and Books.',
 };
 const GLYPH: Record<CardTier, string> = { free: '', ...MEMBERSHIP_GLYPHS };
 /** A page that centres everything on a phone puts this on a wrapper round the grid. */
