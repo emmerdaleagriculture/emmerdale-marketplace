@@ -22,7 +22,7 @@ export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
-  <><b>First look ahead of Pro.</b> New jobs reach Premium members up to 2 hours before Pro members in the same area.</>,
+  <><b>First look ahead of Pro.</b> New jobs reach Premium members up to 12 hours before Pro members in the same area.</>,
   <><b>Expedited payouts.</b> We pay you as soon as the customer’s payment goes through, up to 3 days sooner than other accounts.</>,
   <><b>The customer’s name, phone and email</b> on every job you’re invited to, the moment it arrives.</>,
   <><b>Customer pays 3% commission</b> (£25 minimum) capped at £100, and we pay the card fees.</>,
