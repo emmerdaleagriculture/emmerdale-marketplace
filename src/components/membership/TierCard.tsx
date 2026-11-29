@@ -132,7 +132,8 @@ export function TierCard({
         <span className={s.pricePer}>a month</span>
       </p>
       {tier === 'free' ? (
-        <p className={s.priceAlt}>and nothing a year either</p>
+        // No yearly line on Free; an empty one keeps the cards' lists level.
+        <p className={s.priceAlt} aria-hidden="true">&nbsp;</p>
       ) : (
         <p className={s.priceAlt}>
           or {gbp(price!.annual)} a year, <b>save {gbp(annualSaving(tier))}</b>
