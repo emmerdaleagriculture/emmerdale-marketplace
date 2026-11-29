@@ -16,7 +16,9 @@ export const gbp = (n: number) => `£${n}`;
 
 export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
-  <><b>5% commission instead of 15%.</b> Price a job at £400 and the customer sees £430, not £470. Never under £20 or over £100 a job; hay is £2 a bale.</>,
+  <><b>Price as many jobs as you like.</b> No monthly limit.</>,
+  <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
+  <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
@@ -32,14 +34,15 @@ export const OPEN_BENEFITS: ReactNode[] = [
 ];
 export const FREE_BENEFITS: ReactNode[] = [
   <><b>Every job in your area for your services</b> once members have had first refusal.</>,
-  <><b>15% commission.</b> Price a job at £400 and the customer sees £470. Never under £20 or over £100 a job; hay is £2 a bale.</>,
+  <><b>Customer pays 15% commission</b> capped at £100 + card fees.</>,
+  <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
   <><b>Price up to 4 jobs a month.</b> Revising a price you’ve sent doesn’t count again.</>,
   <><b>Nothing to pay</b>, no card, no commitment.</>,
 ];
 
 const BLURB: Record<CardTier, string> = {
-  free: 'Every job in your area for the work you do, after members have seen it, at our standard commission.',
-  premium: 'Every job in your area for the work you do, ahead of the market, and 5% commission instead of 15%.',
+  free: 'Every job in your area for the work you do, after members have seen it, at our standard commission. Price up to 4 a month.',
+  premium: 'Every job in your area for the work you do, ahead of the market, with no limit on how many you price and 5% commission instead of 15%.',
   open: 'Everything in Pro, plus first look, the customer’s details, expedited payouts, a county-page listing, market data, council tenders and Books.',
 };
 const GLYPH: Record<CardTier, string> = { free: '', ...MEMBERSHIP_GLYPHS };

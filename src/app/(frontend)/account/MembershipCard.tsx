@@ -93,8 +93,8 @@ export function MembershipCard({
         : suspended
           ? 'Join and your account is restored straight away: first refusal on new jobs in your area and 5% commission instead of 15%, from £20 a month.'
           : pending
-            ? 'First refusal on new jobs in your area and 5% commission instead of 15%, from £20 a month. You can join now; it starts the moment we approve you.'
-            : 'First refusal on new jobs in your area and 5% commission instead of 15%, from £20 a month. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for your area.';
+            ? 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £20 a month. You can join now; it starts the moment we approve you.'
+            : 'First refusal on new jobs in your area, no limit on how many you price, and 5% commission instead of 15%, from £20 a month. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for your area.';
 
   if (app) {
     // A member's status without the price or a "update your card": the
@@ -114,7 +114,7 @@ export function MembershipCard({
       ? 'Your account is suspended, so membership isn’t working just now. Please get in touch.'
       : member
       ? benefit
-      : 'Members get first refusal on new jobs in their area and 5% commission instead of 15%. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for their area.';
+      : 'Members get first refusal on new jobs in their area, no limit on how many they price, and 5% commission instead of 15%. Premium adds first look ahead of Pro, the customer’s details on every job, a listing in Find a contractor, market data and council tenders for their area.';
     return (
       <div id="premium" className={ac.subCard}>
         <span className={ac.subHead}>
