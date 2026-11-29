@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { createClient } from '@/lib/supabase/server';
 import { getInbox } from '@/lib/app/inbox';
+import { getAdminThreadSummary } from '@/lib/adminMessages';
 import { isAppRequest } from '@/lib/appMode.server';
 import { AppHero, Seg } from '@/components/app/AppKit';
 import { MessageList } from './MessageList';
@@ -20,6 +21,9 @@ export const dynamic = 'force-dynamic';
  *
  * Someone who is both a contractor and a customer sees both sets, the
  * contractor ones first, as the tab bar is the contractor's.
+ *
+ * Above them all, pinned: Admin messages, their conversation with us
+ * (/messages/admin). Shown even when empty, as the way to write to us.
  */
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
   const onlyUnread = (await searchParams).v === 'unread';
@@ -35,12 +39,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   ]);
   if (!contractor.data && !customer.data) redirect('/account');
 
-  const [asContractor, asCustomer] = await Promise.all([
+  const [asContractor, asCustomer, team] = await Promise.all([
     contractor.data ? getInbox(user.id, 'contractor') : Promise.resolve([]),
     customer.data ? getInbox(user.id, 'customer') : Promise.resolve([]),
+    getAdminThreadSummary(user.id),
   ]);
   const threads = [...asContractor, ...asCustomer];
-  const unread = threads.filter((t) => t.unread > 0).length;
+  const unread = threads.filter((t) => t.unread > 0).length + (team.unread > 0 ? 1 : 0);
   const app = await isAppRequest();
 
   return (
@@ -63,6 +68,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           <MessageList
             key={onlyUnread ? 'unread' : 'all'}
             threads={onlyUnread ? threads.filter((t) => t.unread > 0) : threads}
+            pinned={onlyUnread && team.unread === 0 ? null : team}
             empty={
               onlyUnread
                 ? 'Nothing unread. You’re all caught up.'

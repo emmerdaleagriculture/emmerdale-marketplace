@@ -42,6 +42,8 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
       // Approving a contractor is intake work in the same sense a submission
       // is: both are people arriving who need a decision.
       { href: '/admin/contractors', label: 'Contractors' },
+      // Our on-site conversation with each contractor or customer.
+      { href: '/admin/messages', label: 'Admin messages' },
       { href: '/admin/money', label: 'Money' },
     ],
   },

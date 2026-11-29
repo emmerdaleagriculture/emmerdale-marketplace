@@ -12,7 +12,7 @@ const CONTRACTOR_KINDS = new Set([
   'sq_invoice_request', 'sq_invoice_received', 'sq_payout_sent', 'sq_invoice_chase',
   'sq_job_amended', 'sq_message_to_contractor', 'sq_thread_visit_to_contractor',
   'sq_visit_reminder', 'sq_visit_accepted', 'sq_visit_declined',
-  'sq_weekly_digest', 'sq_job_withdrawn', 'sq_price_passed', 'sq_contact_warning',
+  'sq_weekly_digest', 'sq_job_withdrawn', 'sq_price_passed', 'sq_price_withdrawn', 'sq_contact_warning',
   'sq_job_cancelled_contractor', 'directory_enquiry',
   'application_approved', 'contractor_announcement',
 ]);

@@ -17,6 +17,7 @@ async function assertAdmin() {
   if (!user || !isAdminEmail(user.email)) {
     throw new Error('Not authorised');
   }
+  return user;
 }
 
 /**
@@ -202,7 +203,7 @@ export async function giveAskTokens(formData: FormData) {
  * about.
  */
 export async function sendContractorWarning(formData: FormData) {
-  await assertAdmin();
+  const user = await assertAdmin();
 
   const id = String(formData.get('id') || '');
   const text = String(formData.get('text') || '').replace(/\r\n?/g, '\n').trim();
@@ -219,6 +220,16 @@ export async function sendContractorWarning(formData: FormData) {
     payload: { subject: WARNING_SUBJECT, text, warning_contractor_id: id, submission_id: submissionId },
   });
   if (error) throw new Error(error.message);
+  // On the site too, in their admin messages (lib/adminMessages.ts).
+  const { error: amErr } = await admin.from('admin_messages').insert({
+    user_id: id,
+    sender: 'admin',
+    body: text,
+    kind: 'warning',
+    submission_id: submissionId,
+    author_id: user.id,
+  });
+  if (amErr) console.error('[admin] warning admin message failed:', amErr);
 
   revalidatePath(`/admin/contractors/${id}`);
   redirect(`/admin/contractors/${id}?warned=1#warning`);

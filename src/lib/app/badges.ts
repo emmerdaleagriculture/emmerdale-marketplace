@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { unreadFromAdmin } from '@/lib/adminMessages';
 
 /**
  * The numbers on the app's tab bar (src/components/app/tabs.ts).
@@ -8,7 +9,8 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
  *   prices    customer: prices in that they have not looked at yet
  *   messages  either side: the other side's messages not yet read, leaving
  *             out anything a moderator is still holding (the reader cannot
- *             see those, so they must not be counted)
+ *             see those, so they must not be counted), plus our admin
+ *             messages they have not read (lib/adminMessages.ts)
  *
  * Service role: job_messages has no policies of its own (lib/sealedQuotes/
  * messages.ts), and the counts need joins across both sides' tables.
@@ -27,7 +29,11 @@ export async function getBadges(userId: string): Promise<Badges> {
     admin.from('customers').select('id').eq('id', userId).maybeSingle(),
   ]);
 
-  const counts: PromiseLike<unknown>[] = [];
+  const counts: PromiseLike<unknown>[] = [
+    unreadFromAdmin(userId).then((n) => {
+      out.messages += n;
+    }),
+  ];
 
   if (contractor.data) {
     counts.push(

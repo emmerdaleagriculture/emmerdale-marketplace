@@ -112,6 +112,8 @@ export default async function ContractorDetailPage({
       </h1>
       <p className={s.sub}>
         <StatusPill status={c.status} />
+        {' · '}
+        <Link href={`/admin/messages/${c.id}`}>Message them</Link>
       </p>
 
       <div className={s.detailGrid}>

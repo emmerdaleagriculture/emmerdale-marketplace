@@ -450,7 +450,8 @@ export async function clearClientNoteAction(
  * the price closed and marked withdrawn (so the admin list's range leaves
  * it out), the contractor's quote no longer standing (position, market
  * data), their invitation back to 'viewed' so they can price again, and
- * the reason logged. Telling the contractor why is left to the admin.
+ * the reason logged and, unless no_notify is ticked, sent to the
+ * contractor in their admin messages and by email (sq_price_withdrawn).
  */
 export async function withdrawClientQuoteAction(
   _prev: FormState,
@@ -462,18 +463,20 @@ export async function withdrawClientQuoteAction(
   const reason = String(formData.get('reason') ?? '').trim();
   if (!submissionId || !clientQuoteId) return { error: 'Missing the price.' };
   if (!reason) return { error: 'Say why you are withdrawing it.' };
+  const notify = formData.get('no_notify') !== '1';
 
   const { data, error } = await createServiceRoleClient().rpc('sq_withdraw_client_quote', {
     p_submission_id: submissionId,
     p_client_quote_id: clientQuoteId,
     p_actor_id: user.id,
     p_reason: reason,
+    p_notify: notify,
   });
   if (error) {
     console.error('[admin] sq_withdraw_client_quote failed:', error);
     return { error: 'Could not withdraw that price, so nothing was changed. Try again.' };
   }
-  const result = data as { ok: boolean; reason?: string } | null;
+  const result = data as { ok: boolean; reason?: string; told?: boolean; emailed?: boolean } | null;
   if (!result?.ok) {
     return {
       error:
@@ -484,7 +487,14 @@ export async function withdrawClientQuoteAction(
   }
 
   refresh(submissionId);
-  return { ok: true, message: 'Price withdrawn. Tell the contractor why.' };
+  return {
+    ok: true,
+    message: !result.told
+      ? 'withdrawn, contractor not told'
+      : result.emailed
+        ? 'withdrawn, contractor messaged and emailed'
+        : 'withdrawn, contractor messaged on the site (no email address)',
+  };
 }
 
 /**
