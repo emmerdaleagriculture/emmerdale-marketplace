@@ -370,7 +370,7 @@ export function MembershipView({
 
       <p className={s.fine}>
         Customers see your price plus our commission, so 5% instead of 15% is the difference between
-        winning on price and not. Either way it is capped at £100 + card fees. Cancel any time; you keep membership to the end of the period
+        winning on price and not. Members’ commission is capped at £100 + card fees, against £200 without a membership. Cancel any time; you keep membership to the end of the period
         you’ve paid for. The details are in{' '}
         <Link href="/terms">clause 12 of the contractor terms</Link>.
       </p>

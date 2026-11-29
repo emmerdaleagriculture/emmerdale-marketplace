@@ -7,7 +7,9 @@
 
 /** The fee's floor and cap, and the hay rate (20261129120000). */
 export const FEE_MIN_PENCE = 2000;
+/** Members' cap (Pro and Premium); free accounts are capped at FEE_MAX_FREE_PENCE (20261129170000). */
 export const FEE_MAX_PENCE = 10000;
+export const FEE_MAX_FREE_PENCE = 20000;
 export const FEE_PER_BALE_PENCE = 200;
 /** Card costs carried in the customer's price (20261129150000): Stripe's 1.5% + 20p on each of two charges. */
 export const CARD_RATE = 0.015;
@@ -18,12 +20,17 @@ export const CARD_FIXED_PENCE = 40;
  * percentage, never under £20 or over £100; for hay, straw and haylage
  * (`bales` given) £2 a bale with no floor or cap. May be fractional.
  */
-export function computeFeePence(contractorPence: number, rate = 0.1, bales: number | null = null): number {
+export function computeFeePence(
+  contractorPence: number,
+  rate = 0.1,
+  bales: number | null = null,
+  capPence: number = FEE_MAX_PENCE,
+): number {
   if (bales != null && bales > 0) return FEE_PER_BALE_PENCE * bales;
   // rate as an exact rational: 0.1 → 1/10 via a scaled integer numerator.
   const SCALE = 1_000_000;
   const pct = (contractorPence * Math.round(rate * SCALE)) / SCALE;
-  return Math.min(Math.max(pct, FEE_MIN_PENCE), FEE_MAX_PENCE);
+  return Math.min(Math.max(pct, FEE_MIN_PENCE), capPence);
 }
 
 /**
@@ -32,20 +39,25 @@ export function computeFeePence(contractorPence: number, rate = 0.1, bales: numb
  * rounded UP to the nearest £5 (spec §18: deterministic, applied once at
  * creation, stored). The TS twin of SQL sq_client_price / client_price_pence.
  */
-export function computeClientPricePence(contractorPence: number, rate = 0.1, bales: number | null = null): number {
+export function computeClientPricePence(
+  contractorPence: number,
+  rate = 0.1,
+  bales: number | null = null,
+  capPence: number = FEE_MAX_PENCE,
+): number {
   if (!Number.isInteger(contractorPence) || contractorPence <= 0) {
     throw new Error('contractorPence must be a positive integer');
   }
   // ÷ (1 − 1.5%) as × 1000 / 985, so whole-pence inputs stay exact.
-  const gross = ((contractorPence + computeFeePence(contractorPence, rate, bales) + CARD_FIXED_PENCE) * 1000) / 985;
+  const gross = ((contractorPence + computeFeePence(contractorPence, rate, bales, capPence) + CARD_FIXED_PENCE) * 1000) / 985;
   const marked = Math.ceil(gross - 1e-9);
   return Math.ceil(marked / 500) * 500;
 }
 
 /** "15%, £20 minimum, £100 maximum" or "£2 a bale × 60" — how a fee was worked out. */
-export function feeBasis(rate: number, bales: number | null = null): string {
+export function feeBasis(rate: number, bales: number | null = null, capPence: number = FEE_MAX_PENCE): string {
   if (bales != null && bales > 0) return `£2 a bale × ${bales}`;
-  return `${Math.round(rate * 100)}%, £20 min, £100 max`;
+  return `${Math.round(rate * 100)}%, £20 min, £${capPence / 100} max`;
 }
 
 /** "£1,250" — pence shown only when non-zero ("£1,252.50"). */
