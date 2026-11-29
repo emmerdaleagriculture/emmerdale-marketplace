@@ -333,8 +333,8 @@ export function MembershipView({
           </>
         ) : (
           <>
-            <b>New jobs come to members first, and your prices land cheaper.</b> Pick the tier that
-            suits how you like to work.
+            <b>New jobs come to members first, you can price as many as you like, and your prices
+            land cheaper.</b> Pick the tier that suits how you like to work.
           </>
         )}
       </p>

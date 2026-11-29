@@ -16,6 +16,7 @@ export const gbp = (n: number) => `£${n}`;
 
 export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
+  <><b>Price as many jobs as you like.</b> No monthly limit; free accounts can price 4.</>,
   <><b>5% commission instead of 15%.</b> Price a job at £400 and the customer sees £430, not £470. Never under £20 or over £100 a job; hay is £2 a bale.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
@@ -38,8 +39,8 @@ export const FREE_BENEFITS: ReactNode[] = [
 ];
 
 const BLURB: Record<CardTier, string> = {
-  free: 'Every job in your area for the work you do, after members have seen it, at our standard commission.',
-  premium: 'Every job in your area for the work you do, ahead of the market, and 5% commission instead of 15%.',
+  free: 'Every job in your area for the work you do, after members have seen it, at our standard commission. Price up to 4 a month.',
+  premium: 'Every job in your area for the work you do, ahead of the market, with no limit on how many you price and 5% commission instead of 15%.',
   open: 'Everything in Pro, plus first look, the customer’s details, expedited payouts, a county-page listing, market data, council tenders and Books.',
 };
 const GLYPH: Record<CardTier, string> = { free: '', ...MEMBERSHIP_GLYPHS };
