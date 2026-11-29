@@ -17,6 +17,7 @@ export function QuoteForm({
   revising,
   defaultValidUntil,
   markupRate = 0.15,
+  feeBales = null,
   premium = false,
   premiumRate = 0.05,
   summary = '',
@@ -28,6 +29,8 @@ export function QuoteForm({
   defaultValidUntil: string | null;
   /** The commission this contractor's price on this job would carry (the job's stored rate, or premium's). */
   markupRate?: number;
+  /** Hay jobs: the bales asked for, for the keypad's £2-a-bale fee. */
+  feeBales?: number | null;
   premium?: boolean;
   premiumRate?: number;
   /** "Paddock topping · 4 acres · Lymington", over the keypad. */
@@ -149,7 +152,7 @@ export function QuoteForm({
       ) : quoteType === 'total' ? (
         app ? (
           <>
-            <PriceKeypad rate={markupRate} premium={premium} premiumRate={premiumRate} summary={summary} onChange={setKeyed} />
+            <PriceKeypad rate={markupRate} bales={feeBales} premium={premium} premiumRate={premiumRate} summary={summary} onChange={setKeyed} />
             <input type="hidden" name="price" value={keyed} />
           </>
         ) : (

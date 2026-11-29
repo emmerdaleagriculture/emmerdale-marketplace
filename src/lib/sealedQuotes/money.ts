@@ -5,21 +5,41 @@
  * lockstep.
  */
 
+/** The fee's floor and cap, and the hay rate (20261129120000). */
+export const FEE_MIN_PENCE = 2000;
+export const FEE_MAX_PENCE = 10000;
+export const FEE_PER_BALE_PENCE = 200;
+
 /**
- * Client price = contractor price × (1 + rate), rounded UP to the nearest £5
- * (spec §18: deterministic, applied once at creation, stored).
- * Integer-exact: no floating-point drift for any realistic price.
+ * Our fee on a contractor price, in pence (SQL sq_fee_pence): the job's
+ * percentage, never under £20 or over £100; for hay, straw and haylage
+ * (`bales` given) £2 a bale with no floor or cap. May be fractional.
  */
-export function computeClientPricePence(contractorPence: number, rate = 0.1): number {
+export function computeFeePence(contractorPence: number, rate = 0.1, bales: number | null = null): number {
+  if (bales != null && bales > 0) return FEE_PER_BALE_PENCE * bales;
+  // rate as an exact rational: 0.1 → 1/10 via a scaled integer numerator.
+  const SCALE = 1_000_000;
+  const pct = (contractorPence * Math.round(rate * SCALE)) / SCALE;
+  return Math.min(Math.max(pct, FEE_MIN_PENCE), FEE_MAX_PENCE);
+}
+
+/**
+ * Client price = contractor price + our fee (computeFeePence), rounded UP to
+ * the nearest £5 (spec §18: deterministic, applied once at creation, stored).
+ * The TS twin of SQL sq_client_price / client_price_pence.
+ */
+export function computeClientPricePence(contractorPence: number, rate = 0.1, bales: number | null = null): number {
   if (!Number.isInteger(contractorPence) || contractorPence <= 0) {
     throw new Error('contractorPence must be a positive integer');
   }
-  // rate as an exact rational: 0.1 → 1/10 via a scaled integer numerator.
-  const SCALE = 1_000_000;
-  const rateScaled = Math.round(rate * SCALE);
-  const raw = contractorPence * (SCALE + rateScaled); // pence × SCALE
-  const marked = Math.ceil(raw / SCALE);
+  const marked = Math.ceil(contractorPence + computeFeePence(contractorPence, rate, bales) - 1e-9);
   return Math.ceil(marked / 500) * 500;
+}
+
+/** "15%, £20 minimum, £100 maximum" or "£2 a bale × 60" — how a fee was worked out. */
+export function feeBasis(rate: number, bales: number | null = null): string {
+  if (bales != null && bales > 0) return `£2 a bale × ${bales}`;
+  return `${Math.round(rate * 100)}%, £20 min, £100 max`;
 }
 
 /** "£1,250" — pence shown only when non-zero ("£1,252.50"). */

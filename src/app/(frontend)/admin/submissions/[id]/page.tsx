@@ -192,7 +192,7 @@ export default async function SubmissionDetailPage({
     admin
       .from('client_quotes')
       .select(
-        `id, status, withdrawn_at, client_price_pence, markup_rate, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
+        `id, status, withdrawn_at, client_price_pence, markup_rate, fee_bales, premium, contractor_display_label, contractor_real_name, valid_until, created_at, contractor_note,
          cq:contractor_quotes(contractor_price_pence, quote_type, rate_value_pence, rate_minimum_pence, source, notes_internal, site_visit_required,
            contractor:contractors(id, business_name))`,
       )
@@ -484,6 +484,7 @@ export default async function SubmissionDetailPage({
                 submissionId={id}
                 row={invoiceAmount}
                 markupRate={Number(acceptedQuote?.markup_rate ?? markupRate)}
+                feeBales={acceptedQuote?.fee_bales ?? null}
                 clientPricePence={acceptedQuote?.client_price_pence ?? null}
                 paidOut={Boolean(payout)}
               />
@@ -736,6 +737,7 @@ function InvoiceAmountLine({
   submissionId,
   row,
   markupRate,
+  feeBales = null,
   clientPricePence,
   paidOut,
 }: {
@@ -752,6 +754,8 @@ function InvoiceAmountLine({
     recorded_by: string | null;
   };
   markupRate: number;
+  /** Hay: the bales the £2-a-bale fee was charged on. */
+  feeBales?: number | null;
   clientPricePence: number | null;
   /** A payout is recorded: the question is closed, whatever the invoice said. */
   paidOut: boolean;
@@ -803,7 +807,7 @@ function InvoiceAmountLine({
       </>
     );
   }
-  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate);
+  const newTotal = computeClientPricePence(row.invoiced_pence, markupRate, feeBales);
   const diff = clientPricePence != null ? newTotal - clientPricePence : null;
   return (
     <>

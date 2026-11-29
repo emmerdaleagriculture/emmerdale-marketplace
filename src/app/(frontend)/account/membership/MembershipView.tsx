@@ -370,7 +370,8 @@ export function MembershipView({
 
       <p className={s.fine}>
         Customers see your price plus our commission, so 5% instead of 15% is the difference between
-        winning on price and not. Cancel any time; you keep membership to the end of the period
+        winning on price and not. Either way it is never less than £20 or more than £100 on a price
+        (hay, straw and haylage are £2 a bale). Cancel any time; you keep membership to the end of the period
         you’ve paid for. The details are in{' '}
         <Link href="/terms">clause 12 of the contractor terms</Link>.
       </p>
