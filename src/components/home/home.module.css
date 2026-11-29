@@ -785,12 +785,7 @@
 .brand:hover {
   color: #fff;
 }
-/* The whole logo: 52px tall in the header bar, 200px wide in the footer. */
-.brandLockupNav {
-  display: block;
-  width: auto;
-  height: 52px;
-}
+/* The whole logo, 200px wide in the footer. */
 .brandLockup {
   display: block;
   width: 200px;
@@ -803,25 +798,16 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  margin-left: 32px;
+  /* Packs right when the ticker isn't there (not loaded yet, or no jobs);
+     with it, the ticker's flex takes the space and this resolves to 0. */
+  margin-left: auto;
   flex: none;
 }
-/* The job ticker fills whatever the row has left. Below 1024px the links
-   and CTAs are in the menu and it sits between the logo and the burger; on
-   a wide desktop it runs between the links and the social icons. Between
-   those widths the links, button and login leave it nothing worth having
-   (under 40px at 1100), so it is put away rather than shown as a slot a few
-   letters wide. */
+/* The job ticker fills the left of the bar where the logo was: up to the
+   links on a desktop, up to the icons and burger below 1024px. */
 .navTicker {
   flex: 1 1 0;
   min-width: 0;
-}
-@media (min-width: 1024px) and (max-width: 1199px) {
-  /* Under .navInner to outrank the ticker's own display rule whatever
-     order the two stylesheets load in. */
-  .navInner .navTicker {
-    display: none;
-  }
 }
 .navLinks a {
   color: rgba(251, 250, 246, 0.92);
@@ -847,11 +833,10 @@
    own rules whatever order the stylesheets load in. */
 .navInner .navSocial {
   color: #fbfaf6;
-  /* The icons, button and login pack to the right edge on their own, so
-     the row looks the same with or without the ticker in front of them:
-     before the feed arrives, when it is empty, and at the widths where it
-     is hidden. */
-  margin-left: auto;
+  /* The links before them carry the auto margin on a desktop, so the row
+     packs right with or without the ticker in front: before the feed
+     arrives or when it is empty. */
+  margin-left: 0;
   margin-right: 4px;
 }
 .navBook {
@@ -952,16 +937,13 @@
   .navInner {
     justify-content: space-between;
     /* Tighter than the desktop row: on a 390px phone every 12px between
-       the logo, the icons and the burger is 12px the ticker does without. */
+       the ticker, the icons and the burger is 12px the ticker does without. */
     gap: 14px;
   }
-  /* Brand left, icons and burger right. */
+  /* Ticker left, icons and burger right. */
   .navInner .navSocial {
     margin-left: auto;
     margin-right: 0;
-  }
-  .brandLockupNav {
-    height: 44px;
   }
 }
 
