@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.20, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.21, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -240,10 +240,13 @@ export default function TermsPage() {
             to and can pass on them. Pro and Premium members have no limit.
           </p>
           <p>
-            Membership is optional. Pro costs <strong>£20 a month</strong> or{' '}
-            <strong>£199 a year</strong>; Premium costs <strong>£49 a month</strong> or{' '}
+            Membership is optional. Pro costs <strong>£29 a month</strong> or{' '}
+            <strong>£199 a year</strong>; Premium costs <strong>£69 a month</strong> or{' '}
             <strong>£399 a year</strong>, paid by card through Stripe. It renews
-            automatically until you cancel. You can cancel at any time from your
+            automatically until you cancel. If you joined before 29 November 2026 at the
+            earlier monthly price (£20 for Pro, £49 for Premium), you keep that price for as
+            long as your membership continues; if it ends and you join again, the price at
+            that time applies. You can cancel at any time from your
             dashboard; membership then runs to the end of the period you have paid for,
             and we do not refund part-periods. You can join when you apply: membership then
             starts working once we approve you, and if we do not approve your application

@@ -15,7 +15,7 @@ const SITE = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
 /**
  * POST /api/stripe/checkout — start a membership Checkout for the signed-in
- * contractor: form fields `tier` (premium £20/£199 or open £49/£399) and
+ * contractor: form fields `tier` (premium £29/£199 or open £69/£399) and
  * `plan` (monthly or annual). Reuses (or creates) their Stripe customer,
  * then redirects to Stripe Checkout. Someone already subscribed asking for
  * a different tier or plan has the live subscription moved to it, prorated;

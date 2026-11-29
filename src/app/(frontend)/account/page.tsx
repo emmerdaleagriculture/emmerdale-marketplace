@@ -133,7 +133,7 @@ export default async function AccountPage({
       .limit(500),
     supabase
       .from('subscriptions')
-      .select('status, plan, tier, current_period_end, cancel_at_period_end')
+      .select('status, plan, tier, current_period_end, cancel_at_period_end, price_pence')
       .eq('contractor_id', user.id)
       .maybeSingle(),
     // Signed in on the app at least once (a push token): no need to sell it.

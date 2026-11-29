@@ -59,7 +59,7 @@ export default async function MembershipPage({
       .maybeSingle(),
     supabase
       .from('subscriptions')
-      .select('status, plan, tier, current_period_end, cancel_at_period_end')
+      .select('status, plan, tier, current_period_end, cancel_at_period_end, price_pence')
       .eq('contractor_id', user.id)
       .maybeSingle(),
   ]);

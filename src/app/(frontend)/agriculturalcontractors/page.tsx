@@ -424,7 +424,7 @@ export default async function AgriculturalContractorsPage() {
             ))}
           </div>
           <p className={s.sectionLede} style={{ marginTop: 28 }}>
-            Premium is £49 a month or £399 a year, and also brings first look at new jobs, the customer’s contact details on every
+            Premium is £69 a month or £399 a year, and also brings first look at new jobs, the customer’s contact details on every
             invitation, market data for your area and council tenders. Joining the network stays free.
           </p>
         </div>

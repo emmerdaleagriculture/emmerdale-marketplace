@@ -197,7 +197,7 @@ function membershipItem(membership: Membership): Item {
     href: '/account/membership',
     label: 'Upgrade now',
     icon: 'star',
-    hint: 'First refusal on new jobs and 5% commission, from £20 a month',
+    hint: 'First refusal on new jobs and 5% commission, from £29 a month',
     upgrade: true,
   };
 }

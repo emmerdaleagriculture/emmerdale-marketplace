@@ -168,7 +168,7 @@ export default async function TendersPage() {
               <div className={m.pitch}>
                 <h2>Part of Premium membership</h2>
                 <p>
-                  Premium is £49 a month or £399 a year, and includes first look at every new job,
+                  Premium is £69 a month or £399 a year, and includes first look at every new job,
                   the customer’s contact details on every invitation, market data and council
                   tenders for your area.
                 </p>

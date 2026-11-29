@@ -23,21 +23,24 @@ export function stripeConfigured(): boolean {
  * created on first use, so there is nothing to set up by hand and no price
  * id to keep in an env var. Changing an amount means a new lookup key: a
  * Stripe price is immutable, and existing subscribers stay on the old one.
+ * Monthly went £20 → £29 and £49 → £69 on 29 November 2026; members on
+ * premium_monthly_2000 / open_monthly_4900 keep those until they leave
+ * (changeMembershipTier never moves them off an old price of the same plan).
  *
- * Two tiers, one product each. Premium (£20/£199): first refusal and 5%.
- * Open (£49/£399): the same, plus the customer's contact details on every
+ * Two tiers, one product each. Premium (£29/£199): first refusal and 5%.
+ * Open (£69/£399): the same, plus the customer's contact details on every
  * invitation, to deal with them directly. A contractor holds one
  * subscription; switching tier swaps the price on it (changeMembershipTier).
  */
 export const MEMBERSHIP_PLANS = {
   premium: {
     product: 'Pro membership',
-    monthly: { lookupKey: 'premium_monthly_2000', amountPence: 2000, interval: 'month' },
+    monthly: { lookupKey: 'premium_monthly_2900', amountPence: 2900, interval: 'month' },
     annual: { lookupKey: 'premium_annual_19900', amountPence: 19900, interval: 'year' },
   },
   open: {
     product: 'Premium membership',
-    monthly: { lookupKey: 'open_monthly_4900', amountPence: 4900, interval: 'month' },
+    monthly: { lookupKey: 'open_monthly_6900', amountPence: 6900, interval: 'month' },
     annual: { lookupKey: 'open_annual_39900', amountPence: 39900, interval: 'year' },
   },
 } as const;
@@ -142,6 +145,9 @@ export async function syncSubscription(sub: Stripe.Subscription) {
       status,
       tier,
       plan: interval === 'year' ? 'annual' : interval === 'month' ? 'monthly' : null,
+      // What they actually pay, which is not the list price for a member who
+      // joined before a rise (20261129230000).
+      price_pence: sub.items?.data?.[0]?.price?.unit_amount ?? null,
       cancel_at_period_end: Boolean(sub.cancel_at_period_end),
       // Start and end of a membership, for the admin figures. A renewal is
       // neither; a lapse back to active after past_due is not a new start.
@@ -288,6 +294,12 @@ export async function changeMembershipTier(
   if (!live) return false;
   const item = live.items.data[0];
   if (!item) return false;
+  // Already on this tier and plan, perhaps at an older price: leave them on
+  // it. A member keeps the price they joined at until they leave.
+  const current = item.price;
+  const currentPlan: PremiumPlan | null =
+    current.recurring?.interval === 'year' ? 'annual' : current.recurring?.interval === 'month' ? 'monthly' : null;
+  if (current.lookup_key && tierOfLookupKey(current.lookup_key) === tier && currentPlan === plan) return true;
   const priceId = await membershipPriceId(stripe, tier, plan);
   if (item.price.id === priceId) return true; // already on it
   const updated = await stripe.subscriptions.update(live.id, {

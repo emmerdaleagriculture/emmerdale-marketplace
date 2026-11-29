@@ -4495,6 +4495,7 @@ export type Database = {
           started_at: string | null
           cancel_at_period_end: boolean
           plan: string | null
+          price_pence: number | null
           tier: string
           contractor_id: string
           current_period_end: string | null
@@ -4508,6 +4509,7 @@ export type Database = {
           started_at?: string | null
           cancel_at_period_end?: boolean
           plan?: string | null
+          price_pence?: number | null
           tier?: string
           contractor_id: string
           current_period_end?: string | null
@@ -4521,6 +4523,7 @@ export type Database = {
           started_at?: string | null
           cancel_at_period_end?: boolean
           plan?: string | null
+          price_pence?: number | null
           tier?: string
           contractor_id?: string
           current_period_end?: string | null
