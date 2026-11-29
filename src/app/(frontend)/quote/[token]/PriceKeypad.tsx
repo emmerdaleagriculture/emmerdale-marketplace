@@ -60,7 +60,7 @@ export function PriceKeypad({
       </p>
       <div className={ui.card} style={{ marginBottom: 12 }}>
         <div className={s.line}><span>Customer pays</span><span>{customer ? formatGBP(customer) : '—'}</span></div>
-        <div className={s.line}><span>Emmerdale fee ({feeBasis(rate, bales)})</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
+        <div className={s.line}><span>Emmerdale fee ({feeBasis(rate, bales)}) + card costs</span><span>{customer ? `−${formatGBP(fee)}` : '—'}</span></div>
         <div className={`${s.line} ${s.total}`}><span>You receive</span><span>{pence ? formatGBP(pence) : '—'}</span></div>
       </div>
       {withPremium != null && (

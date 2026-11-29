@@ -9,6 +9,9 @@
 export const FEE_MIN_PENCE = 2000;
 export const FEE_MAX_PENCE = 10000;
 export const FEE_PER_BALE_PENCE = 200;
+/** Card costs carried in the customer's price (20261129150000): Stripe's 1.5% + 20p on each of two charges. */
+export const CARD_RATE = 0.015;
+export const CARD_FIXED_PENCE = 40;
 
 /**
  * Our fee on a contractor price, in pence (SQL sq_fee_pence): the job's
@@ -24,15 +27,18 @@ export function computeFeePence(contractorPence: number, rate = 0.1, bales: numb
 }
 
 /**
- * Client price = contractor price + our fee (computeFeePence), rounded UP to
- * the nearest £5 (spec §18: deterministic, applied once at creation, stored).
- * The TS twin of SQL sq_client_price / client_price_pence.
+ * Client price = contractor price + our fee (computeFeePence), grossed up so
+ * the card costs come out of the customer's total rather than our fee, then
+ * rounded UP to the nearest £5 (spec §18: deterministic, applied once at
+ * creation, stored). The TS twin of SQL sq_client_price / client_price_pence.
  */
 export function computeClientPricePence(contractorPence: number, rate = 0.1, bales: number | null = null): number {
   if (!Number.isInteger(contractorPence) || contractorPence <= 0) {
     throw new Error('contractorPence must be a positive integer');
   }
-  const marked = Math.ceil(contractorPence + computeFeePence(contractorPence, rate, bales) - 1e-9);
+  // ÷ (1 − 1.5%) as × 1000 / 985, so whole-pence inputs stay exact.
+  const gross = ((contractorPence + computeFeePence(contractorPence, rate, bales) + CARD_FIXED_PENCE) * 1000) / 985;
+  const marked = Math.ceil(gross - 1e-9);
   return Math.ceil(marked / 500) * 500;
 }
 

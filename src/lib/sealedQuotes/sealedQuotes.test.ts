@@ -80,22 +80,29 @@ describe('cancellationSplit — the deposit is the fee', () => {
 });
 
 describe('computeClientPricePence — §18 markup, ceil to £5', () => {
-  it('marks up 10% and rounds UP to the nearest 500p', () => {
-    expect(computeClientPricePence(40000)).toBe(44000); // £400 → £440 exact
-    expect(computeClientPricePence(40001)).toBe(44500); // £400.01 → £440.011 → £445
-    expect(computeClientPricePence(45455)).toBe(50500); // £454.55 → £500.005 → £505
+  it('adds 10%, then card costs, and rounds UP to the nearest 500p', () => {
+    expect(computeClientPricePence(40000)).toBe(45000); // (£400 + £40 + 40p) / 0.985 = £447.11 → £450
+    expect(computeClientPricePence(45455)).toBe(51000); // (£454.55 + £45.46 + 40p) / 0.985 = £508.03 → £510
   });
 
-  it('never charges under £20 or over £100 (20261129)', () => {
-    expect(computeClientPricePence(100)).toBe(2500); // £1 + £20 → £21 → £25
-    expect(computeClientPricePence(10000, 0.15)).toBe(12000); // £100 + £20 (not £15)
-    expect(computeClientPricePence(40000, 0.05)).toBe(42000); // member: 5% is exactly £20
-    expect(computeClientPricePence(200000, 0.15)).toBe(210000); // £2,000 + £100 (not £300)
+  it('never charges under £20 or over £100, after card costs (20261129)', () => {
+    expect(computeClientPricePence(100)).toBe(2500); // (£1 + £20 + 40p) / 0.985 = £21.73 → £25
+    expect(computeClientPricePence(10000, 0.15)).toBe(12500); // £100 + £20 → £122.23 → £125
+    expect(computeClientPricePence(40000, 0.05)).toBe(43000); // member: £420.40 / 0.985 → £430
+    expect(computeClientPricePence(40000, 0.15)).toBe(47000); // £460.40 / 0.985 → £470
+    expect(computeClientPricePence(200000, 0.15)).toBe(213500); // £2,100.40 / 0.985 → £2,135
+  });
+
+  it('keeps at least the fee once Stripe has taken 1.5% + 40p', () => {
+    for (const [c, r, fee] of [[700000, 0.15, 10000], [10000, 0.15, 2000], [40000, 0.05, 2000]] as const) {
+      const t = computeClientPricePence(c, r);
+      expect(t - c - (0.015 * t + 40)).toBeGreaterThanOrEqual(fee);
+    }
   });
 
   it('hay is £2 a bale, no floor or cap', () => {
-    expect(computeClientPricePence(522000, 0.15, 58)).toBe(534000); // £5,220 + £116
-    expect(computeClientPricePence(15000, 0.15, 5)).toBe(16000); // £150 + £10
+    expect(computeClientPricePence(522000, 0.15, 58)).toBe(542000); // (£5,220 + £116 + 40p) / 0.985 → £5,420
+    expect(computeClientPricePence(15000, 0.15, 5)).toBe(16500); // (£150 + £10 + 40p) / 0.985 = £162.84 → £165
   });
 
   it('never rounds down and lands on £5', () => {
@@ -110,11 +117,11 @@ describe('computeClientPricePence — §18 markup, ceil to £5', () => {
   // the DB after migration push; update both together.
   it('SQL parity fixtures', () => {
     const fixtures: [number, number][] = [
-      [40000, 44000],
-      [40001, 44500],
-      [45455, 50500],
-      [123456, 133500],
-      [250000, 260000],
+      [40000, 45000],
+      [40001, 45000],
+      [45455, 51000],
+      [123456, 136000],
+      [250000, 264000],
     ];
     for (const [input, expected] of fixtures) {
       expect(computeClientPricePence(input)).toBe(expected);
