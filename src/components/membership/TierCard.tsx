@@ -19,6 +19,7 @@ export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>Price as many jobs as you like.</b> No monthly limit.</>,
   <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
   <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
+  <><b>Photograph a weed and have it named</b> on the Info tab, then go straight to what controls it. Up to 20 a day.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
