@@ -485,7 +485,7 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
         text:
           (p.open_first
             ? `A job in your area needs pricing. As a Premium member you see it before ` +
-              `anyone else: Pro members in ${p.open_first_hours ?? 2} hours, everyone ` +
+              `anyone else: Pro members in ${p.open_first_hours ?? 12} hours, everyone ` +
               `else after that.\n\n`
             : p.premium
             ? `A job in your area needs pricing. As a Pro member you see it before ` +
@@ -548,7 +548,7 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
           (p.access_notes ? `Notes:     ${p.access_notes}\n` : '') +
           (p.obstacles ? `Obstacles: ${p.obstacles}\n` : '') +
           (p.open_first
-            ? `\nOnly Premium members have it for the next ${p.open_first_hours ?? 2} hours, ` +
+            ? `\nOnly Premium members have it for the next ${p.open_first_hours ?? 12} hours, ` +
               `then Pro members join, sooner if every Premium member has priced or passed. ` +
               `Price it or message the customer ${replyBy} and it stays with members ` +
               `until ${opens}, or until you’ve all priced or passed. A text left untapped for ` +
