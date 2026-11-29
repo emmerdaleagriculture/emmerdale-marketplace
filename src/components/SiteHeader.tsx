@@ -1,5 +1,3 @@
-import Link from 'next/link';
-import { BrandLockup } from '@/components/home/BrandMark';
 import styles from './SiteHeader.module.css';
 import { JobTicker } from './JobTicker';
 import { SiteNav } from './SiteNav';
@@ -27,11 +25,9 @@ export function SiteHeader({
   return (
     <header className={`${styles.header} ${tone}`} data-app-hide>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label="Emmerdale Agriculture home">
-          <BrandLockup width={105} className={styles.brandLockup} priority sizes="(max-width: 820px) 89px, 105px" />
-        </Link>
-        {/* The latest jobs, scrolling in the space between the logo and
-            the burger. Fetched in the browser, so this stays static. */}
+        {/* The latest jobs, scrolling across the bar from the left edge to
+            the links and burger — no logo; the ticker has its place.
+            Fetched in the browser, so this stays static. */}
         <JobTicker className={styles.ticker} />
         <SiteNav viewer={viewer} defaultOpen={menuOpen} />
       </div>

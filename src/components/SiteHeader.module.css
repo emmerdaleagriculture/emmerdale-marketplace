@@ -35,7 +35,9 @@
   padding: 8px 24px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  /* Packs to the right: with no logo, the ticker (flex: 1) fills the left,
+     and before it loads or when it is empty the links still sit right. */
+  justify-content: flex-end;
   gap: 12px 20px;
   flex-wrap: wrap;
 }
@@ -48,14 +50,14 @@
   margin-right: auto;
   color: var(--on-fill);
 }
-/* The ticker takes whatever the row leaves between the logo and the rest,
+/* The ticker takes whatever the row leaves before the links and burger,
    and can shrink to nothing: it is a window onto a moving strip, not a
    thing with a width of its own. Empty (no jobs, not yet loaded) it is not
    rendered at all, and the row packs as it did before. */
 .ticker {
   flex: 1 1 0;
   min-width: 0;
-  margin: 0 8px 0 4px;
+  margin: 0 8px 0 0;
 }
 /* The full logo, the size the front page shows it. */
 .brandLockup {
