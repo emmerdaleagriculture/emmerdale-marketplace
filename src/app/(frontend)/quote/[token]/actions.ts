@@ -334,6 +334,15 @@ export async function contractorVisitAction(_prev: FormState, formData: FormData
       p_contractor_id: invitation.contractor_id,
     });
     if (paidOnly === true) return { error: postRefusal('upgrade_required') };
+    // At the free monthly limit, only on a job they've already priced or messaged on (as sq_post_message).
+    const submissionId = invitation.submission?.id;
+    const { data: atLimit } = submissionId
+      ? await createServiceRoleClient().rpc('sq_free_job_limit_reached', {
+          p_contractor_id: invitation.contractor_id,
+          p_submission_id: submissionId,
+        })
+      : { data: false };
+    if (atLimit === true) return { error: postRefusal('monthly_limit') };
   }
   const res = await runVisitOp(invitation.id, 'contractor', formData);
   if (res.ok) revalidatePath(`/quote/${token}`);
