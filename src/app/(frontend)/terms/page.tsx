@@ -232,12 +232,12 @@ export default function TermsPage() {
 
           <h2>12. Pro and Premium membership</h2>
           <p>
-            Without a membership you can price up to <strong>4 jobs</strong> in each calendar
-            month (UK time). A job counts in the month you first send a price for it; revising
-            that price later does not count again. You still receive every job you are
-            invited to and can pass on them. You can message the customer on a job before pricing
-            it while you are under the limit; once you have priced 4 jobs that month, you can
-            message customers only on jobs you have priced. Pro and Premium members have no limit.
+            Without a membership you can price or message the customer on up to{' '}
+            <strong>4 jobs</strong> in each calendar month (UK time), counted together: messaging
+            on three jobs and pricing one uses all four. A job counts in the month you first send
+            a price, a message or a site-visit suggestion on it; after that, pricing, revising and
+            messaging on that job do not count again. You still receive every job you are invited
+            to and can pass on them. Pro and Premium members have no limit.
           </p>
           <p>
             Membership is optional. Pro costs <strong>£20 a month</strong> or{' '}

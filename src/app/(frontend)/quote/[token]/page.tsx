@@ -178,8 +178,8 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   // is still theirs to read and pass on, but pricing it and writing to the
   // customer before award wait for a paid membership.
   const paidOnly = Boolean(contractorRes.data?.paid_only_since) && !isPremium;
-  // Free accounts price FREE_JOB_LIMIT jobs a calendar month (20261129130000);
-  // a job they've already priced can always be revised. Only asked on a live
+  // Free accounts price or message on FREE_JOB_LIMIT jobs a calendar month
+  // (20261129220000); a job they've already priced or messaged on stays open. Only asked on a live
   // job, and only of a free account.
   const [limitRes, usedRes] =
     jobOpen && !isPremium && !paidOnly
@@ -494,8 +494,8 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                 </div>
               ) : atMonthlyLimit ? (
                 <div id="price" className={q.closedPanel} role="alert">
-                  <strong>You’ve priced your {FREE_JOB_LIMIT} jobs for this month.</strong> Free accounts can
-                  price {FREE_JOB_LIMIT} jobs a calendar month; it starts again on the 1st. Join Pro (£
+                  <strong>You’ve used your {FREE_JOB_LIMIT} jobs for this month.</strong> Free accounts can
+                  price or message on {FREE_JOB_LIMIT} jobs a calendar month; it starts again on the 1st. Join Pro (£
                   {MEMBERSHIP_PRICES.premium.monthly} a month) or Premium (£{MEMBERSHIP_PRICES.open.monthly} a
                   month) to price as many as you like, starting with this one.
                   <p style={{ margin: '12px 0 0' }}>
@@ -506,7 +506,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
               <div id="price">
                 {freeJobsUsed != null && (
                   <p style={{ fontSize: 13, margin: "0 0 8px", color: "var(--ink-3)" }}>
-                    Free account: {Math.min(freeJobsUsed, FREE_JOB_LIMIT)} of {FREE_JOB_LIMIT} jobs priced this month.
+                    Free account: {Math.min(freeJobsUsed, FREE_JOB_LIMIT)} of {FREE_JOB_LIMIT} jobs used this month (priced or messaged on).
                   </p>
                 )}
                 <QuoteForm

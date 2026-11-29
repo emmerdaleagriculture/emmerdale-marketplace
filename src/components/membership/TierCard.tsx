@@ -37,7 +37,7 @@ export const FREE_BENEFITS: ReactNode[] = [
   <><b>Every job in your area for your services</b> once members have had first refusal.</>,
   <><b>Customer pays 15% commission</b> capped at £200 + card fees.</>,
   <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
-  <><b>Price up to 4 jobs a month.</b> Revising a price you’ve sent doesn’t count again. Once you’ve used them, you can message customers only on jobs you’ve priced.</>,
+  <><b>Price or message on up to 4 jobs a month.</b> Each job counts once, however many messages or revisions.</>,
   <><b>Nothing to pay</b>, no card, no commitment.</>,
 ];
 

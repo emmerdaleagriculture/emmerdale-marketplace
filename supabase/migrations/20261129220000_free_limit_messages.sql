@@ -1,9 +1,76 @@
--- Free accounts at their monthly limit (20261129130000) can only write, before
--- award, to customers on jobs they've priced (2026-11-29). Below the limit a
--- question before pricing is still fine: they can still price that job.
--- sq_free_job_limit_reached already answers exactly this (false for a job
--- they've priced, for members, and when the limit is off).
+-- Free accounts: 4 jobs a calendar month, priced OR messaged (2026-11-29).
+-- One allowance, not two: message 3 customers and price 1 job and the month
+-- is used. A job counts in the UK month the contractor first priced it,
+-- wrote to the customer on it, or suggested a visit; after that, pricing,
+-- revising and messaging on that job are free for good.
+-- Replaces the price-only count from 20261129130000. Members, and
+-- sq_free_monthly_job_limit <= 0, have no limit (unchanged).
 
+-- Every job this contractor has touched, with when they first did.
+create or replace function public.sq_free_job_firsts(p_contractor_id uuid)
+ returns table (submission_id uuid, first_at timestamptz)
+ language sql
+ stable
+ security definer
+ set search_path to 'public'
+as $function$
+  select t.submission_id, min(t.at) from (
+    select cq.submission_id, cq.created_at as at
+      from contractor_quotes cq
+     where cq.contractor_id = p_contractor_id and cq.confirmed_by_contractor
+    union all
+    select jm.submission_id, jm.created_at
+      from job_messages jm
+      join job_invitations ji on ji.id = jm.invitation_id
+     where ji.contractor_id = p_contractor_id and jm.sender = 'contractor'
+    union all
+    select tv.submission_id, tv.created_at
+      from thread_visits tv
+      join job_invitations ji on ji.id = tv.invitation_id
+     where ji.contractor_id = p_contractor_id and tv.proposed_by = 'contractor'
+  ) t
+  group by t.submission_id;
+$function$;
+
+-- Jobs this contractor first priced or messaged this UK calendar month.
+create or replace function public.sq_free_jobs_this_month(p_contractor_id uuid)
+ returns integer
+ language sql
+ stable
+ security definer
+ set search_path to 'public'
+as $function$
+  select count(*)::int from sq_free_job_firsts(p_contractor_id)
+   where first_at >= (date_trunc('month', now() at time zone 'Europe/London') at time zone 'Europe/London');
+$function$;
+
+-- Whether pricing or messaging on this job would take a free account over
+-- the limit. A job they've already priced or messaged on never does.
+create or replace function public.sq_free_job_limit_reached(p_contractor_id uuid, p_submission_id uuid)
+ returns boolean
+ language plpgsql
+ stable
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  v_limit int := coalesce(app_config_num('sq_free_monthly_job_limit', 4), 4)::int;
+begin
+  if v_limit <= 0 or contractor_is_premium(p_contractor_id) then return false; end if;
+  if exists (select 1 from sq_free_job_firsts(p_contractor_id) f
+              where f.submission_id = p_submission_id) then
+    return false;
+  end if;
+  return sq_free_jobs_this_month(p_contractor_id) >= v_limit;
+end;
+$function$;
+
+revoke all on function public.sq_free_job_firsts(uuid) from public, anon, authenticated;
+grant execute on function public.sq_free_job_firsts(uuid) to service_role;
+
+-- sq_post_message: a free contractor's message on a job they haven't touched
+-- is refused at the limit (reason monthly_limit), and otherwise uses one of
+-- the month's jobs by being sent.
 CREATE OR REPLACE FUNCTION public.sq_post_message(p_invitation_id uuid, p_sender text, p_body text, p_checked_as text, p_photo_paths text[] DEFAULT '{}'::text[])
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -60,8 +127,7 @@ begin
   if p_sender = 'contractor' and v_state = 'pre_award' and contractor_paid_only(v_ct.id) then
     return jsonb_build_object('ok', false, 'reason', 'upgrade_required');
   end if;
-  -- A free account that has priced its jobs this month writes only on the
-  -- jobs it priced: a question is a step towards a price it can't send.
+  -- Free accounts: a message on a new job is one of the month's jobs.
   if p_sender = 'contractor' and v_state = 'pre_award'
      and sq_free_job_limit_reached(v_ct.id, v_js.id) then
     return jsonb_build_object('ok', false, 'reason', 'monthly_limit');
