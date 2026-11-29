@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.15, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.16, 29 November 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -111,7 +111,9 @@ export default function TermsPage() {
             <strong>£100</strong> on a price. For hay, straw and haylage it is instead{' '}
             <strong>£2 a bale</strong>, on the number of bales you price for (or, if you give a
             single price, the number the customer asked for), with no minimum or maximum. The
-            customer&rsquo;s total is then rounded up to the next £5. The margin is fixed when
+            cost of the customer&rsquo;s card payments (currently 1.5% of their total plus 20p on
+            each of the two payments) is then added, so it comes out of neither your price nor
+            our margin, and the customer&rsquo;s total is rounded up to the next £5. The margin is fixed when
             you send the price, and if your price changes later (after a site visit, or on your
             invoice) it is worked out again on the same basis.
           </p>
