@@ -5079,6 +5079,14 @@ export type Database = {
         Args: { p_contractor_id: string }
         Returns: string | null
       }
+      sq_free_jobs_this_month: {
+        Args: { p_contractor_id: string }
+        Returns: number
+      }
+      sq_free_job_limit_reached: {
+        Args: { p_contractor_id: string; p_submission_id: string }
+        Returns: boolean
+      }
       sq_withdraw_client_quote: {
         Args: {
           p_actor_id: string

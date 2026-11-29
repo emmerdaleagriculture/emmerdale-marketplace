@@ -10,7 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getInvitationByToken } from '@/lib/sealedQuotes/data';
 import { getRecentOwnBodies, getThreadState, markThreadRead } from '@/lib/sealedQuotes/messages';
-import { messageRefusal, normaliseMessage, postRefusal, PAID_ONLY_PRICE } from '@/lib/sealedQuotes/messageText';
+import { messageRefusal, MONTHLY_LIMIT_PRICE, normaliseMessage, postRefusal, PAID_ONLY_PRICE } from '@/lib/sealedQuotes/messageText';
 import { readMessagePhotos, removeMessagePhotos, uploadMessagePhotos } from '@/lib/sealedQuotes/messagePhotos';
 import { flagOffPlatform, holdAfterContactAttempt, recordRefusal } from '@/lib/sealedQuotes/offPlatformAlert';
 import { runVisitOp } from '@/lib/sealedQuotes/visits';
@@ -162,6 +162,8 @@ export async function submitQuoteAction(
         return { error: 'Your account is no longer active, so this price can’t be sent.' };
       case 'upgrade_required':
         return { error: PAID_ONLY_PRICE };
+      case 'monthly_limit':
+        return { error: MONTHLY_LIMIT_PRICE };
       case 'not_found':
         return { error: 'This link is not valid.' };
       default:
