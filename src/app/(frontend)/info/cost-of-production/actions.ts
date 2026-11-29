@@ -163,7 +163,8 @@ export async function saveBudgetAction(input: SaveInput): Promise<{ ok: true; id
   if (!input.state || typeof input.state !== 'object' || Array.isArray(input.state)) return { error: 'That budget couldn’t be read.' };
   if (JSON.stringify(input.state).length > 60_000) return { error: 'That budget is too big to save.' };
   const season = input.season && input.season >= 2000 && input.season <= 2100 ? Math.round(input.season) : null;
-  const area = input.areaAcres && input.areaAcres > 0 && input.areaAcres < 100000 ? finite(input.areaAcres) : null;
+  const rounded = finite(input.areaAcres);
+  const area = rounded !== null && rounded > 0 && rounded < 100000 ? rounded : null;
   const row = {
     name,
     crop_id: input.cropId,

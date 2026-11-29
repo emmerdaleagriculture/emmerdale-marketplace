@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react';
 /**
  * A number box that keeps what is being typed ("1." or "") while handing the
  * parent a number. `scale` converts between what is shown and what is kept
- * (a £/acre box over a £/ha figure). Empty means 0 unless `blank` says null.
+ * (a £/acre box over a £/ha figure). Empty means 0. Something that is not
+ * a number (or is negative) is not passed on, and the box shows the figure
+ * in use again when it loses focus.
  */
 export function NumInput({
   value,
@@ -43,6 +45,7 @@ export function NumInput({
       placeholder={placeholder}
       className={className}
       value={text}
+      onBlur={() => setText(show(value))}
       onChange={(e) => {
         setText(e.target.value);
         const n = Number(e.target.value.replace(',', '.'));

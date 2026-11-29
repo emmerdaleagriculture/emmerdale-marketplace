@@ -112,17 +112,16 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
         repairs: machine ? { rf1: machine.rf1, rf2: machine.rf2 } : { pctPerYear: implRepairPct },
       });
     })();
-    // A hired tractor comes with its driver and its fuel is ours: the hire rate goes in as machinery.
-    const hire =
-      tractorMode === 'hire' ? { depreciation: TRACTOR_HIRE_PER_HOUR.value, interest: 0, insurance: 0, repairs: 0, total: TRACTOR_HIRE_PER_HOUR.value } : null;
+    // A hired tractor comes with its driver and its fuel is ours; hire is paid by the hour, so it is a running cost.
     const cost = operationCost({
       haPerHour: rate,
       fuelLPerHour: lph,
       fuelPricePerL: fuelPrice,
       labourPerHour: tractorMode === 'hire' ? 0 : labour,
       labourExtraPct: labourExtra,
-      tractor: hire ?? ownTractor,
+      tractor: ownTractor,
       implement: ownImpl,
+      hirePerHour: tractorMode === 'hire' ? TRACTOR_HIRE_PER_HOUR.value : 0,
     });
     if (!cost) return null;
     const contractor = op.contractor?.value;
@@ -444,8 +443,9 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
               litres.
             </li>
             <li>
-              An acre: fuel {money(r.cost.perAcre.fuel)}, driver {money(r.cost.perAcre.labour)}, repairs {money(r.cost.perAcre.repairs)}, owning the
-              machines {money(r.cost.perAcre.machinery)}.
+              An acre: fuel {money(r.cost.perAcre.fuel)},{' '}
+              {r.cost.perAcre.hire > 0 ? `tractor and driver hire ${money(r.cost.perAcre.hire)}` : `driver ${money(r.cost.perAcre.labour)}`}, repairs{' '}
+              {money(r.cost.perAcre.repairs)}, owning the machines {money(r.cost.perAcre.machinery)}.
             </li>
             {bales > 0 && <li>That is {money(r.cost.perHa.total / bales)} a bale.</li>}
             {!r.ownTractor && tractorMode === 'own' && <li>Put in what the tractor cost to count owning it.</li>}
@@ -457,7 +457,7 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
               </li>
             )}
           </ul>
-          <button type="button" className={css.use} onClick={() => onUse(opId, r.cost.perHa.fuel + r.cost.perHa.labour + r.cost.perHa.repairs, r.cost.perHa.machinery)}>
+          <button type="button" className={css.use} onClick={() => onUse(opId, r.cost.perHa.fuel + r.cost.perHa.labour + r.cost.perHa.hire + r.cost.perHa.repairs, r.cost.perHa.machinery)}>
             Use this in the crop budget
           </button>
         </div>

@@ -10,6 +10,8 @@ import { deleteBudgetAction, loadBudgetAction, saveBudgetAction, type CostContex
 import c from '../calc.module.css';
 import css from './cost.module.css';
 
+const UNIT_WORD = { t: 'tonne', 't DM': 'tonne DM', bale: 'bale', none: 'year' } as const;
+
 export type Loaded = { id: string; name: string; season: number | null; areaAcres: number | null; cropId: string; state: unknown };
 
 /**
@@ -165,7 +167,11 @@ export function MyBudgets({
                 <strong>{b.name}</strong>
                 <span>
                   {[cropById(b.crop_id)?.label, b.season, b.area_acres ? `${b.area_acres} acres` : null].filter(Boolean).join(' · ')}
-                  {b.cost_per_unit !== null ? ` · ${money(b.cost_per_unit)} a unit` : b.total_per_ha !== null ? ` · ${money(b.total_per_ha / ACRES_PER_HA)} an acre` : ''}
+                  {b.cost_per_unit !== null
+                    ? ` · ${money(b.cost_per_unit)} a ${UNIT_WORD[cropById(b.crop_id)?.unit ?? 't']}`
+                    : b.total_per_ha !== null
+                      ? ` · ${money(b.total_per_ha / ACRES_PER_HA)} an acre`
+                      : ''}
                 </span>
               </button>
               <button type="button" className={css.remove} aria-label={`Delete ${b.name}`} disabled={pending} onClick={() => remove(b.id, b.name)}>
@@ -226,8 +232,8 @@ export function MyBudgets({
 function downloadCsv(name: string, lines: BudgetLine[], b: Budget | null, s: CropState, area: number) {
   const q = (v: string | number) => {
     const t = String(v);
-    // A leading = + - @ would run as a formula in a spreadsheet.
-    const safe = /^[=+\-@]/.test(t) && typeof v === 'string' ? `'${t}` : t;
+    // A leading = + - @ (or tab / carriage return) would run as a formula in a spreadsheet.
+    const safe = /^[=+\-@\t\r]/.test(t) && typeof v === 'string' ? `'${t}` : t;
     return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const r2 = (n: number) => (Math.round(n * 100) / 100).toFixed(2);

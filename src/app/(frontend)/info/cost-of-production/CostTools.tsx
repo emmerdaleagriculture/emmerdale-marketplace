@@ -17,7 +17,8 @@ export function CostTools() {
   const refresh = useCallback(() => {
     costContextAction()
       .then(setCtx)
-      .catch(() => setCtx({ signedIn: false }));
+      // A failed refresh keeps what was there (a member is not shown "sign in" over a blip).
+      .catch(() => setCtx((p) => p ?? { signedIn: false }));
   }, []);
   useEffect(refresh, [refresh]);
   return (

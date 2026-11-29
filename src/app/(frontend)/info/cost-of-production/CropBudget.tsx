@@ -3,7 +3,22 @@
 import { useMemo, useState } from 'react';
 import { CROPS, FUEL_PRICE, OPERATIONS, SOURCES, cropById, operationById, type CropTemplate } from '@/lib/info/costData';
 import { budget, sensitivity, type LineKind } from '@/lib/info/costMaths';
-import { budgetLines, initialState, priceUnitOf, productPerHa, reviveState, strawOutputPerHa, type CropState, type CustomRow, type OpRow, type SprayProduct } from '@/lib/info/costModel';
+import {
+  budgetLines,
+  initialState,
+  priceUnitOf,
+  productPerHa,
+  reviveState,
+  rowId,
+  setYield,
+  strawFor,
+  strawOutputPerHa,
+  type CropState,
+  type CustomRow,
+  type Missing,
+  type OpRow,
+  type SprayProduct,
+} from '@/lib/info/costModel';
 import type { CostContext } from './actions';
 import { MyBudgets, type Loaded } from './MyBudgets';
 import { ACRES_PER_HA } from '@/lib/info/sprayMaths';
@@ -25,8 +40,13 @@ const KIND_LABEL: Record<LineKind, string> = { operation: 'Work', seed: 'Seed', 
 const STEPS = [-0.2, -0.1, 0, 0.1, 0.2];
 const pct = (s: number) => (s === 0 ? 'as set' : `${s > 0 ? '+' : ''}${Math.round(s * 100)}%`);
 
-let rowSeq = 0;
-const newId = () => `r${++rowSeq}`;
+const newId = rowId;
+const NEEDS: Record<Missing['needs'], string> = {
+  bales: 'put in bales a hectare',
+  yield: 'put in the yield',
+  rate: 'put in a work rate',
+  price: 'put in what it cost',
+};
 
 /**
  * A season's budget for one crop. Starts from a template in costData.ts;
@@ -139,7 +159,7 @@ export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | nul
             <label className={c.field}>
               <span>Yield</span>
               <span className={c.inputRow}>
-                <NumInput value={s.yieldPerHa} onChange={(v) => set({ yieldPerHa: v })} label="Yield" />
+                <NumInput value={s.yieldPerHa} onChange={(v) => setS(setYield(s, crop, v))} label="Yield" />
                 <span className={c.unit}>{u.per}</span>
               </span>
             </label>
@@ -431,7 +451,7 @@ export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | nul
               type="checkbox"
               checked={!!s.straw}
               onChange={(e) =>
-                set({ straw: e.target.checked ? initialState(crop, s.fuelPrice).straw : null })
+                set({ straw: e.target.checked ? strawFor(s, crop) : null })
               }
             />
             <span>Bale and sell the straw</span>
@@ -522,7 +542,8 @@ export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | nul
             {crop.unit !== 'none' && b.outputPerHa > 0 && <li>Output {money(b.outputPerHa / f)} {per}{strawOutputPerHa(s) > 0 ? `, ${money(strawOutputPerHa(s) / f)} of it straw` : ''}.</li>}
             <li>
               Seed, fertiliser and sprays {money(b.inputsPerHa / f)}; the work {money(b.operationsPerHa / f)}
-              {b.fixedPerHa > 0 ? `, of which owning machinery ${money(b.fixedPerHa / f)}` : ''}.
+              {b.machineryFixedPerHa > 0 ? `, of which owning machinery ${money(b.machineryFixedPerHa / f)}` : ''}
+              {b.otherFixedPerHa > 0 ? `; rent and overheads ${money(b.otherFixedPerHa / f)}` : ''}.
             </li>
             {crop.unit !== 'none' && b.outputPerHa > 0 && (
               <>
@@ -532,7 +553,7 @@ export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | nul
                 </li>
                 <li>
                   After the work: <strong>{money(b.marginAfterOpsPerHa / f)}</strong> {per}
-                  {b.fixedPerHa > 0 ? ' (owning the machinery included)' : ''}.
+                  {b.machineryFixedPerHa > 0 ? ' (owning the machinery included)' : ''}.
                 </li>
                 {b.breakEvenPrice !== null && (
                   <li>
@@ -548,7 +569,14 @@ export function CropBudget({ carried, ctx, refresh }: { carried: CarriedOp | nul
                 {crop.unit !== 'none' && b.outputPerHa > 0 ? `, leaving ${money((b.netMarginPerHa * area) / ACRES_PER_HA)}` : ''}.
               </li>
             )}
-            {out.missing.length > 0 && <li>Not counted until you put in bales a hectare: {out.missing.join(', ').toLowerCase()}.</li>}
+            {(Object.keys(NEEDS) as Missing['needs'][]).map((k) => {
+              const items = out.missing.filter((m) => m.needs === k);
+              return items.length ? (
+                <li key={k}>
+                  Not counted until you {NEEDS[k]}: {items.map((m) => m.label).join(', ')}.
+                </li>
+              ) : null;
+            })}
             <li className={css.split}>
               {(Object.keys(KIND_LABEL) as LineKind[])
                 .filter((k) => b.byKind[k] > 0)

@@ -136,15 +136,19 @@ export function initialState(t: CropTemplate, fuelPrice: number): CropState {
 }
 
 /** Every line of the budget, ready for costMaths.budget(). */
-export function budgetLines(s: CropState): { lines: BudgetLine[]; missing: string[] } {
+/** A line left out of the sums, and what it is waiting for. */
+export type Missing = { label: string; needs: 'bales' | 'yield' | 'rate' | 'price' };
+
+export function budgetLines(s: CropState): { lines: BudgetLine[]; missing: Missing[] } {
   const lines: BudgetLine[] = [];
-  const missing: string[] = [];
+  const missing: Missing[] = [];
   for (const r of s.ops) {
     const op = operationById(r.op);
     if (r.choice.mode === 'contractor') {
       const perHa = contractorPerHa(r.choice.price, r.choice.per, s, op?.haPerHour?.value);
       if (perHa === null) {
-        missing.push(r.label);
+        const per = r.choice.per;
+        missing.push({ label: r.label, needs: per === 'bale' ? 'bales' : per === 't' ? 'yield' : 'rate' });
         continue;
       }
       const surcharge = s.fuelSurcharge ? surchargePerHa(op, s.fuelPrice) : 0;
@@ -166,7 +170,7 @@ export function budgetLines(s: CropState): { lines: BudgetLine[]; missing: strin
   for (const p of s.sprayProducts) {
     const c = productPerHa(p);
     if (c > 0) lines.push({ kind: 'spray', label: p.name, costPerHa: c, passes: 1, variable: true });
-    else missing.push(`${p.name} (price)`);
+    else missing.push({ label: p.name, needs: 'price' });
   }
   // Drying is work done, as in the SAC handbook's operations costs, so it sits with the operations.
   if (s.dryingPerHa > 0) lines.push({ kind: 'operation', label: 'Drying', costPerHa: s.dryingPerHa, passes: 1, variable: true });
@@ -176,6 +180,32 @@ export function budgetLines(s: CropState): { lines: BudgetLine[]; missing: strin
   for (const c of s.custom) lines.push({ kind: c.kind, label: c.label, costPerHa: c.costPerHa, passes: c.passes, variable: c.variable });
   return { lines, missing };
 }
+
+/**
+ * A new yield, with what follows from it: bales a hectare (for a tonne crop
+ * with a bale size) and straw tonnes, each only if it was still the figure
+ * worked out from the old yield, so a number typed in by hand is kept.
+ */
+export function setYield(s: CropState, t: CropTemplate, y: number): CropState {
+  const next: CropState = { ...s, yieldPerHa: y };
+  const oldBales = balesFromYield(t, s.yieldPerHa);
+  const newBales = balesFromYield(t, y);
+  if (newBales !== null && (oldBales === null ? s.balesPerHa === 0 : Math.abs(s.balesPerHa - oldBales) < 1e-6)) next.balesPerHa = newBales;
+  if (s.straw && t.straw && Math.abs(s.straw.tPerHa - s.yieldPerHa * t.straw.ratio) < 1e-6) {
+    next.straw = { ...s.straw, tPerHa: y * t.straw.ratio };
+  }
+  return next;
+}
+
+/** Straw baled and sold, from the current yield (for ticking the box back on). */
+export function strawFor(s: CropState, t: CropTemplate): CropState['straw'] {
+  const base = initialState(t, s.fuelPrice).straw;
+  return base && t.straw ? { ...base, tPerHa: s.yieldPerHa * t.straw.ratio } : base;
+}
+
+/** An id for a new row that cannot meet one kept in a saved budget. */
+export const rowId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 12) : `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /** Straw sold, £/ha, for costMaths.budget()'s other output. */
 export const strawOutputPerHa = (s: CropState) => (s.straw ? s.straw.tPerHa * s.straw.pricePerT : 0);

@@ -91,6 +91,13 @@ describe('operation sums', () => {
     expect(c.perAcre.total).toBeCloseTo(26.5 / 2.4710538, 6);
   });
 
+  it('counts a hired tractor as a running cost, not ownership', () => {
+    const c = operationCost({ haPerHour: 2, fuelLPerHour: 10, fuelPricePerL: 1, labourPerHour: 0, labourExtraPct: 0, tractor: null, implement: null, hirePerHour: 52 })!;
+    expect(c.perHa.hire).toBe(26);
+    expect(c.perHa.machinery).toBe(0);
+    expect(splitOperation('Mowing', c.perHa)[0].costPerHa).toBe(31);
+  });
+
   it('adds consumables by the hectare', () => {
     const c = operationCost({
       haPerHour: 2,
@@ -116,7 +123,7 @@ describe('crop budgets', () => {
   });
 
   it('splits an own-kit operation into variable and fixed lines', () => {
-    const [v, f] = splitOperation('Drilling', { fuel: 10, labour: 8, machinery: 20, repairs: 4, consumables: 0, total: 42 });
+    const [v, f] = splitOperation('Drilling', { fuel: 10, labour: 8, hire: 0, machinery: 20, repairs: 4, consumables: 0, total: 42 });
     expect(v).toMatchObject({ costPerHa: 22, variable: true });
     expect(f).toMatchObject({ costPerHa: 20, variable: false });
   });
@@ -155,6 +162,16 @@ describe('crop budgets', () => {
     expect(b.grossMarginPerHa).toBe(1440 - 400);
     expect(b.marginAfterOpsPerHa).toBe(1440 - 620);
     expect(b.netMarginPerHa).toBe(1440 - 620);
+  });
+
+  it('keeps rent apart from owning machinery', () => {
+    const b = budget({
+      lines: [...lines, { kind: 'other', label: 'Rent', costPerHa: 250, passes: 1, variable: false }],
+      yieldPerHa: 8,
+      pricePerUnit: 180,
+    })!;
+    expect(b.machineryFixedPerHa).toBe(150);
+    expect(b.otherFixedPerHa).toBe(250);
   });
 
   it('has no cost per tonne with no yield', () => {

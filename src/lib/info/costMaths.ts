@@ -116,11 +116,13 @@ export type OperationInput = {
   labourExtraPct: number;
   tractor: OwnershipPerHour | null;
   implement: OwnershipPerHour | null;
+  /** A hired tractor (with driver), £ an hour: paid by the hour, so variable, not ownership. */
+  hirePerHour?: number;
   /** Things used up per hectare that are not fuel (wrap, twine, net), £/ha. */
   consumablesPerHa?: number;
 };
 
-export type CostSplit = { fuel: number; labour: number; machinery: number; repairs: number; consumables: number; total: number };
+export type CostSplit = { fuel: number; labour: number; hire: number; machinery: number; repairs: number; consumables: number; total: number };
 
 export type OperationCost = { perHour: CostSplit; perHa: CostSplit; perAcre: CostSplit; haPerHour: number };
 
@@ -140,10 +142,13 @@ export function operationCost(i: OperationInput): OperationCost | null {
   const repairs = (i.tractor?.repairs ?? 0) + (i.implement?.repairs ?? 0);
   const consumablesHa = i.consumablesPerHa ?? 0;
   const consumables = consumablesHa * i.haPerHour;
-  const perHour: CostSplit = { fuel, labour, machinery, repairs, consumables, total: fuel + labour + machinery + repairs + consumables };
+  const hire = i.hirePerHour ?? 0;
+  if (!(hire >= 0)) return null;
+  const perHour: CostSplit = { fuel, labour, hire, machinery, repairs, consumables, total: fuel + labour + hire + machinery + repairs + consumables };
   const scale = (s: CostSplit, f: number): CostSplit => ({
     fuel: s.fuel * f,
     labour: s.labour * f,
+    hire: s.hire * f,
     machinery: s.machinery * f,
     repairs: s.repairs * f,
     consumables: s.consumables * f,
@@ -183,7 +188,7 @@ export function inputCostPerHa(rate: number, price: number, priceUnit: 'tonne' |
 /** An own-kit operation as two budget lines: what varies with use, and the fixed share of the machinery. */
 export function splitOperation(label: string, c: CostSplit, passes = 1): BudgetLine[] {
   return [
-    { kind: 'operation', label, costPerHa: c.fuel + c.labour + c.repairs + c.consumables, passes, variable: true },
+    { kind: 'operation', label, costPerHa: c.fuel + c.labour + c.hire + c.repairs + c.consumables, passes, variable: true },
     { kind: 'operation', label: `${label} (machinery)`, costPerHa: c.machinery, passes, variable: false },
   ];
 }
@@ -206,6 +211,10 @@ export type Budget = {
   inputsPerHa: number;
   /** Every operation line, contractor or own kit, variable and fixed. */
   operationsPerHa: number;
+  /** The fixed operation lines: owning machinery. */
+  machineryFixedPerHa: number;
+  /** Fixed lines that are not work: rent, overheads. */
+  otherFixedPerHa: number;
   totalPerHa: number;
   byKind: Record<LineKind, number>;
   /**
@@ -234,14 +243,17 @@ export function budget(b: BudgetInput): Budget | null {
   let fixed = 0;
   let inputs = 0;
   let operations = 0;
+  let machineryFixed = 0;
   for (const l of b.lines) {
     if (!(Number.isFinite(l.costPerHa) && l.passes >= 0)) return null;
     const c = l.costPerHa * l.passes;
     byKind[l.kind] += c;
     if (l.variable) variable += c;
     else fixed += c;
-    if (l.kind === 'operation') operations += c;
-    else if (l.variable) inputs += c;
+    if (l.kind === 'operation') {
+      operations += c;
+      if (!l.variable) machineryFixed += c;
+    } else if (l.variable) inputs += c;
   }
   const total = variable + fixed;
   const output = b.yieldPerHa * b.pricePerUnit + other;
@@ -253,6 +265,8 @@ export function budget(b: BudgetInput): Budget | null {
     fixedPerHa: fixed,
     inputsPerHa: inputs,
     operationsPerHa: operations,
+    machineryFixedPerHa: machineryFixed,
+    otherFixedPerHa: fixed - machineryFixed,
     totalPerHa: total,
     byKind,
     grossMarginPerHa: output - inputs,

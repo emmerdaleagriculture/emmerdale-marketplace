@@ -10,6 +10,8 @@ import {
   initialState,
   productPerHa,
   reviveState,
+  setYield,
+  strawFor,
   strawOutputPerHa,
   surchargePerHa,
 } from './costModel';
@@ -74,7 +76,7 @@ describe('cost model', () => {
 
   it('asks for bales when a per-bale charge has nothing to count', () => {
     const s = initialState(cropById('haySmall')!, 1.204);
-    expect(budgetLines(s).missing).toContain('Baling, small bales');
+    expect(budgetLines(s).missing).toContainEqual({ label: 'Baling, small bales', needs: 'bales' });
     expect(budgetLines({ ...s, balesPerHa: 200 }).missing).toEqual([]);
   });
 });
@@ -112,7 +114,7 @@ describe('spray products and the diary', () => {
     };
     const { lines, missing } = budgetLines(withProducts);
     expect(lines.find((l) => l.label === 'Doxstar Pro')?.costPerHa).toBe(24);
-    expect(missing).toContain('Unpriced (price)');
+    expect(missing).toContainEqual({ label: 'Unpriced', needs: 'price' });
   });
 });
 
@@ -134,5 +136,28 @@ describe('reviving a saved budget', () => {
     expect(r.yieldPerHa).toBe(t.yieldPerHa!.value);
     expect(r.ops).toHaveLength(1);
     expect(r.ops[0]).toMatchObject({ op: 'plough', passes: 2, choice: { mode: 'own', variablePerHa: 30, fixedPerHa: 0 } });
+  });
+});
+
+describe('changing the yield', () => {
+  it('moves bales and straw that were worked out from it', () => {
+    const t = cropById('hayRound')!;
+    const s = initialState(t, 1.2);
+    const n = setYield(s, t, 9);
+    expect(n.balesPerHa).toBeCloseTo((9 * 1000) / 425, 6);
+    const w = cropById('winterWheat')!;
+    const ws = setYield(initialState(w, 1.2), w, 10);
+    expect(ws.straw!.tPerHa).toBe(5);
+  });
+
+  it('keeps a figure typed in by hand', () => {
+    const t = cropById('hayRound')!;
+    const s = { ...initialState(t, 1.2), balesPerHa: 18 };
+    expect(setYield(s, t, 9).balesPerHa).toBe(18);
+  });
+
+  it('builds straw from the current yield when ticked back on', () => {
+    const w = cropById('winterWheat')!;
+    expect(strawFor({ ...initialState(w, 1.2), yieldPerHa: 9 }, w)!.tPerHa).toBe(4.5);
   });
 });
