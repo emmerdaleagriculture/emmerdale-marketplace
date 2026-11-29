@@ -107,12 +107,14 @@ function PaidCard({ tier, state, returnPath }: { tier: Tier; state: TierState; r
     buttons = <ActionNote>You already have all of this, and more, on us.</ActionNote>;
   } else if (state.kind === 'billed') {
     const swap: Plan = state.plan === 'monthly' ? 'annual' : 'monthly';
+    // From what they pay now: a member on a pre-rise monthly price saves less.
+    const save = swap === 'annual' ? saving(tier, state.pence) : 0;
     buttons = (
       <>
         <ActionCurrent>Your plan: {label(tier, state.plan, state.pence)}</ActionCurrent>
         <Pay action="checkout" tier={tier} plan={swap} returnPath={returnPath} className={f.btnGhost}>
           Switch to {label(tier, swap)}
-          {swap === 'annual' ? `, save ${gbp(saving(tier))}` : ''}
+          {save > 0 ? `, save ${gbp(save)}` : ''}
         </Pay>
       </>
     );

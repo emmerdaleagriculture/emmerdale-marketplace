@@ -74,9 +74,12 @@ export function priceLabel(tier: MembershipTier, plan: MembershipPlan, pence?: n
     : MEMBERSHIP_PRICES[tier][plan];
   return plan === 'monthly' ? `£${n} a month` : `£${n} a year`;
 }
-/** What a year saves over twelve months. */
-export function annualSaving(tier: MembershipTier): number {
-  return MEMBERSHIP_PRICES[tier].monthly * 12 - MEMBERSHIP_PRICES[tier].annual;
+/** What a year saves over twelve months: £149 on Pro, £429 on Premium at
+ *  list prices. Pass a monthly member's own price (pence) to get their
+ *  saving, which is less for someone who joined before the rise. */
+export function annualSaving(tier: MembershipTier, monthlyPence?: number | null): number {
+  const monthly = monthlyPence != null && monthlyPence > 0 ? monthlyPence / 100 : MEMBERSHIP_PRICES[tier].monthly;
+  return Math.max(0, Math.round(monthly * 12 - MEMBERSHIP_PRICES[tier].annual));
 }
 /** "12 November 2026", in UK time. */
 export function membershipDay(iso: string): string {
