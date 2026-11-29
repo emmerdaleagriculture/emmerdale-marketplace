@@ -37,6 +37,9 @@ export const metadata: Metadata = {
 };
 
 // The token is the auth — every load is a live lookup.
+/** Hay, straw and haylage: the fee is £2 a bale (20261129120000). */
+const HAY_SERVICE_ID = 16;
+
 export const dynamic = 'force-dynamic';
 
 /**
@@ -500,6 +503,12 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                 <QuoteForm
                   token={token}
                   markupRate={effectiveRate}
+                  feeBales={
+                    service?.id === HAY_SERVICE_ID &&
+                    /^[0-9]{1,6}$/.test(String((js.service_attributes as Record<string, unknown> | null)?.bale_count ?? ''))
+                      ? Number((js.service_attributes as Record<string, unknown>).bale_count) || null
+                      : null
+                  }
                   premium={isPremium}
                   premiumRate={premiumRate}
                   summary={[service?.name ?? 'Land work', acres != null ? `${acres} acres` : null, spec.location ?? county ?? null].filter(Boolean).join(' · ')}

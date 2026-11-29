@@ -106,6 +106,16 @@ export default function TermsPage() {
             that includes both.
           </p>
           <p>
+            Our margin is a percentage of your price (currently 15%, or the member rate in
+            clause 12), but never less than <strong>£20</strong> or more than{' '}
+            <strong>£100</strong> on a price. For hay, straw and haylage it is instead{' '}
+            <strong>£2 a bale</strong>, on the number of bales you price for (or, if you give a
+            single price, the number the customer asked for), with no minimum or maximum. The
+            customer&rsquo;s total is then rounded up to the next £5. The margin is fixed when
+            you send the price, and if your price changes later (after a site visit, or on your
+            invoice) it is worked out again on the same basis.
+          </p>
+          <p>
             The customer pays a deposit to book the job, and the balance falls due when
             the work is done and they confirm it, or automatically{' '}
             <strong>three working days</strong> after you mark it complete, if they
@@ -114,7 +124,7 @@ export default function TermsPage() {
           </p>
           <p>
             You are paid your full quoted price once that balance has cleared and we have
-            your invoice (members are paid sooner: clause 12). If the customer&rsquo;s balance fails and cannot be recovered,
+            your invoice (Premium members are paid sooner: clause 12). If the customer&rsquo;s balance fails and cannot be recovered,
             we will tell you and agree what happens next: we will not simply leave it
             outstanding.
           </p>
@@ -260,17 +270,9 @@ export default function TermsPage() {
           <p>
             <strong>Lower margin.</strong> While you are a member, the margin we add to
             each price you give is <strong>5%</strong> instead of our standard rate
-            (currently 15%). You still keep the price you quote (clause 4); the customer
+            (currently 15%), within the same £20 minimum and £100 maximum (clause 4; hay,
+            straw and haylage stay at £2 a bale). You still keep the price you quote (clause 4); the customer
             simply sees a lower total. The rate is fixed when you send the price.
-          </p>
-          <p>
-            <strong>Expedited payouts.</strong> For other contractors we pay the price in
-            clause 4 once the customer&rsquo;s funds have cleared into our bank account.
-            While you are a member, we pay you once the customer&rsquo;s balance payment has
-            gone through and we have your invoice, without waiting for those funds to reach
-            us, which is typically up to <strong>3 days</strong> sooner. Whether you are a
-            member is judged on the day we pay. Clauses 4 and 5 still apply, including
-            what happens when the customer raises a problem or their balance fails.
           </p>
           <p>
             <strong>Premium: the customer&rsquo;s details.</strong> Premium includes everything in
@@ -291,6 +293,16 @@ export default function TermsPage() {
             for the counties you cover, with a form customers use to write to you alone; you can
             turn the listing off from your dashboard. What a customer sends through it is between
             you and them in the same way.
+          </p>
+          <p>
+            <strong>Premium: expedited payouts.</strong> For other contractors, Pro members
+            included, we pay the price in clause 4 once the customer&rsquo;s funds have cleared
+            into our bank account. While you are a Premium member, we pay you once the
+            customer&rsquo;s balance payment has gone through and we have your invoice, without
+            waiting for those funds to reach us, which is typically up to <strong>3 days</strong>{' '}
+            sooner. Whether you are a Premium member is judged on the day we pay. Clauses 4 and 5
+            still apply, including what happens when the customer raises a problem or their
+            balance fails.
           </p>
           <p>
             <strong>Premium: Ask.</strong> Premium includes Ask, which answers questions about

@@ -84,13 +84,24 @@ describe('computeClientPricePence — §18 markup, ceil to £5', () => {
     expect(computeClientPricePence(40000)).toBe(44000); // £400 → £440 exact
     expect(computeClientPricePence(40001)).toBe(44500); // £400.01 → £440.011 → £445
     expect(computeClientPricePence(45455)).toBe(50500); // £454.55 → £500.005 → £505
-    expect(computeClientPricePence(100)).toBe(500); // £1 → £1.10 → £5 floor effect
   });
 
-  it('never rounds down and is idempotent on £5 multiples of the marked-up price', () => {
+  it('never charges under £20 or over £100 (20261129)', () => {
+    expect(computeClientPricePence(100)).toBe(2500); // £1 + £20 → £21 → £25
+    expect(computeClientPricePence(10000, 0.15)).toBe(12000); // £100 + £20 (not £15)
+    expect(computeClientPricePence(40000, 0.05)).toBe(42000); // member: 5% is exactly £20
+    expect(computeClientPricePence(200000, 0.15)).toBe(210000); // £2,000 + £100 (not £300)
+  });
+
+  it('hay is £2 a bale, no floor or cap', () => {
+    expect(computeClientPricePence(522000, 0.15, 58)).toBe(534000); // £5,220 + £116
+    expect(computeClientPricePence(15000, 0.15, 5)).toBe(16000); // £150 + £10
+  });
+
+  it('never rounds down and lands on £5', () => {
     for (const p of [12345, 99999, 50000, 1, 200000]) {
       const out = computeClientPricePence(p);
-      expect(out).toBeGreaterThanOrEqual((p * 110) / 100);
+      expect(out).toBeGreaterThanOrEqual(p + 2000);
       expect(out % 500).toBe(0);
     }
   });
@@ -102,8 +113,8 @@ describe('computeClientPricePence — §18 markup, ceil to £5', () => {
       [40000, 44000],
       [40001, 44500],
       [45455, 50500],
-      [123456, 136000],
-      [250000, 275000],
+      [123456, 133500],
+      [250000, 260000],
     ];
     for (const [input, expected] of fixtures) {
       expect(computeClientPricePence(input)).toBe(expected);
