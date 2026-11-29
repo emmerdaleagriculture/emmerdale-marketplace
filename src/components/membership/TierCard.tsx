@@ -17,11 +17,11 @@ export const gbp = (n: number) => `£${n}`;
 export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
   <><b>5% commission instead of 15%.</b> Price a job at £400 and the customer sees £420, not £460. Never under £20 or over £100 a job; hay is £2 a bale.</>,
-  <><b>Expedited payouts.</b> We pay you as soon as the customer’s payment goes through, up to 3 days sooner than other accounts.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
   <><b>First look ahead of Pro.</b> New jobs reach Premium members up to 2 hours before Pro members in the same area.</>,
+  <><b>Expedited payouts.</b> We pay you as soon as the customer’s payment goes through, up to 3 days sooner than other accounts.</>,
   <><b>The customer’s name, phone and email</b> on every job you’re invited to, the moment it arrives.</>,
   <><b>Agree the work directly</b> with nothing added on top, or send a price through us at 5% as usual.</>,
   <><b>A listing in Find a contractor</b> and on our county pages, with a link to your website and customers’ enquiries sent straight to you.</>,
@@ -39,7 +39,7 @@ export const FREE_BENEFITS: ReactNode[] = [
 const BLURB: Record<CardTier, string> = {
   free: 'Every job in your area for the work you do, after members have seen it, at our standard commission.',
   premium: 'Every job in your area for the work you do, ahead of the market, and 5% commission instead of 15%.',
-  open: 'Everything in Pro, plus first look, the customer’s details, a county-page listing, market data, council tenders and Books.',
+  open: 'Everything in Pro, plus first look, the customer’s details, expedited payouts, a county-page listing, market data, council tenders and Books.',
 };
 const GLYPH: Record<CardTier, string> = { free: '', ...MEMBERSHIP_GLYPHS };
 /** A page that centres everything on a phone puts this on a wrapper round the grid. */

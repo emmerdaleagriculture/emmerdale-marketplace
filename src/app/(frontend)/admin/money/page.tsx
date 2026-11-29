@@ -217,14 +217,15 @@ export default async function MoneyPage() {
   const paidOutPence = figures.reduce((n, f) => n + (f.payout?.amount_pence ?? 0), 0);
   const paidOutJobs = figures.filter((f) => f.payout).length;
   const owedNoInvoice = owed.filter((f) => !f.j.contractor_invoice_at).length;
-  // Expedited payouts (terms clause 12): a member is paid once the customer's
-  // balance has gone through, not once Stripe's payout lands. Judged today.
+  // Expedited payouts (terms clause 12): a Premium member (tier 'open'; Pro
+  // lost it 2026-11-29) is paid once the customer's balance has gone through,
+  // not once Stripe's payout lands. Judged today.
   const owedContractors = [...new Set(owed.map((f) => f.j.contractor?.id).filter((x): x is string => !!x))];
   const memberChecks = await Promise.all(
     owedContractors.map(async (id) => {
-      const { data, error: memberErr } = await admin.rpc('contractor_is_premium', { p_contractor_id: id });
+      const { data, error: memberErr } = await admin.rpc('contractor_tier', { p_contractor_id: id });
       if (memberErr) console.error('[money] membership check failed:', id, memberErr);
-      return [id, data === true] as const;
+      return [id, data === 'open'] as const;
     }),
   );
   const members = new Set(memberChecks.filter(([, m]) => m).map(([id]) => id));
@@ -333,7 +334,7 @@ export default async function MoneyPage() {
                 ? 'Nothing unpaid'
                 : `${owed.length} finished job${owed.length === 1 ? '' : 's'} not paid yet`}
               {owedNoInvoice > 0 ? ` · ${owedNoInvoice} without an invoice yet` : ''}
-              {owedToMembers > 0 ? ` · ${owedToMembers} to members, pay now` : ''}
+              {owedToMembers > 0 ? ` · ${owedToMembers} to Premium members, pay now` : ''}
               {paidOutJobs > 0 ? ` · ${formatGBP(paidOutPence)} paid out on ${paidOutJobs}` : ''}
             </>
           }
@@ -413,7 +414,7 @@ export default async function MoneyPage() {
                       <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>
                         not paid yet
                         {payNow({ j, balance } as (typeof figures)[number]) && (
-                          <span style={{ color: '#8a6d00' }}> · ★ member, pay without waiting for clearance</span>
+                          <span style={{ color: '#8a6d00' }}> · ◆ Premium, pay without waiting for clearance</span>
                         )}
                       </div>
                     )
