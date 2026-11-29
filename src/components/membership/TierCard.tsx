@@ -17,7 +17,7 @@ export const gbp = (n: number) => `£${n}`;
 export const PREMIUM_BENEFITS: ReactNode[] = [
   <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
   <><b>Price as many jobs as you like.</b> No monthly limit; free accounts can price 4.</>,
-  <><b>5% commission instead of 15%.</b> Price a job at £400 and the customer sees £430, not £470. Capped at £100 + card fees.</>,
+  <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
   <><b>Cancel any time.</b> You keep it to the end of the period you’ve paid for.</>,
 ];
 export const OPEN_BENEFITS: ReactNode[] = [
@@ -33,7 +33,7 @@ export const OPEN_BENEFITS: ReactNode[] = [
 ];
 export const FREE_BENEFITS: ReactNode[] = [
   <><b>Every job in your area for your services</b> once members have had first refusal.</>,
-  <><b>15% commission.</b> Price a job at £400 and the customer sees £470. Capped at £100 + card fees.</>,
+  <><b>Customer pays 15% commission</b> capped at £100 + card fees.</>,
   <><b>Price up to 4 jobs a month.</b> Revising a price you’ve sent doesn’t count again.</>,
   <><b>Nothing to pay</b>, no card, no commitment.</>,
 ];
