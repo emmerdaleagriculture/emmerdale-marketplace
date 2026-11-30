@@ -39,8 +39,13 @@ export default function CostOfProductionPage() {
             and the headlands eat the rest of the hour: ASABE puts a drill at about 70%, a plough at 85%, a sprayer at 65%.
           </p>
           <p>
-            <strong>Fuel</strong> comes either from litres a hectare measured for the job (the SAC handbook, or Teagasc farm surveys), or from tractor
-            power by ASABE’s sum. The litres-a-hectare figure barely changes with the size of machine; litres an hour do.
+            <strong>Fuel</strong> starts from your tractor. Pick the make and model and the page uses, in this order: the litres an hour you put in;
+            what other owners of that tractor report for the same job (the middle figure); or its own fuel line from an independent test report
+            (the Nebraska Tractor Test Laboratory’s summaries of its own and OECD tests), read off at the share of its power you choose. The tests
+            hold the throttle wide open at every load, so for light work at lower revs they give the most it would burn rather than what it will,
+            which is why owners’ figures come first. There is no published test for most compacts under 40 hp; for those, put in your own figure. Without a tractor, the page can use litres a
+            hectare measured for the job (the SAC handbook, or Teagasc farm surveys, on farm and contractor-size kit), or ASABE’s sum from PTO power,
+            which is fitted to big tractors at full throttle and overstates small ones.
           </p>
           <p>
             <strong>Owning a machine</strong> is what it loses in value, the interest on the money in it, insurance and the shed, and repairs, all

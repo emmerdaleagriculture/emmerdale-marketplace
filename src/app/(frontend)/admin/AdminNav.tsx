@@ -81,6 +81,8 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
       { href: '/admin/email', label: 'Email' },
       { href: '/admin/errors', label: 'Errors' },
       { href: '/admin/feedback', label: 'Problems' },
+      // Owners' litres an hour from Info › Cost of production.
+      { href: '/admin/fuel-reports', label: 'Fuel reports' },
       { href: '/admin/crons', label: 'Scheduled' },
     ],
   },
