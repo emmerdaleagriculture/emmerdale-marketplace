@@ -79,7 +79,8 @@ export async function saveCustomerAction(_prev: FormState, fd: FormData): Promis
 
 const LineSchema = z.object({
   description: z.string().trim().min(1, 'Every line needs a description.').max(500),
-  quantity: z.coerce.number().positive('Quantities must be more than 0.').max(1_000_000),
+  // A blank quantity is one: the form leaves the box empty with 1 as its placeholder.
+  quantity: z.preprocess((v) => (v == null || (typeof v === 'string' && v.trim() === '') ? 1 : v), z.coerce.number().positive('Quantities must be more than 0.').max(1_000_000)),
   unit: z.string(),
   vat_code: z.string(),
   account_code: z.string().regex(/^\d{4}$/),

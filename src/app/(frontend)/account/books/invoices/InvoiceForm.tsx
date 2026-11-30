@@ -48,7 +48,7 @@ export function InvoiceForm({
     () =>
       lines.map((l) =>
         priceLine(
-          { description: l.description, quantity: Number(l.quantity) || 0, unit_pence: parsePounds(l.unit) ?? 0, vat_code: l.vat_code, account_code: l.account_code },
+          { description: l.description, quantity: lineQuantity(l.quantity), unit_pence: parsePounds(l.unit) ?? 0, vat_code: l.vat_code, account_code: l.account_code },
           registered,
         ),
       ),
@@ -64,21 +64,11 @@ export function InvoiceForm({
 
       <fieldset className={s.fieldset}>
         <legend>Customer</legend>
-        <label className={f.field}>
+        {/* a div, not a label: clicking label text would press the first button inside */}
+        <div className={f.field}>
           <span className={f.label}>Bill to</span>
-          <select className={f.input} name="customer_id" value={customer} onChange={(e) => setCustomer(e.target.value)}>
-            <option value="" disabled>
-              Choose a customer…
-            </option>
-            <option value="new">+ New customer</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.organisation ? ` (${c.organisation})` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+          <CustomerPicker customers={customers} value={customer} onChange={setCustomer} />
+        </div>
         {customer === 'new' && <CustomerFields prefix="new_" />}
         {chosen && (
           <>
@@ -136,7 +126,7 @@ export function InvoiceForm({
                   <input className={f.input} value={l.description} onChange={(e) => set(i, { description: e.target.value })} aria-label="Description" maxLength={500} />
                 </td>
                 <td style={{ width: 100 }}>
-                  <input className={`${f.input} ${s.lineNum}`} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} inputMode="decimal" aria-label="Quantity" />
+                  <input className={`${f.input} ${s.lineNum}`} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} inputMode="decimal" aria-label="Quantity" placeholder="1" />
                 </td>
                 <td style={{ width: 130 }}>
                   <input className={`${f.input} ${s.lineNum}`} value={l.unit} onChange={(e) => set(i, { unit: e.target.value })} inputMode="decimal" aria-label="Price" />
@@ -180,7 +170,7 @@ export function InvoiceForm({
         <button
           type="button"
           className={f.btnGhost}
-          onClick={() => setLines([...lines, { description: '', quantity: '1', unit: '', vat_code: lines.at(-1)?.vat_code ?? 'STD', account_code: lines.at(-1)?.account_code ?? '4000' }])}
+          onClick={() => setLines([...lines, { description: '', quantity: '', unit: '', vat_code: lines.at(-1)?.vat_code ?? 'STD', account_code: lines.at(-1)?.account_code ?? '4000' }])}
         >
           Add a line
         </button>
@@ -205,5 +195,89 @@ export function InvoiceForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** A blank quantity is one (the box shows 1 greyed out, so there is nothing to delete first). */
+function lineQuantity(q: string): number {
+  return q.trim() === '' ? 1 : Number(q) || 0;
+}
+
+type PickerCustomer = { id: number; name: string; organisation: string | null; email: string | null; phone: string | null; address: string | null };
+
+const MAX_SHOWN = 8;
+
+/**
+ * Bill to: type to find a customer by name, business, email, phone or
+ * address, or start a new one. The form posts customer_id as before
+ * ('new' for a new customer).
+ */
+function CustomerPicker({ customers, value, onChange }: { customers: PickerCustomer[]; value: string; onChange: (v: string) => void }) {
+  const [q, setQ] = useState('');
+  const chosen = customers.find((c) => String(c.id) === value);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length
+    ? customers.filter((c) => {
+        const hay = [c.name, c.organisation, c.email, c.phone, c.address].filter(Boolean).join(' ').toLowerCase();
+        return words.every((w) => hay.includes(w));
+      })
+    : customers;
+  const label = (c: PickerCustomer) => `${c.name}${c.organisation ? ` (${c.organisation})` : ''}`;
+
+  if (chosen || value === 'new') {
+    return (
+      <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <input type="hidden" name="customer_id" value={value} />
+        <strong>{chosen ? label(chosen) : 'New customer'}</strong>
+        <button
+          type="button"
+          className={s.linkButton}
+          onClick={() => {
+            setQ('');
+            onChange('');
+          }}
+        >
+          {customers.length ? 'Choose someone else' : 'Cancel'}
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <span style={{ display: 'grid', gap: 8 }}>
+      <input type="hidden" name="customer_id" value="" />
+      <input
+        className={f.input}
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          // Enter picks the only match instead of submitting the invoice.
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (hits.length === 1) onChange(String(hits[0].id));
+          }
+        }}
+        placeholder={customers.length ? `Search ${customers.length} customer${customers.length === 1 ? '' : 's'}…` : 'No customers yet'}
+        aria-label="Search customers"
+        autoComplete="off"
+      />
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+        {hits.slice(0, MAX_SHOWN).map((c) => (
+          <button key={c.id} type="button" className={s.linkButton} onClick={() => onChange(String(c.id))}>
+            {label(c)}
+          </button>
+        ))}
+        {hits.length > MAX_SHOWN && (
+          <span className={s.muted}>
+            and {hits.length - MAX_SHOWN} more{words.length ? '' : ': type to narrow it down'}
+          </span>
+        )}
+        {words.length > 0 && hits.length === 0 && <span className={s.muted}>No customer matches “{q.trim()}”.</span>}
+        <button type="button" className={s.linkButton} onClick={() => onChange('new')}>
+          + New customer
+        </button>
+      </span>
+    </span>
   );
 }

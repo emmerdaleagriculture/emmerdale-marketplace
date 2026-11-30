@@ -36,7 +36,7 @@ export default async function NewInvoicePage({ searchParams }: { searchParams: P
           issue_date: today,
           due_date: addDays(today, l.invoice_terms_days),
           notes: '',
-          lines: [{ description: '', quantity: '1', unit: '', vat_code: 'STD', account_code: '4000' }],
+          lines: [{ description: '', quantity: '', unit: '', vat_code: 'STD', account_code: '4000' }],
         }}
       />
     </BooksFrame>
