@@ -80,7 +80,10 @@ export async function saveCustomerAction(_prev: FormState, fd: FormData): Promis
 const LineSchema = z.object({
   description: z.string().trim().min(1, 'Every line needs a description.').max(500),
   // A blank quantity is one: the form leaves the box empty with 1 as its placeholder.
-  quantity: z.preprocess((v) => (v == null || (typeof v === 'string' && v.trim() === '') ? 1 : v), z.coerce.number().positive('Quantities must be more than 0.').max(1_000_000)),
+  quantity: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? 1 : v),
+    z.coerce.number({ invalid_type_error: 'Enter each quantity as a number, like 1 or 1.5.' }).positive('Quantities must be more than 0.').max(1_000_000),
+  ),
   unit: z.string(),
   vat_code: z.string(),
   account_code: z.string().regex(/^\d{4}$/),
@@ -134,6 +137,7 @@ export async function saveInvoiceAction(_prev: FormState, fd: FormData): Promise
   // Customer: an existing one, or a new one from the inline fields.
   let customerId = Number(fd.get('customer_id'));
   if (!(Number.isSafeInteger(customerId) && customerId > 0)) {
+    if (fd.get('customer_id') !== 'new') return { error: 'Choose or add a customer.' };
     const c = readCustomer(fd, 'new_');
     if (!c.success) return { error: c.error.issues[0]?.message ?? 'Choose or add a customer.' };
     const { data: made, error } = await admin.from('books_customers').insert({ ledger_id: ledger.id, ...customerRow(c.data) }).select('id').single();

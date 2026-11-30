@@ -216,29 +216,39 @@ function CustomerPicker({ customers, value, onChange }: { customers: PickerCusto
   const [q, setQ] = useState('');
   const chosen = customers.find((c) => String(c.id) === value);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const squashed = words.join('');
   const hits = words.length
     ? customers.filter((c) => {
         const hay = [c.name, c.organisation, c.email, c.phone, c.address].filter(Boolean).join(' ').toLowerCase();
-        return words.every((w) => hay.includes(w));
+        // Every word, or the whole thing with spaces ignored (a phone number typed with different spacing).
+        return words.every((w) => hay.includes(w)) || hay.replace(/\s+/g, '').includes(squashed);
       })
     : customers;
   const label = (c: PickerCustomer) => `${c.name}${c.organisation ? ` (${c.organisation})` : ''}`;
 
-  if (chosen || value === 'new') {
+  // A saved customer not among those loaded (a very long list) is still this invoice's customer.
+  if (value !== '') {
     return (
       <span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <input type="hidden" name="customer_id" value={value} />
-        <strong>{chosen ? label(chosen) : 'New customer'}</strong>
-        <button
-          type="button"
-          className={s.linkButton}
-          onClick={() => {
-            setQ('');
-            onChange('');
-          }}
-        >
-          {customers.length ? 'Choose someone else' : 'Cancel'}
-        </button>
+        <strong>{chosen ? label(chosen) : value === 'new' ? 'New customer' : 'This invoice’s customer'}</strong>
+        {customers.length > 0 && (
+          <button
+            type="button"
+            className={s.linkButton}
+            onClick={(e) => {
+              // Leaving "New customer" throws away what was typed into its fields.
+              if (value === 'new') {
+                const typed = [...(e.currentTarget.form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[name^="new_"]') ?? [])].some((el) => el.value.trim());
+                if (typed && !window.confirm('Discard the new customer’s details?')) return;
+              }
+              setQ('');
+              onChange('');
+            }}
+          >
+            Choose someone else
+          </button>
+        )}
       </span>
     );
   }
