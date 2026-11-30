@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FUEL_PRICE,
   LABOUR_RATE,
@@ -19,6 +19,9 @@ import { surchargePerHa } from '@/lib/info/costModel';
 import { ACRES_PER_HA } from '@/lib/info/sprayMaths';
 import { money } from '@/lib/info/costMaths';
 import { NumInput } from './NumInput';
+import { TractorFuel, tractorLph, type TractorPick } from './TractorFuel';
+import { ownerFuelAction, type OwnerFigures } from './fuelActions';
+import { engineHp, shareForLoad, tractorById } from '@/lib/info/tractors';
 import type { RunRate } from './actions';
 import c from '../calc.module.css';
 import css from './cost.module.css';
@@ -35,7 +38,15 @@ type Owned = { price: number; years: number; hoursPerYear: number; resale: numbe
  */
 const RUN_TASK: Record<string, RunRate['task']> = { sprayArable: 'spray', sprayGrass: 'spray', fert: 'fertiliser', drill: 'seed', directDrill: 'seed', grassSeed: 'seed' };
 
-export function OperationCost({ onUse, runs }: { onUse: (opId: string, variablePerHa: number, fixedPerHa: number) => void; runs: RunRate[] }) {
+export function OperationCost({
+  onUse,
+  runs,
+  signedIn,
+}: {
+  onUse: (opId: string, variablePerHa: number, fixedPerHa: number) => void;
+  runs: RunRate[];
+  signedIn: boolean;
+}) {
   const [opId, setOpId] = useState('mow');
   const op = operationById(opId)!;
   const machine: Machine | undefined = op.machine ? MACHINES[op.machine] : undefined;
@@ -46,9 +57,24 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
   const [speed, setSpeed] = useState(machine?.speed?.[1] ?? 0);
   const [eff, setEff] = useState(machine?.fe?.[1] ?? 75);
 
-  const [fuelMode, setFuelMode] = useState<'perHa' | 'power'>(op.fuelLHa ? 'perHa' : 'power');
+  // Your tractor first: the general figures overstate small kit (a 4066M mowing: ASABE 11 L/h, its owner 2.7 to 3).
+  const [fuelMode, setFuelMode] = useState<'tractor' | 'perHa' | 'power'>('tractor');
+  const [pick, setPickRaw] = useState<TractorPick>({ id: '', otherName: '', share: shareForLoad(op.load), economy: false, own: 0 });
+  const [owners, setOwners] = useState<OwnerFigures>({ byOp: {}, mine: {} });
   const [fuelLHa, setFuelLHa] = useState(op.fuelLHa?.value ?? 0);
   const [hp, setHp] = useState(120);
+  const setPick = (p: TractorPick) => {
+    const t = tractorById(p.id);
+    if (t && p.id !== pick.id) setHp(engineHp(t));
+    setPickRaw(p);
+  };
+  const loadOwners = useCallback(() => {
+    if (!tractorById(pick.id)) return setOwners({ byOp: {}, mine: {} });
+    ownerFuelAction(pick.id)
+      .then(setOwners)
+      .catch(() => setOwners({ byOp: {}, mine: {} }));
+  }, [pick.id]);
+  useEffect(loadOwners, [loadOwners]);
   const [load, setLoad] = useState<(typeof LOADS)[number]['id']>(op.load);
   const [fuelPence, setFuelPence] = useState(Math.round(FUEL_PRICE.value * 1000) / 10);
 
@@ -72,7 +98,9 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
     setWidth(o.widthM ?? 0);
     setSpeed(m?.speed?.[1] ?? 0);
     setEff(m?.fe?.[1] ?? 75);
-    setFuelMode(o.fuelLHa ? 'perHa' : 'power');
+    setFuelMode((m) => (m === 'perHa' && !o.fuelLHa ? 'tractor' : m));
+    // A figure for one job is not a figure for the next.
+    setPickRaw((p) => ({ ...p, share: shareForLoad(o.load), own: 0 }));
     setFuelLHa(o.fuelLHa?.value ?? 0);
     setLoad(o.load);
   };
@@ -81,8 +109,13 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
     const rate = rateMode === 'given' ? (haPerHour > 0 ? haPerHour : null) : workRate(width, speed, eff / 100);
     if (!rate) return null;
     const fuelPrice = fuelPence / 100;
+    const fromTractor = fuelMode === 'tractor' ? tractorLph(pick, owners.byOp[opId]) : null;
     const lph =
-      fuelMode === 'perHa' ? fuelFromPerHa(fuelLHa, rate) : fuelFromPower(hp * KW_PER_HP, LOADS.find((l) => l.id === load)!.x);
+      fuelMode === 'tractor'
+        ? (fromTractor?.lph ?? null)
+        : fuelMode === 'perHa'
+          ? fuelFromPerHa(fuelLHa, rate)
+          : fuelFromPower(hp * KW_PER_HP, LOADS.find((l) => l.id === load)!.x);
     if (lph === null) return null;
 
     const ownTractor = (() => {
@@ -127,7 +160,7 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
     const contractor = op.contractor?.value;
     const surcharge = surchargePerHa(op, fuelPrice);
     return { rate, lph, cost, contractor, surcharge, ownTractor, ownImpl };
-  }, [rateMode, haPerHour, width, speed, eff, fuelMode, fuelLHa, hp, load, fuelPence, labour, labourExtra, tractorMode, tractor, implement, interestPct, insurancePct, implRepairPct, machine, op]);
+  }, [rateMode, haPerHour, width, speed, eff, fuelMode, pick, owners, opId, fuelLHa, hp, load, fuelPence, labour, labourExtra, tractorMode, tractor, implement, interestPct, insurancePct, implRepairPct, machine, op]);
 
   const fixedTractorRv = remainingValue(RV[tractorRvClass(hp)], tractor.years, tractor.hoursPerYear);
   const implRv = machine ? remainingValue(RV[machine.rv], implement.years, implement.hoursPerYear) : null;
@@ -235,6 +268,9 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
 
       <h3 className={css.sub}>Fuel</h3>
       <div className={css.seg} role="group" aria-label="Fuel from">
+        <button type="button" aria-pressed={fuelMode === 'tractor'} onClick={() => setFuelMode('tractor')}>
+          Your tractor
+        </button>
         <button type="button" aria-pressed={fuelMode === 'perHa'} onClick={() => setFuelMode('perHa')}>
           Litres a hectare
         </button>
@@ -242,8 +278,20 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
           From tractor power
         </button>
       </div>
+      {fuelMode === 'tractor' && (
+        <TractorFuel
+          pick={pick}
+          setPick={setPick}
+          opId={opId}
+          opLabel={op.label}
+          owners={owners.byOp[opId]}
+          mine={owners.mine[opId]}
+          signedIn={signedIn}
+          onReported={loadOwners}
+        />
+      )}
       <div className={c.fields}>
-        {fuelMode === 'perHa' ? (
+        {fuelMode === 'tractor' ? null : fuelMode === 'perHa' ? (
           <label className={c.field}>
             <span>Fuel used</span>
             <span className={c.inputRow}>
@@ -254,9 +302,9 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
         ) : (
           <>
             <label className={c.field}>
-              <span>Tractor power</span>
+              <span>PTO power</span>
               <span className={c.inputRow}>
-                <NumInput value={hp} onChange={setHp} label="Tractor horsepower" digits={0} />
+                <NumInput value={hp} onChange={setHp} label="Tractor PTO horsepower" digits={0} />
                 <span className={c.unit}>hp</span>
               </span>
             </label>
@@ -283,11 +331,13 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
         </label>
       </div>
       <p className={c.fine}>
-        {fuelMode === 'perHa'
-          ? op.fuelLHa
-            ? `${op.fuelLHa.source === 'sac' ? 'The SAC handbook (2024)' : 'Teagasc farm surveys'} put this job at ${op.fuelLHa.value} litres a hectare.`
-            : 'No published litres-a-hectare figure was found for this job: put in yours, or work it out from tractor power.'
-          : 'ASABE’s sum: litres an hour = (0.22 × load + 0.096) × PTO kW. The 0.096 is burnt whatever the load, so a big tractor on a light job wastes fuel.'}{' '}
+        {fuelMode === 'tractor'
+          ? ''
+          : fuelMode === 'perHa'
+            ? op.fuelLHa
+              ? `${op.fuelLHa.source === 'sac' ? 'The SAC handbook (2024)' : 'Teagasc farm surveys'} put this job at ${op.fuelLHa.value} litres a hectare, measured on farm and contractor-size machines; a small tractor and implement can use far less.`
+              : 'No published litres-a-hectare figure was found for this job: put in yours, or pick your tractor.'
+            : 'ASABE’s sum: litres an hour = (0.22 × load + 0.096) × PTO kW. It is fitted to big tractors at full throttle and overstates small ones: the 0.096 alone puts a 50 hp PTO tractor at 3.6 L/h doing nothing. Pick your tractor instead where you can.'}{' '}
         Diesel is AHDB’s October 2026 price.
       </p>
 
@@ -315,7 +365,7 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
                 <NumInput value={tractor.price} onChange={(v) => setTractor({ ...tractor, price: v })} label="Tractor price" digits={0} placeholder="What you paid" />
               </span>
             </label>
-            {fuelMode === 'perHa' && (
+            {fuelMode !== 'power' && (
               <label className={c.field}>
                 <span>Tractor power</span>
                 <span className={c.inputRow}>
@@ -462,7 +512,11 @@ export function OperationCost({ onUse, runs }: { onUse: (opId: string, variableP
           </button>
         </div>
       ) : (
-        <p className={c.empty}>Put in the work rate (or width and speed) and the answer appears here.</p>
+        <p className={c.empty}>
+          {fuelMode === 'tractor' && !tractorLph(pick, owners.byOp[opId])
+            ? 'Pick your tractor, or put in the litres an hour it uses, and the answer appears here.'
+            : 'Put in the work rate (or width and speed) and the answer appears here.'}
+        </p>
       )}
     </section>
   );

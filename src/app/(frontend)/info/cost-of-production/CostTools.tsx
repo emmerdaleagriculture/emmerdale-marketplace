@@ -25,6 +25,7 @@ export function CostTools() {
     <>
       <OperationCost
         runs={ctx && ctx.signedIn && ctx.member ? ctx.runs : []}
+        signedIn={Boolean(ctx?.signedIn)}
         onUse={(opId, variablePerHa, fixedPerHa) => {
           setCarried((p) => ({ opId, variablePerHa, fixedPerHa, n: (p?.n ?? 0) + 1 }));
           document.getElementById('crop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
