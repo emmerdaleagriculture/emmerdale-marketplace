@@ -24,7 +24,7 @@ export async function ownerFuelAction(tractorId: string): Promise<OwnerFigures> 
   if (!tractorById(tractorId)) return empty;
   const admin = createServiceRoleClient();
   const [{ data, error }, user] = await Promise.all([
-    admin.from('tractor_fuel_reports').select('user_id, operation_id, litres_per_hour').eq('tractor_id', tractorId).is('hidden_at', null).limit(1000),
+    admin.from('tractor_fuel_reports').select('user_id, operation_id, litres_per_hour, hidden_at').eq('tractor_id', tractorId).limit(1000),
     currentUserId(),
   ]);
   if (error) {
@@ -35,8 +35,10 @@ export async function ownerFuelAction(tractorId: string): Promise<OwnerFigures> 
   const mine: Record<string, number> = {};
   for (const r of data ?? []) {
     const v = Number(r.litres_per_hour);
-    byOp.set(r.operation_id, [...(byOp.get(r.operation_id) ?? []), v]);
+    // Your own figure shows as yours even when hidden, so you replace it rather than add a second.
     if (user && r.user_id === user) mine[r.operation_id] = v;
+    if (r.hidden_at) continue;
+    byOp.set(r.operation_id, [...(byOp.get(r.operation_id) ?? []), v]);
   }
   const out: Record<string, OwnerFigure> = {};
   for (const [op, vals] of byOp) {
@@ -56,7 +58,7 @@ async function currentUserId(): Promise<string | null> {
 
 export type ReportInput = { tractorId?: string | null; tractorName?: string | null; operationId: string; litresPerHour: number };
 
-export async function reportFuelAction(input: ReportInput): Promise<{ ok: true } | { error: string }> {
+export async function reportFuelAction(input: ReportInput): Promise<{ ok: true; held: boolean } | { error: string }> {
   const userId = await currentUserId();
   if (!userId) return { error: 'Sign in to add your figure.' };
   if (!operationById(input.operationId)) return { error: 'That job isn’t one we know.' };
@@ -68,10 +70,13 @@ export async function reportFuelAction(input: ReportInput): Promise<{ ok: true }
   if (!plausibleForTractor(tractor, lph)) return { error: 'That is more than this tractor burnt flat out in its test. Check the figure is litres an hour.' };
 
   const admin = createServiceRoleClient();
-  // One per account, tractor and job (the unique index is on an expression, so find it first).
-  let q = admin.from('tractor_fuel_reports').select('id').eq('user_id', userId).eq('operation_id', input.operationId);
-  q = tractor ? q.eq('tractor_id', tractor.id) : q.is('tractor_id', null).ilike('tractor_name', name!.replace(/[%_\\]/g, '\\$&'));
-  const { data: existing, error: findErr } = await q.limit(1).maybeSingle();
+  // One per account, tractor and job (the unique index is on an expression, so find it first;
+  // an unlisted name is matched exactly, case and spacing aside, not by pattern).
+  let q = admin.from('tractor_fuel_reports').select('id, tractor_name, hidden_at').eq('user_id', userId).eq('operation_id', input.operationId);
+  q = tractor ? q.eq('tractor_id', tractor.id) : q.is('tractor_id', null);
+  const { data: rows, error: findErr } = await q.limit(200);
+  const key = (n: string | null) => cleanName(n).toLowerCase();
+  const existing = tractor ? rows?.[0] : rows?.find((r) => key(r.tractor_name) === key(name));
   if (findErr) {
     console.error('[cost-of-production] fuel report lookup failed:', findErr);
     return { error: 'That didn’t save. Please try again.' };
@@ -90,5 +95,6 @@ export async function reportFuelAction(input: ReportInput): Promise<{ ok: true }
     console.error('[cost-of-production] fuel report save failed:', error);
     return { error: 'That didn’t save. Please try again.' };
   }
-  return { ok: true };
+  // A figure we hid stays hidden when changed: we look again rather than let a resend undo it.
+  return { ok: true, held: Boolean(existing?.hidden_at) };
 }

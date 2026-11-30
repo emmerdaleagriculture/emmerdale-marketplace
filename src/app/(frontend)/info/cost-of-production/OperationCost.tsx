@@ -62,19 +62,30 @@ export function OperationCost({
   const [pick, setPickRaw] = useState<TractorPick>({ id: '', otherName: '', share: shareForLoad(op.load), economy: false, own: 0 });
   const [owners, setOwners] = useState<OwnerFigures>({ byOp: {}, mine: {} });
   const [fuelLHa, setFuelLHa] = useState(op.fuelLHa?.value ?? 0);
+  /** Engine hp, for the resale curve. */
   const [hp, setHp] = useState(120);
+  /** PTO hp, for ASABE's fuel sum: a different figure from the engine's. */
+  const [ptoHp, setPtoHp] = useState(100);
   const setPick = (p: TractorPick) => {
     const t = tractorById(p.id);
     if (t && p.id !== pick.id) setHp(engineHp(t));
     setPickRaw(p);
   };
-  const loadOwners = useCallback(() => {
-    if (!tractorById(pick.id)) return setOwners({ byOp: {}, mine: {} });
+  // Bumped after a report is saved, to fetch the owners' figures again.
+  const [ownersRev, setOwnersRev] = useState(0);
+  useEffect(() => {
+    // A slow reply for the last tractor must not land on this one.
+    let live = true;
+    setOwners({ byOp: {}, mine: {} });
+    if (!tractorById(pick.id)) return;
     ownerFuelAction(pick.id)
-      .then(setOwners)
-      .catch(() => setOwners({ byOp: {}, mine: {} }));
-  }, [pick.id]);
-  useEffect(loadOwners, [loadOwners]);
+      .then((o) => live && setOwners(o))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [pick.id, ownersRev]);
+  const loadOwners = useCallback(() => setOwnersRev((n) => n + 1), []);
   const [load, setLoad] = useState<(typeof LOADS)[number]['id']>(op.load);
   const [fuelPence, setFuelPence] = useState(Math.round(FUEL_PRICE.value * 1000) / 10);
 
@@ -115,7 +126,7 @@ export function OperationCost({
         ? (fromTractor?.lph ?? null)
         : fuelMode === 'perHa'
           ? fuelFromPerHa(fuelLHa, rate)
-          : fuelFromPower(hp * KW_PER_HP, LOADS.find((l) => l.id === load)!.x);
+          : fuelFromPower(ptoHp * KW_PER_HP, LOADS.find((l) => l.id === load)!.x);
     if (lph === null) return null;
 
     const ownTractor = (() => {
@@ -160,7 +171,7 @@ export function OperationCost({
     const contractor = op.contractor?.value;
     const surcharge = surchargePerHa(op, fuelPrice);
     return { rate, lph, cost, contractor, surcharge, ownTractor, ownImpl };
-  }, [rateMode, haPerHour, width, speed, eff, fuelMode, pick, owners, opId, fuelLHa, hp, load, fuelPence, labour, labourExtra, tractorMode, tractor, implement, interestPct, insurancePct, implRepairPct, machine, op]);
+  }, [rateMode, haPerHour, width, speed, eff, fuelMode, pick, owners, opId, fuelLHa, hp, ptoHp, load, fuelPence, labour, labourExtra, tractorMode, tractor, implement, interestPct, insurancePct, implRepairPct, machine, op]);
 
   const fixedTractorRv = remainingValue(RV[tractorRvClass(hp)], tractor.years, tractor.hoursPerYear);
   const implRv = machine ? remainingValue(RV[machine.rv], implement.years, implement.hoursPerYear) : null;
@@ -304,7 +315,7 @@ export function OperationCost({
             <label className={c.field}>
               <span>PTO power</span>
               <span className={c.inputRow}>
-                <NumInput value={hp} onChange={setHp} label="Tractor PTO horsepower" digits={0} />
+                <NumInput value={ptoHp} onChange={setPtoHp} label="Tractor PTO horsepower" digits={0} />
                 <span className={c.unit}>hp</span>
               </span>
             </label>
@@ -365,15 +376,13 @@ export function OperationCost({
                 <NumInput value={tractor.price} onChange={(v) => setTractor({ ...tractor, price: v })} label="Tractor price" digits={0} placeholder="What you paid" />
               </span>
             </label>
-            {fuelMode !== 'power' && (
-              <label className={c.field}>
-                <span>Tractor power</span>
-                <span className={c.inputRow}>
-                  <NumInput value={hp} onChange={setHp} label="Tractor horsepower" digits={0} />
-                  <span className={c.unit}>hp</span>
-                </span>
-              </label>
-            )}
+            <label className={c.field}>
+              <span>Engine power</span>
+              <span className={c.inputRow}>
+                <NumInput value={hp} onChange={setHp} label="Tractor engine horsepower" digits={0} />
+                <span className={c.unit}>hp</span>
+              </span>
+            </label>
             <label className={c.field}>
               <span>Years kept</span>
               <span className={c.inputRow}>

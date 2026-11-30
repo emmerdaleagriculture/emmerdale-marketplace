@@ -43,8 +43,14 @@ export default async function AdminFuelReportsPage() {
     : { data: [] as { id: string; business_name: string | null; contact_name: string | null }[] };
   const who = new Map((people ?? []).map((p) => [p.id, p.business_name || p.contact_name || '']));
 
-  const unlisted = new Map<string, number>();
-  for (const r of rows) if (r.tractor_name) unlisted.set(r.tractor_name.toLowerCase(), (unlisted.get(r.tractor_name.toLowerCase()) ?? 0) + 1);
+  // Distinct owners per typed name, hidden figures left out.
+  const owners = new Map<string, Set<string>>();
+  for (const r of rows) {
+    if (!r.tractor_name || r.hidden_at) continue;
+    const k = r.tractor_name.toLowerCase();
+    owners.set(k, (owners.get(k) ?? new Set()).add(r.user_id));
+  }
+  const unlisted = new Map([...owners].map(([k, v]) => [k, v.size] as const));
 
   return (
     <div>

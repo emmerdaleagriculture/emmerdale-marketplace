@@ -76,7 +76,13 @@ export function TractorFuel({
     setSending(false);
     if ('error' in res) setNote(res.error);
     else {
-      setNote(t ? 'Thank you: it now counts in the owners’ figure.' : 'Thank you. We’ll look up a test for it and add it to the list.');
+      setNote(
+        res.held
+          ? 'Thank you. We’ll check it before it counts.'
+          : t
+            ? 'Thank you: it now counts in the owners’ figure.'
+            : 'Thank you. We’ll look up a test for it and add it to the list.',
+      );
       onReported();
     }
   };
