@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { updateProfileAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { CountyPicker, type CountyOption } from '@/components/forms/CountyPicker';
@@ -46,8 +47,8 @@ export function AccountForm({
    *  linking to membership on the web and to nothing in the app (store rules). */
   tenders?: 'open' | 'locked' | 'locked-app';
 }) {
-  const [state, action, pending] = useActionState(updateProfileAction, emptyFormState);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [state, , pending, kept] = useKeptForm(updateProfileAction, emptyFormState);
+  const formRef = kept.ref;
   // What the form holds right now, for the headers; starts as the server has it.
   const server: Live = {
     services: (contractor.services ?? []).length,
@@ -111,10 +112,11 @@ export function AccountForm({
   return (
     <form
       ref={formRef}
-      action={action}
+      action={kept.action}
       onChange={changed}
-      onSubmit={() => {
+      onSubmit={(e) => {
         editedSinceSubmit.current = false;
+        kept.onSubmit(e);
       }}
       onInvalidCapture={(e) => {
         const section = (e.target as HTMLElement).closest('details');

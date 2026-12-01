@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import Link from 'next/link';
 import { signUpAction } from './actions';
 import { emptyFormState } from '@/lib/form';
@@ -11,7 +12,7 @@ import f from '@/components/forms/forms.module.css';
 import a from '../auth.module.css';
 
 export function SignupForm({ next, from }: { next?: string; from?: string }) {
-  const [state, action, pending] = useActionState(signUpAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(signUpAction, emptyFormState);
   const [captchaToken, setCaptchaToken] = useState('');
   // Render timestamp for the server-side minimum-fill-time bot trap. Set after
   // mount to avoid a server/client hydration mismatch.
@@ -37,7 +38,7 @@ export function SignupForm({ next, from }: { next?: string; from?: string }) {
   }
 
   return (
-    <form action={action} className={a.card}>
+    <form {...form} className={a.card}>
       {state.error && <p className={f.error}>{state.error}</p>}
 
       <input type="hidden" name="form_ts" value={formTs} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { ContractorAvatar } from '@/components/ContractorAvatar';
 import { useRouter } from 'next/navigation';
 import { isNativeApp } from '@/lib/app/isApp';
@@ -84,7 +85,7 @@ export function PriceList({
   newSincePass: string[];
 }) {
   const [state, action, pending] = useActionState(acceptQuoteAction, EMPTY);
-  const [passState, passAction, passPending] = useActionState(passPriceAction, EMPTY_PASS);
+  const [passState, passAction, passPending, passForm] = useKeptForm(passPriceAction, EMPTY_PASS, { resetWhen: (r) => Boolean(r.ok) });
   const [mode, setMode] = useState<SortMode>('recommended');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [passing, setPassing] = useState<string | null>(null);
@@ -252,7 +253,7 @@ export function PriceList({
                 </div>
               </form>
             ) : passing === q.id ? (
-              <form action={passAction} className={m.acceptConfirm}>
+              <form {...passForm} className={m.acceptConfirm}>
                 <input type="hidden" name="token" value={token} />
                 <input type="hidden" name="client_quote_id" value={q.id} />
                 <input type="hidden" name="op" value="pass" />

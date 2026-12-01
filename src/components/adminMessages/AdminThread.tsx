@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState, type FormState } from '@/lib/form';
 import type { AdminMessage } from '@/lib/adminMessages';
 import f from '@/components/forms/forms.module.css';
@@ -40,11 +41,8 @@ export function AdminThread({
     if (unread > 0 && markRead) markRead().catch(() => undefined);
   }, [unread, markRead]);
 
-  const [state, act, pending] = useActionState(action, emptyFormState);
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) form.current?.reset();
-  }, [state]);
+  // Empties once sent; a refused message keeps its words.
+  const [state, , pending, form] = useKeptForm(action, emptyFormState, { resetWhen: (st) => Boolean(st.ok) });
 
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -84,7 +82,7 @@ export function AdminThread({
         <p className={s.empty}>No messages yet.</p>
       )}
 
-      <form ref={form} action={act}>
+      <form {...form}>
         {Object.entries(hidden).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}

@@ -1,17 +1,21 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { addLeadManualAction, importCsvAction } from './import-actions';
-import { emptyFormState } from '@/lib/form';
+import { emptyFormState, type FormState } from '@/lib/form';
 import { EmailField } from '@/components/forms/EmailField';
 import f from '@/components/forms/forms.module.css';
 import a from '../../auth.module.css';
 import s from '../admin.module.css';
 
+/** Kept when refused; emptied once it has gone in, ready for the next. */
+const done = (st: FormState) => Boolean(st.ok);
+
 export function LeadsIntakePanel() {
   const [open, setOpen] = useState<'none' | 'csv' | 'manual'>('none');
-  const [csvState, csvAction, csvPending] = useActionState(importCsvAction, emptyFormState);
-  const [manState, manAction, manPending] = useActionState(addLeadManualAction, emptyFormState);
+  const [csvState, , csvPending, csvForm] = useKeptForm(importCsvAction, emptyFormState, { resetWhen: done });
+  const [manState, , manPending, manForm] = useKeptForm(addLeadManualAction, emptyFormState, { resetWhen: done });
 
   return (
     <div style={{ marginBottom: 24 }}>
@@ -33,7 +37,7 @@ export function LeadsIntakePanel() {
             Download, or Ads Manager) and upload the CSV. Duplicate rows (same
             Facebook lead id) are skipped automatically.
           </p>
-          <form action={csvAction}>
+          <form {...csvForm}>
             <label className={f.field}>
               <span className={f.label}>Leads CSV</span>
               <input className={f.input} type="file" name="csv" accept=".csv,text/csv" required />
@@ -49,7 +53,7 @@ export function LeadsIntakePanel() {
         <div className={a.card} style={{ marginTop: 14 }}>
           {manState.error && <p className={f.error}>{manState.error}</p>}
           {manState.ok && <p className={f.success}>{manState.message}</p>}
-          <form action={manAction}>
+          <form {...manForm}>
             <div className={a.row2}>
               <label className={f.field}>
                 <span className={f.label}>Full name</span>

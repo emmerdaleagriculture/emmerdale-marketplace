@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
@@ -13,12 +14,9 @@ export type ViewerRow = { id: number; email: string; name: string | null; accept
  * Read only for them, always; the owner can remove anyone at any time.
  */
 export function ViewersSection({ viewers, max }: { viewers: ViewerRow[]; max: number }) {
-  const [state, invite, inviting] = useActionState(inviteViewerAction, emptyFormState);
+  // Empties once an invitation has gone, ready for the next; kept if it was refused.
+  const [state, , inviting, form] = useKeptForm(inviteViewerAction, emptyFormState, { resetWhen: (r) => Boolean(r.ok) });
   const [rowState, act, acting] = useActionState(viewerAction, emptyFormState);
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) form.current?.reset();
-  }, [state]);
 
   return (
     <fieldset className={s.fieldset} style={{ marginTop: 24 }}>
@@ -57,7 +55,7 @@ export function ViewersSection({ viewers, max }: { viewers: ViewerRow[]; max: nu
       {rowState.message && <p className={f.hint}>{rowState.message}</p>}
 
       {viewers.length < max && (
-        <form ref={form} action={invite} style={{ display: 'grid', gap: 12 }}>
+        <form {...form} style={{ display: 'grid', gap: 12 }}>
           <label className={f.field}>
             <span className={f.label}>Their email</span>
             <input className={f.input} type="email" name="email" required maxLength={254} autoComplete="off" />

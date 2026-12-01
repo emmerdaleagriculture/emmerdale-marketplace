@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitRatingAction } from './actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -17,7 +18,7 @@ const EMPTY: FormState = {};
  * one-per-job rule, just put where the sentence is.
  */
 export function InlineRating({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(submitRatingAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(submitRatingAction, EMPTY);
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState(false);
@@ -27,7 +28,7 @@ export function InlineRating({ token }: { token: string }) {
   }
 
   return (
-    <form action={action}>
+    <form {...form}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="stars" value={stars || ''} />

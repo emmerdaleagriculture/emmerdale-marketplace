@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { parsePounds, penceToDecimal, vatInGross } from '@/lib/books/money';
 import { VAT_CODES, type VatCode } from '@/lib/books/vat';
@@ -34,7 +35,7 @@ export function EntryForm({
   vatCodes: VatCode[];
   defaultVat: VatCode;
 }) {
-  const [state, action, pending] = useActionState(postEntryAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(postEntryAction, emptyFormState);
   const [gross, setGross] = useState('');
   const [vatCode, setVatCode] = useState<VatCode>(defaultVat);
   const [vat, setVat] = useState('');
@@ -47,7 +48,7 @@ export function EntryForm({
   const net = g != null ? penceToDecimal(g - v) : '';
 
   return (
-    <form action={action} className={s.form}>
+    <form {...form} className={s.form}>
       <input type="hidden" name="kind" value={kind} />
       <div className={s.row2}>
         <label className={f.field}>

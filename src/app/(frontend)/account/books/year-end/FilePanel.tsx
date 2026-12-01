@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { useRouter } from 'next/navigation';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -22,11 +23,12 @@ export function FileButton({
   blocked: string | null;
   sandbox: boolean;
 }) {
-  const [state, file, filing] = useActionState(fileAction, emptyFormState);
+  // Ticks stay if filing is refused; cleared once it has gone, so it can't be sent twice by accident.
+  const [state, , filing, form] = useKeptForm(fileAction, emptyFormState, { resetWhen: (r) => Boolean(r.ok) });
   const to = kind === 'ct600' ? 'HMRC' : 'Companies House';
   const what = kind === 'ct600' ? 'CT600' : 'accounts';
   return (
-    <form action={file} className={s.pointer} style={{ display: 'grid', gap: 10 }}>
+    <form {...form} className={s.pointer} style={{ display: 'grid', gap: 10 }}>
       <input type="hidden" name="period_end" value={periodEnd} />
       <input type="hidden" name="kind" value={kind} />
       <div className={s.kind}>{kind === 'ct600' ? 'HMRC' : 'Companies House'}</div>

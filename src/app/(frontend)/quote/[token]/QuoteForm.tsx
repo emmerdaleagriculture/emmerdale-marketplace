@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitQuoteAction, type QuoteActionState } from './actions';
 import { PriceKeypad } from './PriceKeypad';
 import { isApp } from '@/lib/app/isApp';
@@ -39,7 +40,8 @@ export function QuoteForm({
   /** "Paddock topping · 4 acres · Lymington", over the keypad. */
   summary?: string;
 }) {
-  const [state, action, pending] = useActionState(submitQuoteAction, EMPTY);
+  // Success swaps the form for a message; a failed send keeps what was typed.
+  const [state, , pending, form] = useKeptForm(submitQuoteAction, EMPTY);
   const [quoteType, setQuoteType] = useState<'total' | 'rate' | 'unit'>('total');
   // In the app a total price is keyed on a keypad (PRD task 9); the
   // keypad's figure lands in the same `price` field the website posts.
@@ -61,7 +63,7 @@ export function QuoteForm({
   }
 
   return (
-    <form action={action} className={a.card}>
+    <form {...form} className={a.card}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="quote_type" value={quoteType} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { decideInvoiceAmountAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -21,12 +21,12 @@ export function InvoiceAmountPanel({
   /** "Charge the customer £230 more" — from the same markup as the SQL. */
   applyLabel: string;
 }) {
-  const [state, action, pending] = useActionState(decideInvoiceAmountAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(decideInvoiceAmountAction, EMPTY);
 
   if (state.ok) return <p className={f.success}>{state.message}</p>;
 
   return (
-    <form action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+    <form {...form} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <input
         className={f.input}

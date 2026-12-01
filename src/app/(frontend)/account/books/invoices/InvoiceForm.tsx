@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { addDays, isIsoDate } from '@/lib/books/period';
 import { formatPence, parsePounds } from '@/lib/books/money';
@@ -36,7 +37,7 @@ export function InvoiceForm({
   /** Registered from this date (or null = not registered). */
   registeredFrom: string | null;
 }) {
-  const [state, action, pending] = useActionState(saveInvoiceAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(saveInvoiceAction, emptyFormState);
   const [customer, setCustomer] = useState(values.customer_id ? String(values.customer_id) : customers.length ? '' : 'new');
   const [issue, setIssue] = useState(values.issue_date);
   const [due, setDue] = useState(values.due_date);
@@ -58,7 +59,7 @@ export function InvoiceForm({
   const set = (i: number, patch: Partial<DraftLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   return (
-    <form action={action} className={s.form} style={{ maxWidth: 820 }}>
+    <form {...form} className={s.form} style={{ maxWidth: 820 }}>
       {invoiceId && <input type="hidden" name="invoice_id" value={invoiceId} />}
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
 

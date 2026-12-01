@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { formatPence, parsePounds, penceToDecimal } from '@/lib/books/money';
 import { LABELS, type PenceField, type YearEndFigures } from '@/lib/books/yearEnd';
@@ -78,7 +79,7 @@ export function YearEndForm({
   /** Pence bought on 0050 Motor vehicles this year, not counted in capital allowances. */
   vehiclesBought?: number;
 }) {
-  const [state, check, checking] = useActionState(checkFiguresAction, emptyFormState);
+  const [state, , checking, form] = useKeptForm(checkFiguresAction, emptyFormState);
   const [vals, setVals] = useState<Record<PenceField, string>>(
     () => Object.fromEntries(GROUPS.flatMap((g) => g.fields.map(({ k }) => [k, toInput(figures[k])]))) as Record<PenceField, string>,
   );
@@ -97,7 +98,7 @@ export function YearEndForm({
   const dl = figures.directorLoan ?? fromBooks.directorLoan;
 
   return (
-    <form action={check} className={s.fieldset} style={{ display: 'grid', gap: 16 }}>
+    <form {...form} className={s.fieldset} style={{ display: 'grid', gap: 16 }}>
       <input type="hidden" name="period_end" value={periodEnd} />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input type="checkbox" name="firstYear" checked={firstYear} onChange={(e) => setFirstYear(e.target.checked)} disabled={!canEdit} />

@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { editJobAction } from '../actions';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -51,7 +52,7 @@ export type EditableJob = {
 export function EditJobForm({ token, initial }: { token: string; initial: EditableJob }) {
   const [open, setOpen] = useState(false);
   const [dated, setDated] = useState(initial.urgency === 'dated');
-  const [state, action, pending] = useActionState(editJobAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(editJobAction, emptyFormState);
 
   // Once it has saved, the page behind this has been revalidated and now shows
   // the corrected job. Keeping the form open would invite a second edit of
@@ -72,7 +73,7 @@ export function EditJobForm({ token, initial }: { token: string; initial: Editab
   }
 
   return (
-    <form action={action}>
+    <form {...form}>
       <input type="hidden" name="token" value={token} />
 
       <label className={f.field}>

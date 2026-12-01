@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { START_COMPLETE_PATH } from './copy';
@@ -11,6 +11,7 @@ import { CANONICAL_SERVICES } from '@/lib/jobParse/services';
 import { GATE_WIDTH_OPTIONS } from '@/lib/jobParse/access';
 import { areaDiscrepancy } from '@/lib/jobParse/geometry';
 import { submitForm } from '@/lib/submitForm';
+import { useKeptForm } from '@/lib/keptForm';
 import { BoundaryMap, type BoundaryState } from './BoundaryMap';
 import { ServiceQuestions } from './ServiceQuestions';
 import { trackStep } from '@/components/PageTracker';
@@ -59,7 +60,9 @@ export function ConfirmStep({
   intro?: boolean;
   sendLabel?: string;
 }) {
-  const [state, action, pending] = useActionState(confirmJobAction, EMPTY);
+  // Not action={…}: React resets a form after its action, which wiped every
+  // answer whenever Send failed. Success swaps the form for the sent card.
+  const [state, , pending, kept] = useKeptForm(confirmJobAction, EMPTY);
   const router = useRouter();
   // A service picked on the front page is already the customer's answer, so
   // it is stated ("Fencing it is") rather than put back to them as a guess.
@@ -104,7 +107,7 @@ export function ConfirmStep({
   // Boundary nudge: pressing Send without a boundary scrolls to the map and
   // asks for one, once. The customer can still send without it.
   const [drawRequest, setDrawRequest] = useState(0);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = kept.ref;
 
   /**
    * Keep whatever contact details are on screen, without waiting for Send.
@@ -268,7 +271,7 @@ export function ConfirmStep({
   return (
     <form
       ref={formRef}
-      action={action}
+      action={kept.action}
       className={`${a.card} ${s.card}`}
       onInput={readContact}
       onFocus={(e) => setEditing(isTypingField(e.target))}
@@ -300,7 +303,9 @@ export function ConfirmStep({
         if (boundaryWanted && !sendWithoutBoundary.current) {
           e.preventDefault();
           setDrawRequest((n) => n + 1);
+          return;
         }
+        kept.onSubmit(e);
       }}
     >
       {/* Tiles come from Mapbox the moment the map mounts — start the TLS

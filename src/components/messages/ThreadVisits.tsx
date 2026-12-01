@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState, type FormState } from '@/lib/form';
 import { londonDay } from '@/lib/time';
 import type { MessageSender } from '@/lib/sealedQuotes/messageText';
@@ -138,7 +139,7 @@ export function VisitProposer({
   replacing: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState(action, emptyFormState);
+  const [state, , pending, form] = useKeptForm(action, emptyFormState);
   // The date input wants a local "today"; computed in the browser so the
   // server render and the first paint agree on nothing that could differ.
   const [min, setMin] = useState<string>();
@@ -171,7 +172,7 @@ export function VisitProposer({
   }
 
   return (
-    <form id={anchor} action={formAction} className={s.visitForm}>
+    <form id={anchor} {...form} className={s.visitForm}>
       <Hidden hidden={{ ...hidden, op: 'propose' }} />
       <p className={s.visitNote}>
         {me === 'contractor'

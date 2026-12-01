@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitEnquiryAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { readFirstTouch, visitAttribution, type VisitAttribution } from '@/lib/firstTouch';
@@ -32,7 +33,8 @@ export function EnquiryForm({
   detailsPlaceholder: string;
   submitLabel: string;
 }) {
-  const [state, action, pending] = useActionState(submitEnquiryAction, emptyFormState);
+  // A refused send keeps what was typed; success swaps the form for a message.
+  const [state, , pending, kept] = useKeptForm(submitEnquiryAction, emptyFormState);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   // A required question (how many bales) asks once — the first Send without
   // it scrolls there; a second Send goes anyway. A blocked form loses the
@@ -70,7 +72,8 @@ export function EnquiryForm({
 
   return (
     <form
-      action={action}
+      ref={kept.ref}
+      action={kept.action}
       className={a.card}
       onSubmit={(e) => {
         const unanswered = questions.find((q) => q.required && !hasAnswer(q, answers[q.key]));
@@ -79,7 +82,9 @@ export function EnquiryForm({
           requiredAsked.current = true;
           setAskedFor(unanswered.key);
           document.getElementById(`q-${unanswered.key}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return;
         }
+        kept.onSubmit(e);
       }}
     >
       {state.error && <p className={f.error}>{state.error}</p>}

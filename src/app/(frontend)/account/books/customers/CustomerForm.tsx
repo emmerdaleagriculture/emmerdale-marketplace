@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useEffect, useRef } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
@@ -54,9 +55,24 @@ export function CustomerFields({ v, prefix = '' }: { v?: Partial<CustomerValues>
 }
 
 export function CustomerForm({ v }: { v?: CustomerValues }) {
-  const [state, action, pending] = useActionState(saveCustomerAction, emptyFormState);
+  // A failed save keeps what was typed. An edit returns "Saved." and keeps the
+  // saved values on screen.
+  const [state, , pending, form] = useKeptForm(saveCustomerAction, emptyFormState);
+  // Adding redirects back to this same page without returning a state, and
+  // the form stays mounted: empty it then, ready for the next customer.
+  const submitted = useRef<typeof state | null>(null);
+  useEffect(() => {
+    if (pending) {
+      submitted.current = state;
+      return;
+    }
+    if (submitted.current === null) return;
+    const redirected = submitted.current === state;
+    submitted.current = null;
+    if (redirected && !v?.id) form.ref.current?.reset();
+  }, [pending, state, v?.id, form.ref]);
   return (
-    <form action={action} className={s.form}>
+    <form {...form} className={s.form}>
       {v?.id && <input type="hidden" name="customer_id" value={v.id} />}
       <CustomerFields v={v} />
       <label className={f.field}>

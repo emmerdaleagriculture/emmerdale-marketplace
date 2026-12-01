@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import Link from 'next/link';
 import { loginAction } from './actions';
 import { emptyFormState } from '@/lib/form';
@@ -34,13 +35,13 @@ import a from '../auth.module.css';
 type Side = 'customer' | 'contractor';
 
 export function LoginForm({ next }: { next?: string }) {
-  const [state, action, pending] = useActionState(loginAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(loginAction, emptyFormState);
   const [captchaToken, setCaptchaToken] = useState('');
   const [side, setSide] = useState<Side | null>(null);
   const captchaPending = turnstileEnabled && !captchaToken;
 
   return (
-    <form action={action} className={a.card}>
+    <form {...form} className={a.card}>
       {state.error && <p className={f.error}>{state.error}</p>}
       {next && <input type="hidden" name="next" value={next} />}
       {/* The grid is a child of the fieldset, not the fieldset itself: a

@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { emptyFormState } from '@/lib/form';
+import { useKeptForm } from '@/lib/keptForm';
+import { emptyFormState, type FormState } from '@/lib/form';
 import { formatPence } from '@/lib/books/money';
 import f from '@/components/forms/forms.module.css';
 import m from '../../market/market.module.css';
@@ -10,6 +11,9 @@ import { importCustomersAction, postOpeningBalancesAction, readTrialBalanceActio
 
 type Ours = { code: string; name: string; type: string };
 const TYPES = ['asset', 'liability', 'equity', 'income', 'expense'] as const;
+/** Upload forms keep their picks when refused and empty once read/added. */
+const wasRead = (st: TbPreviewState) => Boolean(st.preview);
+const wasAdded = (st: FormState) => Boolean(st.ok);
 const ACCEPT = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 function SourcePicker() {
@@ -27,11 +31,11 @@ function SourcePicker() {
 
 /** Opening balances: upload a trial balance, check the matches, post. */
 export function TrialBalanceImport({ accounts }: { accounts: Ours[] }) {
-  const [state, read, reading] = useActionState<TbPreviewState, FormData>(readTrialBalanceAction, emptyFormState);
+  const [state, , reading, readForm] = useKeptForm<TbPreviewState>(readTrialBalanceAction, emptyFormState, { resetWhen: wasRead });
   const p = state.preview;
   return (
     <>
-      <form action={read} className={s.form} style={{ maxWidth: 560 }}>
+      <form {...readForm} className={s.form} style={{ maxWidth: 560 }}>
         <SourcePicker />
         <label className={f.field}>
           <span className={f.label}>Trial balance (Excel or CSV)</span>
@@ -149,9 +153,9 @@ function Review({ preview, accounts }: { preview: NonNullable<TbPreviewState['pr
 
 /** Customers from a contacts / clients export. */
 export function CustomersImport() {
-  const [state, action, pending] = useActionState(importCustomersAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(importCustomersAction, emptyFormState, { resetWhen: wasAdded });
   return (
-    <form action={action} className={s.form} style={{ maxWidth: 560 }}>
+    <form {...form} className={s.form} style={{ maxWidth: 560 }}>
       <SourcePicker />
       <label className={f.field}>
         <span className={f.label}>Contacts or clients (CSV or Excel)</span>

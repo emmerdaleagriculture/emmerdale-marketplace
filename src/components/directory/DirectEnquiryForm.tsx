@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitDirectoryEnquiryAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { EmailField } from '@/components/forms/EmailField';
@@ -25,7 +26,7 @@ export function DirectEnquiryForm({
   county?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(submitDirectoryEnquiryAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(submitDirectoryEnquiryAction, emptyFormState);
   const [formTs, setFormTs] = useState('');
   useEffect(() => setFormTs(String(Date.now())), []);
 
@@ -38,7 +39,7 @@ export function DirectEnquiryForm({
     );
   }
   return (
-    <form action={action} className={s.form}>
+    <form {...form} className={s.form}>
       <p className={s.formTitle}>
         This goes to {businessName} alone. They reply to you directly, and you agree the
         work between you.

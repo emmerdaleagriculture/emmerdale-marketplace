@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState, type FormState } from '@/lib/form';
 import { penceToDecimal } from '@/lib/books/money';
 import { PAYMENT_METHODS } from '@/lib/books/invoice';
@@ -56,7 +57,8 @@ export function InvoiceActions({
   sentBefore: boolean;
   today: string;
 }) {
-  const [payState, pay, paying] = useActionState(recordPaymentAction, emptyFormState);
+  // Back to the (new) amount due after a payment is recorded; kept as typed if it fails.
+  const [payState, , paying, payForm] = useKeptForm(recordPaymentAction, emptyFormState, { resetWhen: (st) => Boolean(st.ok) });
   return (
     <>
       <div className={s.actions}>
@@ -85,7 +87,7 @@ export function InvoiceActions({
       </div>
 
       {status === 'issued' && due > 0 && (
-        <form action={pay} className={s.fieldset} style={{ maxWidth: 640, marginBottom: 24 }}>
+        <form {...payForm} className={s.fieldset} style={{ maxWidth: 640, marginBottom: 24 }}>
           <input type="hidden" name="invoice_id" value={invoiceId} />
           <strong>Record a payment</strong>
           <div className={s.row3}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { requestEmailConfirmAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -18,7 +18,7 @@ export function EmailBanner({
   email: string;
   pending: { email: string; sentAt: string } | null;
 }) {
-  const [state, action, busy] = useActionState(requestEmailConfirmAction, emptyFormState);
+  const [state, , busy, form] = useKeptForm(requestEmailConfirmAction, emptyFormState);
 
   return (
     <div className={`${ac.banner} ${ac.suspended}`} role="alert">
@@ -31,7 +31,7 @@ export function EmailBanner({
       {state.ok ? (
         <p className={f.success}>{state.message}</p>
       ) : (
-        <form action={action} className={ac.bannerForm}>
+        <form {...form} className={ac.bannerForm}>
           <input
             className={f.input}
             type="email"

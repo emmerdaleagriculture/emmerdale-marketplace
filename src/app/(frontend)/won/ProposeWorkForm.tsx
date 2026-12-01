@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { proposeExtraWorkAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { computeClientPricePence, formatGBP, poundsInputToPence } from '@/lib/sealedQuotes/money';
@@ -21,7 +22,7 @@ export function ProposeWorkForm({
   customerName: string;
   markupRate: number;
 }) {
-  const [state, act, pending] = useActionState(proposeExtraWorkAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(proposeExtraWorkAction, emptyFormState);
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState('');
 
@@ -46,7 +47,7 @@ export function ProposeWorkForm({
   const customer = pence !== null ? computeClientPricePence(pence, markupRate) : null;
 
   return (
-    <form action={act} style={{ maxWidth: 520, marginTop: 12 }}>
+    <form {...form} style={{ maxWidth: 520, marginTop: 12 }}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="submission_id" value={submissionId} />
       <label className={f.field}>

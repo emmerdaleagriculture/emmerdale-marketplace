@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { closeCustomerAction } from './close-customer-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -10,7 +11,7 @@ const EMPTY: FormState = {};
 
 /** "Close my account and take my jobs off": every job under this email. */
 export function CloseCustomerButton({ submissionId, customer }: { submissionId: string; customer: string | null }) {
-  const [state, action, pending] = useActionState(closeCustomerAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(closeCustomerAction, EMPTY);
   const [open, setOpen] = useState(false);
 
   if (state.ok) return <p className={f.success}>{state.message}</p>;
@@ -22,7 +23,7 @@ export function CloseCustomerButton({ submissionId, customer }: { submissionId: 
     );
   }
   return (
-    <form action={action} style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
+    <form {...form} style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       {state.error && <p className={f.error}>{state.error}</p>}
       <p className={s.sub}>

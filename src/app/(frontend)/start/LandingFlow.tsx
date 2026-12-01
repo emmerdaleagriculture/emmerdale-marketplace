@@ -1,7 +1,8 @@
 'use client';
 
 import { readFirstTouch, visitAttribution } from '@/lib/firstTouch';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import dynamic from 'next/dynamic';
 import { PageTracker, trackStep } from '@/components/PageTracker';
 import { CoverageHint } from '@/components/CoverageHint';
@@ -47,7 +48,10 @@ export function LandingFlow({
   /** The page this flow is running on, for its views, beacon and jobs. */
   path?: LandingFlowPath;
 } = {}) {
-  const [state, action, pending] = useActionState(parseJobAction, EMPTY);
+  // Not action={…}: React resets a form after its action, which emptied the
+  // photos and anything not echoed back whenever a send failed. Success
+  // swaps this form for the confirm step.
+  const [state, , pending, kept] = useKeptForm(parseJobAction, EMPTY);
   // A parse error is a milestone too: it is where the flow broke for them.
   useEffect(() => {
     if (state.error) trackStep('parse_error');
@@ -63,6 +67,8 @@ export function LandingFlow({
   const autoFired = useRef(false);
   const [captchaToken, setCaptchaToken] = useState('');
   const [awaitingToken, setAwaitingToken] = useState(false);
+  // Its own ref, not kept.ref: nothing here resets the form, and the hook
+  // lint knows a useRef as stable.
   const formRef = useRef<HTMLFormElement>(null);
   const captchaRef = useRef<HTMLDivElement>(null);
   const tokenRef = useRef('');
@@ -364,7 +370,7 @@ export function LandingFlow({
     {autoSend && skeleton(false)}
     <form
       ref={formRef}
-      action={action}
+      action={kept.action}
       aria-hidden={autoSend || undefined}
       style={
         autoSend
@@ -385,12 +391,12 @@ export function LandingFlow({
         // slow reached the server as a submission with no token at all.
         if (gaveUpRef.current) {
           gaveUpRef.current = false;
-          return;
-        }
-        if (turnstileEnabled && !tokenRef.current) {
+        } else if (turnstileEnabled && !tokenRef.current) {
           e.preventDefault();
           setAwaitingToken(true);
+          return;
         }
+        kept.onSubmit(e);
       }}
     >
       <PageTracker path={path} />

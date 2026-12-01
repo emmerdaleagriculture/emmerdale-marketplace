@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { confirmVisitPriceAction, reviseVisitPriceAction } from './actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -21,7 +22,7 @@ export function VisitPanel({
   dueLabel: string | null;
 }) {
   const [confirmed, confirm, confirming] = useActionState(confirmVisitPriceAction, EMPTY);
-  const [revised, revise, revising] = useActionState(reviseVisitPriceAction, EMPTY);
+  const [revised, , revising, reviseForm] = useKeptForm(reviseVisitPriceAction, EMPTY);
   const [showRevise, setShowRevise] = useState(false);
   const done = confirmed.ok ? confirmed : revised.ok ? revised : null;
   if (done) return <p className={f.success}>{done.message}</p>;
@@ -48,7 +49,7 @@ export function VisitPanel({
           </button>
         </div>
       ) : (
-        <form action={revise}>
+        <form {...reviseForm}>
           <input type="hidden" name="submission_id" value={submissionId} />
           <label className={f.field}>
             <span className={f.label}>Your new price (£, what you&rsquo;ll be paid)</span>

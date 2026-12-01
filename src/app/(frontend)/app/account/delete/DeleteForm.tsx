@@ -1,15 +1,15 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { deleteAccountAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import ui from '../../app-ui.module.css';
 
 export function DeleteForm({ side, keeps }: { side: 'customer' | 'contractor' | 'both'; keeps: boolean }) {
-  const [state, action, pending] = useActionState(deleteAccountAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(deleteAccountAction, emptyFormState);
   return (
-    <form action={action}>
+    <form {...form}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <div className={ui.card} style={{ marginBottom: 16 }}>
         <p style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--ink-2)' }}>

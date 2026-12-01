@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { completeOnboardingAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { CountyPicker, type CountyOption } from '@/components/forms/CountyPicker';
@@ -21,7 +22,8 @@ export function OnboardingForm({
   /** A number already verified by text in the app: shown, not asked for again. */
   verifiedPhone?: string | null;
 }) {
-  const [state, action, pending] = useActionState(completeOnboardingAction, emptyFormState);
+  // A server-side refusal keeps what was typed (success redirects).
+  const [state, , pending, kept] = useKeptForm(completeOnboardingAction, emptyFormState);
   const [membership, setMembership] = useState<Choice>('free');
   /** Services start unticked and counties too, and a checkbox group can't be
    *  `required`, so the form checks both here rather than sending the
@@ -61,7 +63,8 @@ export function OnboardingForm({
 
   return (
     <form
-      action={action}
+      ref={kept.ref}
+      action={kept.action}
       onSubmit={(e) => {
         const services = none(e.currentTarget, 'service_ids');
         const counties = none(e.currentTarget, 'county_ids');
@@ -72,7 +75,9 @@ export function OnboardingForm({
           e.preventDefault();
           if (services) goTo('onboarding-services', 'service_ids');
           else goTo('onboarding-counties', 'county_ids');
+          return;
         }
+        kept.onSubmit(e);
       }}
       onChange={(e) => {
         if (!tried) return;

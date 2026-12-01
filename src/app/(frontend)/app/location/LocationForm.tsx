@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { lookupLandAction, saveSiteAction, type LandState } from './actions';
 import { isNativeApp } from '@/lib/app/isApp';
 import { rememberAsked, SITE_ASKED_COOKIE } from '@/lib/app/onboardingCookies';
@@ -49,7 +50,7 @@ export function LocationForm({
   skipHref: string;
 }) {
   const [looked, lookup, looking] = useActionState(lookupLandAction, {} as LandState);
-  const [saved, save, saving] = useActionState(saveSiteAction, {} as LandState);
+  const [saved, , saving, saveForm] = useKeptForm(saveSiteAction, {} as LandState);
   const [geoError, setGeoError] = useState('');
   const [locating, setLocating] = useState(false);
   const [postcode, setPostcode] = useState('');
@@ -128,7 +129,7 @@ export function LocationForm({
       </form>
 
       {result && (
-        <form action={save}>
+        <form {...saveForm}>
           {next && <input type="hidden" name="next" value={next} />}
           <input type="hidden" name="postcode" value={result.postcode} />
           <input type="hidden" name="county_id" value={result.countyId ?? ''} />

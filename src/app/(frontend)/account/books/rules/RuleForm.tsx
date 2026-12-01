@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
-import { emptyFormState } from '@/lib/form';
+import { useKeptForm } from '@/lib/keptForm';
+import { emptyFormState, type FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
 import { addRuleAction } from './actions';
@@ -17,12 +17,15 @@ const VATS: [string, string][] = [
   ['OUTSIDE', 'No VAT (outside the scope)'],
 ];
 
+/** Kept when refused; emptied once saved, ready for the next rule. */
+const saved = (st: FormState) => Boolean(st.ok);
+
 /** One rule: match text → account, VAT, what pays it. */
 export function RuleForm({ accounts, payers, defaultMatch }: { accounts: Acc[]; payers: Acc[]; defaultMatch: string }) {
-  const [state, action, pending] = useActionState(addRuleAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(addRuleAction, emptyFormState, { resetWhen: saved });
   const groups = [...new Set(accounts.map((a) => a.group))];
   return (
-    <form action={action} className={s.form} style={{ maxWidth: 560 }} key={state.message ?? 'new'}>
+    <form {...form} className={s.form} style={{ maxWidth: 560 }}>
       <label className={f.field}>
         <span className={f.label}>When the payee or supplier contains</span>
         <input className={f.input} name="match_text" defaultValue={defaultMatch} placeholder="e.g. Lakeside Oils" required maxLength={100} />

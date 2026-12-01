@@ -1,6 +1,7 @@
 'use client';
 
-import { startTransition, useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { VAT_CODES, type VatCode } from '@/lib/books/vat';
 import f from '@/components/forms/forms.module.css';
@@ -39,22 +40,13 @@ export function ReceiptForm({
   paymentAccounts: Opt[];
   vatCodes: VatCode[];
 }) {
-  const [state, action, pending] = useActionState(reviewReceiptAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(reviewReceiptAction, emptyFormState);
   const [kind, setKind] = useState(values.doc_type === 'sale' ? 'sale' : 'purchase');
   const categories = kind === 'sale' ? saleAccounts : purchaseAccounts;
   const defaultCategory = categories.some((a) => a.code === values.account_code) ? values.account_code : '';
 
   return (
-    <form
-      className={s.form}
-      // Not action={action}: React resets a form after its action runs, which
-      // wiped everything typed whenever Post failed for a missing field.
-      onSubmit={(e) => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-        startTransition(() => action(fd));
-      }}
-    >
+    <form className={s.form} {...form}>
       <input type="hidden" name="receipt_id" value={receiptId} />
       <div className={s.row2}>
         <label className={f.field}>
