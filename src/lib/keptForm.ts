@@ -13,7 +13,15 @@ import { startTransition, useActionState, useEffect, useRef, type FormEvent } fr
  */
 function formDataOf(e: FormEvent<HTMLFormElement>): FormData {
   e.preventDefault();
-  return new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+  const submitter = (e.nativeEvent as SubmitEvent).submitter;
+  const fd = new FormData(e.currentTarget, submitter);
+  // FormData's submitter argument is Safari 16.4+ / Chrome 112+; older
+  // engines ignore it and the pressed button's intent would be lost (Post on
+  // a receipt would save instead). Add it by hand when it is missing.
+  if (submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) {
+    if (submitter.name && !fd.has(submitter.name)) fd.append(submitter.name, submitter.value);
+  }
+  return fd;
 }
 
 /**
@@ -49,18 +57,4 @@ export function useKeptForm<S>(
   // once hydrated React skips it because onSubmit has prevented the submit,
   // and with it the reset.
   return [state, dispatch, pending, { ref, onSubmit, action: dispatch }] as const;
-}
-
-/**
- * onSubmit for a form whose action is a plain function (a server action with
- * no returned state). Errors still reach the nearest error boundary and
- * redirect() still works: both go through the async transition.
- */
-export function keepFields(action: (fd: FormData) => unknown) {
-  return (e: FormEvent<HTMLFormElement>) => {
-    const fd = formDataOf(e);
-    startTransition(async () => {
-      await action(fd);
-    });
-  };
 }

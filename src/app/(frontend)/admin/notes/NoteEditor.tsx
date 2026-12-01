@@ -71,7 +71,7 @@ export function NoteEditor({ note, heroUrl }: { note: EditableNote | null; heroU
 
   return (
     <div style={{ maxWidth: 860 }}>
-      <form ref={form.ref} onSubmit={onSubmit}>
+      <form ref={form.ref} onSubmit={onSubmit} method="post">
         {note && <input type="hidden" name="id" value={note.id} />}
 
         {heroError && <p className={f.error}>{heroError}</p>}
