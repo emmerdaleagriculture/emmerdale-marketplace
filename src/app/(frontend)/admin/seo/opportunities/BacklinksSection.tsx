@@ -1,4 +1,6 @@
 import { loadBacklinkTargets, BACKLINK_DAYS } from '@/lib/seoAgent/backlinks.server';
+import { createServiceRoleClient } from '@/lib/supabase/server';
+import { markBacklinkDoneAction, undoBacklinkDoneAction } from './actions';
 import type { AnchorKind } from '@/lib/seoAgent/backlinks';
 import s from '../../admin.module.css';
 import styles from '../seo.module.css';
@@ -30,7 +32,15 @@ export async function BacklinksSection() {
       </section>
     );
   }
-  const { targets, from, to } = data;
+  const { from, to } = data;
+  const { data: doneRows } = await createServiceRoleClient()
+    .from('seo_backlinks_done')
+    .select('path, note, done_at')
+    .order('done_at', { ascending: false });
+  const done = doneRows ?? [];
+  const donePaths = new Set(done.map((d) => d.path));
+  const targets = data.targets.filter((t) => !donePaths.has(t.path)).slice(0, 15);
+  const now = new Map(data.targets.map((t) => [t.path, t]));
 
   return (
     <>
@@ -91,8 +101,45 @@ export async function BacklinksSection() {
           <p className={styles.why} style={{ margin: '4px 0' }}>
             <strong>Who might link:</strong> {t.whoLinks}
           </p>
+          <form action={markBacklinkDoneAction} className={styles.decide}>
+            <input type="hidden" name="path" value={t.path} />
+            <input name="note" placeholder="Note, e.g. which sites linked (optional)" aria-label="Note (optional)" className={styles.decideNote} />
+            <button type="submit" className={s.btnApprove}>
+              Mark done
+            </button>
+          </form>
         </section>
       ))}
+
+      {done.length > 0 && (
+        <section className={s.card} style={{ marginTop: 24 }}>
+          <h2 style={{ marginTop: 0, fontSize: 17 }}>Done ({done.length})</h2>
+          <p className={styles.dim} style={{ margin: '4px 0 8px' }}>
+            Off the list above, so the next page moves up. Where Search Console still has the page, its position now is shown, to
+            see whether the links moved it.
+          </p>
+          {done.map((d) => {
+            const live = now.get(d.path);
+            return (
+              <form key={d.path} action={undoBacklinkDoneAction} className={styles.decide} style={{ alignItems: 'baseline' }}>
+                <input type="hidden" name="path" value={d.path} />
+                <span>
+                  <a href={d.path}>{d.path}</a>{' '}
+                  <span className={styles.dim}>
+                    · done{' '}
+                    {new Date(d.done_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' })}
+                    {live ? ` · now pos ${live.position.toFixed(1)}, ${live.impressions} impr` : ''}
+                  </span>
+                  {d.note && <span> · {d.note}</span>}
+                </span>
+                <button type="submit" className={s.btnSuspend}>
+                  Undo
+                </button>
+              </form>
+            );
+          })}
+        </section>
+      )}
     </>
   );
 }

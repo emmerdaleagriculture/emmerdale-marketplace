@@ -120,3 +120,26 @@ export async function publishArticleAction(formData: FormData) {
   revalidatePath('/admin/notes');
   revalidatePath('/admin/seo/opportunities');
 }
+
+/** Cheatcode › Backlinks: mark a target page done (links built), or undo it. */
+export async function markBacklinkDoneAction(formData: FormData) {
+  const user = await getUser();
+  if (!user || !isAdminEmail(user.email)) throw new Error('Not authorised');
+  const path = String(formData.get('path') ?? '');
+  if (!/^\/[\w\-/]{0,299}$/.test(path)) return;
+  const note = String(formData.get('note') ?? '').trim().slice(0, 1000) || null;
+  const { error } = await createServiceRoleClient()
+    .from('seo_backlinks_done')
+    .upsert({ path, note, done_at: new Date().toISOString(), done_by: user.email ?? null });
+  if (error) console.error('[seo-backlinks] mark done failed', { path, error: error.message });
+  revalidatePath('/admin/seo/opportunities');
+}
+
+export async function undoBacklinkDoneAction(formData: FormData) {
+  const user = await getUser();
+  if (!user || !isAdminEmail(user.email)) throw new Error('Not authorised');
+  const path = String(formData.get('path') ?? '');
+  const { error } = await createServiceRoleClient().from('seo_backlinks_done').delete().eq('path', path);
+  if (error) console.error('[seo-backlinks] undo failed', { path, error: error.message });
+  revalidatePath('/admin/seo/opportunities');
+}

@@ -4109,6 +4109,27 @@ export type Database = {
           },
         ]
       }
+      seo_backlinks_done: {
+        Row: {
+          done_at: string
+          done_by: string | null
+          note: string | null
+          path: string
+        }
+        Insert: {
+          done_at?: string
+          done_by?: string | null
+          note?: string | null
+          path: string
+        }
+        Update: {
+          done_at?: string
+          done_by?: string | null
+          note?: string | null
+          path?: string
+        }
+        Relationships: []
+      }
       seo_opportunities: {
         Row: {
           agent_run_id: string | null

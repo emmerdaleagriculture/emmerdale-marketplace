@@ -27,6 +27,8 @@ export const loadBacklinkTargets = unstable_cache(
       ),
       {
         siteHost: 'www.emmerdaleagriculture.com',
+        // More than the tab shows: pages marked done drop out and the next move up.
+        limit: 60,
         titleOf: (path) => {
           if (path.startsWith('/notes/')) return noteTitles.get(path);
           if (path.startsWith('/services/')) return servicePageByPath(path.slice('/services/'.length))?.h1;
