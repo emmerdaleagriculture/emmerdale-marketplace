@@ -83,9 +83,11 @@ export const PADDOCK_COUNTY_EXTRAS: Record<string, CountyExtra> = {
     // GSC 2026-11 (Cheatcode): "agricultural hedge cutting perth aberdeenshire"
     // at position 4, 23 impressions, no clicks; Ballater, Westhill and Elgin
     // searches land here too.
-    metaTitle: () => 'Agricultural Hedge Cutting & Paddock Work in Aberdeen',
+    // 2026-12 (Cheatcode #93): Ballater and Dundee hedge searches at position
+    // 4, 56 impressions, no clicks; the title now names Deeside.
+    metaTitle: () => 'Agricultural Hedge Cutting: Aberdeen & Deeside',
     metaDescription:
-      'Field hedges, roadside boundaries and shelter belts cut with a tractor-mounted flail. Tell us the length and access; local contractors send prices.',
+      'Field and roadside hedges from Aberdeen up Deeside to Ballater, cut with a tractor-mounted flail. Give us the field postcode; local contractors send prices.',
     sections: [
       {
         kicker: 'Hedges',
@@ -103,11 +105,26 @@ export const PADDOCK_COUNTY_EXTRAS: Record<string, CountyExtra> = {
           'The work changes as you head up the valley. Around Westhill and the city edge it is mostly small paddocks and grazing parcels: topping, harrowing and hedges round pony fields. Up Deeside towards Ballater there is more farm and estate ground, with rough grazing to flail back, longer boundary hedges, and stock fencing on hill land. On upland ground the season closes in sooner, so book early. If you are not sure what the field needs, [flailing](/services/flailing), [fencing](/services/fencing-contractors) or a [tractor and driver](/services/tractor-and-driver-hire) for the day, describe it in your own words and the contractor will tell you. For ground in the county, the [Aberdeenshire page](/paddock-maintenance/aberdeenshire) has the detail; for Elgin and Speyside, see [Moray](/paddock-maintenance/moray).',
         ],
       },
+      {
+        // 2026-12 (Cheatcode #100): "agricultural hedge cutting banchory
+        // aberdeenshire" at 8.7, plus "farming contractors ballater" and
+        // Blairgowrie variants, all landing on this city page.
+        kicker: 'Deeside hedges',
+        h2: 'Hedge cutting and farm contracting at Banchory, Ballater and Blairgowrie.',
+        body: [
+          'Out of the city, hedge cutting is farm-scale work. Up Deeside through Banchory, Aboyne and Ballater it usually means long field boundaries, roadside hedges along narrow back roads and shelter belts round stock ground, often several fields in one booking. It is still a tractor-mounted flail, but a contractor will want to know whether the cutter can work from inside the field or has to run along the verge, whether there are gates and tight corners to get through, and whether it is a routine trim or a hedge that has been left a few years.',
+          'Banchory and Ballater are in Aberdeenshire. Blairgowrie and Rattray is south over the hills in [Perth and Kinross](/paddock-maintenance/perth-and-kinross). Whichever it is, we match on the field’s postcode, not the town name, and the job goes to the contractors in the network who cover that ground. Hedges are often only one of the jobs. If you also need rough grazing flailed back, a boundary cleared before it is fenced, or a [tractor and driver for the day](/tractor-hire), put it all in one description and the farming contractors who pick it up will price the jobs they have the kit for. The [full list of services](/services) shows what the network takes on, and for overgrown boundaries and blocked ditches see [land and ditch clearance](/services/land-and-ditch-clearance).',
+        ],
+      },
     ],
     faqs: [
       {
         q: 'Can I get farm or paddock hedges cut in Aberdeen City?',
         a: 'Yes. Describe the hedges: roughly how long they are, which sides need cutting, how overgrown they are and how a tractor gets to them. Contractors covering Aberdeen City with a tractor-mounted hedge cutter get in touch with you directly. It’s free, and there’s no obligation to accept a quote.',
+      },
+      {
+        q: 'Can I get a hedge cutting contractor out to Banchory, Ballater or Blairgowrie?',
+        a: 'Yes. Give us the postcode of the field and describe the hedges: roughly how long they are, which sides need cutting, how overgrown they are and whether the tractor works from the field or the road. It goes to the contractors in the network who cover that ground, and the ones with a hedge cutter get in touch with you directly. It’s free, and there’s no obligation to accept a quote.',
       },
       HEDGE_WHEN_FAQ,
     ],
@@ -118,7 +135,7 @@ export const PADDOCK_COUNTY_EXTRAS: Record<string, CountyExtra> = {
         kicker: 'Hedges',
         h2: 'Agricultural hedge cutting across Aberdeenshire.',
         body: [
-          `Field hedges, roadside boundaries and shelter belts are cut with a tractor-mounted flail, from paddocks around Inverurie, Oldmeldrum and Balmedie to farm boundaries up the Don and Deveron. [Agricultural hedge cutting](/services/hedge-cutting) is the same job on a pony paddock or a whole farm. ${HEDGE_SEASON}`,
+          `Field hedges, roadside boundaries and shelter belts are cut with a tractor-mounted flail, from paddocks around Inverurie, Oldmeldrum and Balmedie to farm boundaries up the Don and Deveron and along Deeside through Banchory, Aboyne and Ballater. [Agricultural hedge cutting](/services/hedge-cutting) is the same job on a pony paddock or a whole farm. ${HEDGE_SEASON}`,
           HEDGE_BRIEF,
         ],
       },
@@ -129,6 +146,29 @@ export const PADDOCK_COUNTY_EXTRAS: Record<string, CountyExtra> = {
         a: 'Yes. Describe the hedges: roughly how long they are, which sides need cutting, how overgrown they are and how a tractor gets to them. Give us the postcode and contractors covering that part of Aberdeenshire with a tractor-mounted hedge cutter get in touch with you directly. It’s free, and there’s no obligation to accept a quote.',
       },
       HEDGE_WHEN_FAQ,
+    ],
+  },
+
+  // 2026-12 (Cheatcode #95): "agricultural surfacing midlothian" at 5.1, 25
+  // impressions; nothing on the page mentioned tracks, gateways or yards.
+  midlothian: {
+    metaDescription:
+      'Paddock work, hedges, farm tracks, gateways and hardstanding in Midlothian. Describe the job and contractors near you send prices. No obligation.',
+    sections: [
+      {
+        kicker: 'Tracks and gateways',
+        h2: 'Farm tracks, gateways and hardstanding in Midlothian.',
+        body: [
+          'Not every job in a field is about the grass. A track that has gone to potholes, a gateway churned to mud every winter, or a standing area by the stable that never dries out are all surfacing jobs, and contractors in the network take them on alongside paddock work. That can mean [grading an existing track](/services/farm-track-grading) back into shape and restoring the camber so water runs off it, or digging out and rebuilding a section with a stone base when it has failed: [farm track construction and repair](/services/farm-track-construction-and-repair). Gateways and feed areas usually need the same approach on a smaller scale: take out the soft ground, lay a firm base and give the water somewhere to go.',
+          'On Midlothian ground, especially where it climbs towards the Pentlands and Moorfoots and stays wet, drainage matters as much as the stone. A track without a fall or a ditch alongside it will break up again. This work is easiest when the ground is dry enough to carry machinery and lorries, so it is worth getting prices before autumn rather than after. You don’t need to know what material or depth the job needs. [Describe the length of track or the size of the gateway](/start), how it is used and what the access is like, add a photo if you can, and the contractors covering Midlothian will price it. If the problem is mainly [a gateway churned to mud every winter](/notes/winter-paddock-mud-control-why-recycled-sports-turf-could-be-a-better-investment), there are other ways to firm up turnout areas too.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'Can I get a farm track or gateway resurfaced in Midlothian?',
+        a: 'Yes. Tracks, gateways and hardstanding are jobs contractors in the network take on, from regrading a worn track to digging out and rebuilding a section. Tell us roughly how long the track is or how big the area is, what uses it and how a lorry or machine would get in, and contractors covering Midlothian will send prices. Quotes are free and there’s no obligation to accept one.',
+      },
     ],
   },
 };
