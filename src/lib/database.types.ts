@@ -4109,6 +4109,33 @@ export type Database = {
           },
         ]
       }
+      seo_backlink_counts: {
+        Row: {
+          brand: number
+          exact: number
+          partial: number
+          path: string
+          updated_at: string
+          url: number
+        }
+        Insert: {
+          brand?: number
+          exact?: number
+          partial?: number
+          path: string
+          updated_at?: string
+          url?: number
+        }
+        Update: {
+          brand?: number
+          exact?: number
+          partial?: number
+          path?: string
+          updated_at?: string
+          url?: number
+        }
+        Relationships: []
+      }
       seo_backlinks_done: {
         Row: {
           done_at: string
