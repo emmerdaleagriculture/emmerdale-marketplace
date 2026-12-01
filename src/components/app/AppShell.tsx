@@ -11,6 +11,7 @@ import { listenForAppLinks } from '@/lib/app/links';
 import { BackChevron, TabIconSvg } from './AppIcons';
 import { SwipeTabs } from './SwipeTabs';
 import { PullToRefresh } from './PullToRefresh';
+import { AppNudge } from './AppNudge';
 import s from './AppShell.module.css';
 
 /**
@@ -226,6 +227,7 @@ export function AppShell() {
         />
       )}
       {!standalone && <PullToRefresh onRefresh={refreshBadges} />}
+      {showTabs && viewer.signedIn && <AppNudge />}
       {!standalone && (tabs || role === null) && (
         <nav className={`${s.tabbar} ${tabs ? '' : s.skeleton}`} aria-label="App">
           {(tabs ?? CUSTOMER_PLACEHOLDER).map((t) => {

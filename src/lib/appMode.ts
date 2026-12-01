@@ -46,6 +46,24 @@ export function appVersionFromUserAgent(ua: string | null | undefined): string |
 }
 
 /**
+ * Is version `a` older than `b`? Dotted numbers compared part by part
+ * ("1.0.10" is newer than "1.0.9"); a missing part counts as 0. Anything
+ * unreadable is never "older", so a strange token never nags.
+ */
+export function isOlderVersion(a: string | null | undefined, b: string): boolean {
+  if (!a) return false;
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  if ([...pa, ...pb].some((n) => !Number.isFinite(n))) return false;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? 0;
+    const y = pb[i] ?? 0;
+    if (x !== y) return x < y;
+  }
+  return false;
+}
+
+/**
  * Routes that stand on their own in the app: the welcome screen and the
  * sign-in / role / phone steps. No tab bar, no back bar — each one draws its
  * own. The auth pages are here too: the app reaches /login only by accident
