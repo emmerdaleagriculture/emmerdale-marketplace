@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { createJobAction, type JobFormState } from './actions';
 import { ServicePicker, type ServiceOption } from '@/components/forms/ServicePicker';
 import type { CountyOption } from '@/components/forms/CountyPicker';
@@ -31,10 +31,10 @@ export function NewJobForm({
   defaults?: JobFormDefaults;
   leadId?: string;
 }) {
-  const [state, action, pending] = useActionState(createJobAction, {} as JobFormState);
-
-  // On error the action echoes back what was submitted; re-seed the fields from
-  // it so React 19's automatic post-action form reset doesn't wipe the page.
+  // Submitting through onSubmit skips React's post-action form reset, so a
+  // failed create keeps what was typed (success redirects). The action still
+  // echoes the values back, which re-seeds the defaults as a second line.
+  const [state, , pending, form] = useKeptForm(createJobAction, {} as JobFormState);
   const v = state.values;
 
   // Group counties by region for the manual-override dropdown.
@@ -45,7 +45,7 @@ export function NewJobForm({
   }
 
   return (
-    <form action={action}>
+    <form {...form}>
       {state.error && <p className={f.error}>{state.error}</p>}
       {leadId && <input type="hidden" name="lead_id" value={leadId} />}
 

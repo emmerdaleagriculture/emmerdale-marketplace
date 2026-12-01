@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { backfillWindow, runScanNow } from './actions';
 import type { FormState } from '@/lib/form';
 import s from '../admin.module.css';
@@ -20,7 +21,8 @@ const BTN = { padding: '6px 12px', fontSize: 12 } as const;
 export function DetectorControls() {
   const [scan, setScan] = useState<FormState>(EMPTY);
   const [scanning, start] = useTransition();
-  const [bf, backfill, filling] = useActionState(backfillWindow, EMPTY);
+  // Kept after a run too: the next window is usually the day before.
+  const [bf, , filling, backfillForm] = useKeptForm(backfillWindow, EMPTY);
   const [showBackfill, setShowBackfill] = useState(false);
 
   return (
@@ -43,7 +45,7 @@ export function DetectorControls() {
         <div className={`${s.result} ${scan.error ? s.resultBad : ''}`}>{scan.error ?? scan.message}</div>
       )}
       {showBackfill && (
-        <form action={backfill} style={{ marginTop: 12 }}>
+        <form {...backfillForm} style={{ marginTop: 12 }}>
           <div className={s.actions} style={{ alignItems: 'flex-end' }}>
             <label className={f.label} style={{ display: 'grid', gap: 4, fontSize: 12 }}>
               From (UTC)

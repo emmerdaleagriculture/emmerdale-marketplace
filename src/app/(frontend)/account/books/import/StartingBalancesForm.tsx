@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { formatPence, parsePounds } from '@/lib/books/money';
 import f from '@/components/forms/forms.module.css';
@@ -35,7 +36,7 @@ export function StartingBalancesForm({
   defaultDate: string;
   equityName: string;
 }) {
-  const [state, action, pending] = useActionState(postStartingBalancesAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(postStartingBalancesAction, emptyFormState);
   const [vals, setVals] = useState<Record<string, string>>({});
   const set = (k: string, v: string) => setVals({ ...vals, [k]: v });
   const p = (k: string) => parsePounds(vals[k] ?? '') ?? 0;
@@ -68,7 +69,7 @@ export function StartingBalancesForm({
   );
 
   return (
-    <form action={action} className={s.form} style={{ maxWidth: 560 }}>
+    <form {...form} className={s.form} style={{ maxWidth: 560 }}>
       <label className={f.field} style={{ maxWidth: 320 }}>
         <span className={f.label}>Balances as at</span>
         <input className={f.input} type="date" name="date" defaultValue={defaultDate} required />

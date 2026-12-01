@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { markBalanceTransferredAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -24,7 +25,7 @@ export function BalanceTransferButton({
   amountLabel: string;
   reference: string;
 }) {
-  const [state, action, pending] = useActionState(markBalanceTransferredAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(markBalanceTransferredAction, EMPTY, { resetWhen: (r) => Boolean(r.ok) });
   const [confirming, setConfirming] = useState(false);
 
   if (!confirming) {
@@ -41,7 +42,7 @@ export function BalanceTransferButton({
   }
 
   return (
-    <form action={action} style={{ display: 'inline-flex', gap: 6, marginLeft: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <form {...form} style={{ display: 'inline-flex', gap: 6, marginLeft: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <input type="hidden" name="payment_id" value={paymentId} />
       <input

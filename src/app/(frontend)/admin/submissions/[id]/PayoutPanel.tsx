@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { recordPayoutAction, removePayoutAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -27,7 +28,7 @@ export function PayoutPanel({
   suggestedPounds: string;
   today: string;
 }) {
-  const [recordState, record, recording] = useActionState(recordPayoutAction, EMPTY);
+  const [recordState, , recording, recordForm] = useKeptForm(recordPayoutAction, EMPTY);
   const [removeState, remove, removing] = useActionState(removePayoutAction, EMPTY);
   const [confirming, setConfirming] = useState(false);
 
@@ -67,7 +68,7 @@ export function PayoutPanel({
   }
 
   return (
-    <form action={record} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+    <form {...recordForm} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <label className={f.field} style={{ margin: 0 }}>
         <span className={f.label}>Amount sent (£)</span>

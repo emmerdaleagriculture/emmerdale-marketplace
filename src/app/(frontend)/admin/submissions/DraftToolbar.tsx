@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { hideDraftsAction, restoreDraftsAction } from './draft-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -26,11 +27,11 @@ export function DraftToolbar({
   showingHidden?: boolean;
   children: React.ReactNode;
 }) {
-  const [state, act, pending] = useActionState(
-    showingHidden ? restoreDraftsAction : hideDraftsAction,
-    EMPTY,
-  );
-  const form = useRef<HTMLFormElement>(null);
+  // Ticks stay if the action is refused; cleared once it has worked.
+  const [state, , pending, kept] = useKeptForm(showingHidden ? restoreDraftsAction : hideDraftsAction, EMPTY, {
+    resetWhen: (r) => Boolean(r.ok),
+  });
+  const form = kept.ref;
   const [picked, setPicked] = useState(0);
 
   // One listener on the form rather than controlled inputs, so the rows can
@@ -43,7 +44,7 @@ export function DraftToolbar({
     el.addEventListener('change', recount);
     recount();
     return () => el.removeEventListener('change', recount);
-  }, [children]);
+  }, [children, form]);
 
   function toggleAll(on: boolean) {
     const el = form.current;
@@ -55,7 +56,7 @@ export function DraftToolbar({
   const verb = showingHidden ? 'Put back' : 'Delete';
 
   return (
-    <form action={act} ref={form}>
+    <form {...kept}>
       <div className={p.draftBar}>
         <label className={p.draftAll}>
           <input type="checkbox" onChange={(e) => toggleAll(e.currentTarget.checked)} />

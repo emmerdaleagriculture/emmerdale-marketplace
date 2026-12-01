@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { setTextAlertsAction } from './actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -26,7 +27,7 @@ export function TextAlerts({
   /** A mobile they already gave with the job, to save typing it again. */
   suggested: string | null;
 }) {
-  const [state, action, pending] = useActionState(setTextAlertsAction, EMPTY);
+  const [state, action, pending, form] = useKeptForm(setTextAlertsAction, EMPTY);
   const [open, setOpen] = useState(false);
 
   if (on) {
@@ -55,7 +56,7 @@ export function TextAlerts({
   }
 
   return (
-    <form action={action} className={m.awardPanel}>
+    <form {...form} className={m.awardPanel}>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="on" value="1" />
       <label className={f.field}>

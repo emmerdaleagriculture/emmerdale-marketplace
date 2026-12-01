@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { recordInvoiceAmountAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -17,7 +18,7 @@ const EMPTY: FormState = {};
  * re-renders past it on success, so the success line is rarely seen.
  */
 export function RecordInvoiceAmount({ submissionId, quotedLabel }: { submissionId: string; quotedLabel: string }) {
-  const [state, action, pending] = useActionState(recordInvoiceAmountAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(recordInvoiceAmountAction, EMPTY);
   const [open, setOpen] = useState(false);
 
   if (state.ok) return <p className={f.success}>{state.message}</p>;
@@ -32,7 +33,7 @@ export function RecordInvoiceAmount({ submissionId, quotedLabel }: { submissionI
     );
   }
   return (
-    <form action={action} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+    <form {...form} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
         Invoice total £

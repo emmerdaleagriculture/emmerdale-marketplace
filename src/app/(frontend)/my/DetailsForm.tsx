@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { updateDetailsAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -22,7 +23,7 @@ export function DetailsForm({
   initial: { contactName: string | null; phone: string | null };
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(updateDetailsAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(updateDetailsAction, emptyFormState);
 
   if (!open) {
     return (
@@ -37,7 +38,7 @@ export function DetailsForm({
   }
 
   return (
-    <form action={action}>
+    <form {...form}>
       <label className={f.field}>
         <span className={f.label}>Your name</span>
         <input

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { publishLeadAsSubmissionAction, type PublishLeadState } from './actions';
 import type { ServiceOption } from '@/components/forms/ServicePicker';
 import f from '@/components/forms/forms.module.css';
@@ -36,27 +36,16 @@ export function PublishLeadForm({
     county_id?: number;
   };
 }) {
-  const [state, act, pending] = useActionState(publishLeadAsSubmissionAction, EMPTY);
-  // What the operator last typed wins over the lead's own values: React
-  // resets the form when the action resolves, so a rejection would otherwise
-  // throw away a rewritten description and re-seed it from the raw lead.
+  // Submitting through onSubmit skips React's post-action form reset, so a
+  // rejection keeps what the operator typed, selects included (the reset used
+  // to wipe a select's DOM value after effects, and the next submit failed on
+  // "Pick the service first"). Success redirects.
+  const [state, , pending, form] = useKeptForm(publishLeadAsSubmissionAction, EMPTY);
+  // The action also echoes the values back; they seed the defaults.
   const v = { ...defaults, ...(state.values ?? {}) } as typeof defaults & { consent?: boolean };
-  // Remount the form on every rejection, so the fields pick up the echoed
-  // values as their defaults.
-  //
-  // React calls form.reset() once the action resolves, and that runs AFTER
-  // effects — so a <select value={…}> is wiped in the DOM with no further
-  // render to put it back, and the next submit fails on "Pick the service
-  // first" while the operator is looking at a form that appears filled in.
-  // Measured, not assumed: formData carried service_id=1 into the action and
-  // the select read "" afterwards. A fresh mount sidesteps reset entirely.
-  const [mount, setMount] = useState(0);
-  useEffect(() => {
-    if (state.values) setMount((n) => n + 1);
-  }, [state.values]);
 
   return (
-    <form action={act} key={mount}>
+    <form {...form}>
       <input type="hidden" name="lead_id" value={leadId} />
       {state.error && <p className={f.error}>{state.error}</p>}
 

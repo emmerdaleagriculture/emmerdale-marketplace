@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { closeAccountAction } from './closeAccount';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -10,7 +11,7 @@ const EMPTY: FormState = {};
 
 /** Closing the account: open jobs withdrawn, details removed, login deleted. */
 export function CloseAccount() {
-  const [state, action, pending] = useActionState(closeAccountAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(closeAccountAction, EMPTY);
   const [open, setOpen] = useState(false);
 
   if (!open) {
@@ -23,7 +24,7 @@ export function CloseAccount() {
     );
   }
   return (
-    <form action={action}>
+    <form {...form}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <p className={a.sub}>
         <strong>Close your account?</strong> Any job still out for prices is withdrawn, your name,

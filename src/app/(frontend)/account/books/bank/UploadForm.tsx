@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
@@ -8,9 +8,9 @@ import { uploadStatementAction } from './actions';
 
 /** Choose a CSV and the account it's for. */
 export function UploadForm({ accounts, defaultCode }: { accounts: { code: string; name: string }[]; defaultCode: string }) {
-  const [state, action, pending] = useActionState(uploadStatementAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(uploadStatementAction, emptyFormState);
   return (
-    <form action={action} className={s.form} style={{ maxWidth: 560 }}>
+    <form {...form} className={s.form} style={{ maxWidth: 560 }}>
       <label className={f.field}>
         <span className={f.label}>Statement (CSV)</span>
         <input className={f.input} type="file" name="file" accept=".csv,text/csv,text/plain" required />

@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { usePathname } from 'next/navigation';
 import { submitFeedbackAction } from './actions';
 import { useViewer } from '@/components/useViewer';
@@ -48,7 +49,7 @@ export function FeedbackWidget() {
   const pathname = usePathname() ?? '';
   const viewer = useViewer();
   const [open, setOpen] = useState(false);
-  const [state, act, pending] = useActionState(submitFeedbackAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(submitFeedbackAction, EMPTY);
   const [renderedAt, setRenderedAt] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const [inApp, setInApp] = useState(false);
@@ -96,7 +97,7 @@ export function FeedbackWidget() {
           {state.ok ? (
             <p className={s.done}>{state.message}</p>
           ) : (
-            <form action={act}>
+            <form {...form}>
               <input type="hidden" name="path" value={pathname} />
               <input type="hidden" name="form_ts" value={renderedAt} />
               {/* Honeypot — off screen, never announced, never tabbed to. */}

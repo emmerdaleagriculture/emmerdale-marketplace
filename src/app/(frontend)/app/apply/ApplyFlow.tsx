@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useKeptForm } from '@/lib/keptForm';
 import { baseLookupAction, submitApplicationAction, type LookupState } from './actions';
 import { CONDUCT_VERSION } from '@/lib/contractors/conduct';
 import { ServicePicker, type ServiceOption } from '@/components/forms/ServicePicker';
@@ -25,7 +26,9 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
   const router = useRouter();
   const [step, setStep] = useState<Step>('business');
   const [looked, lookup, looking] = useActionState(baseLookupAction, {} as LookupState);
-  const [state, submit, submitting] = useActionState(submitApplicationAction, emptyFormState);
+  // Kept on a failed submit (success redirects): a reset would also empty the
+  // file inputs the insurance/certificate effects filled.
+  const [state, , submitting, mainForm] = useKeptForm(submitApplicationAction, emptyFormState);
   const [radius, setRadius] = useState(25);
   const [nationwide, setNationwide] = useState(false);
   const [postcode, setPostcode] = useState('');
@@ -42,7 +45,7 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
     if (looked.ok && looked.lat != null) setPlacedFor(postcode.trim());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looked]);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = mainForm.ref;
   const lookupForm = useRef<HTMLFormElement>(null);
   const insuranceInput = useRef<HTMLInputElement>(null);
   const certInput = useRef<HTMLInputElement>(null);
@@ -110,7 +113,7 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
         )}
       </form>
 
-      <form ref={formRef} action={submit}>
+      <form {...mainForm}>
         <input type="hidden" name="radius" value={radius} />
         <input type="hidden" name="base_postcode" value={postcode} />
         <input ref={insuranceInput} type="file" name="insurance" hidden tabIndex={-1} />

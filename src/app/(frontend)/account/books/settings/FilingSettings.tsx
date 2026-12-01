@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import Link from 'next/link';
 import { emptyFormState } from '@/lib/form';
 import type { SecretsSummary } from '@/lib/books/filing.server';
@@ -14,12 +15,10 @@ import { removeFilingSecretAction, saveFilingSecretsAction } from './filingActio
  * a blank field keeps what's saved.
  */
 export function FilingSettings({ saved, companyNumber, utr }: { saved: SecretsSummary; companyNumber: string | null; utr: string | null }) {
-  const [state, save, saving] = useActionState(saveFilingSecretsAction, emptyFormState);
+  // Saved secrets are never shown, so the boxes empty after a save, but keep
+  // what was typed when the save fails.
+  const [state, , saving, form] = useKeptForm(saveFilingSecretsAction, emptyFormState, { resetWhen: (st) => Boolean(st.ok) });
   const [rmState, remove, removing] = useActionState(removeFilingSecretAction, emptyFormState);
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) form.current?.reset();
-  }, [state]);
 
   const savedNote = (on: boolean | string | null, which: string) =>
     on ? (
@@ -58,7 +57,7 @@ export function FilingSettings({ saved, companyNumber, utr }: { saved: SecretsSu
         )}
       </p>
 
-      <form ref={form} action={save} style={{ display: 'grid', gap: 12 }} autoComplete="off">
+      <form {...form} style={{ display: 'grid', gap: 12 }} autoComplete="off">
         <label className={f.field}>
           <span className={f.label}>TinyTax API key</span>
           <input className={f.input} name="api_key" placeholder={saved.apiKey ? 'Leave blank to keep the saved key' : 'tt_live_…'} autoComplete="off" spellCheck={false} />

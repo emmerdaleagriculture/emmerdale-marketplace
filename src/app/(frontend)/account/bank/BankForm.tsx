@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import f from '@/components/forms/forms.module.css';
 import { cancelBankChangeAction, confirmBankCodeAction, requestBankCodeAction, type BankState } from './actions';
 
@@ -13,7 +14,7 @@ const EMPTY: BankState = {};
  */
 export function BankForm({ hasDetails, holdHours }: { hasDetails: boolean; holdHours: number }) {
   const [open, setOpen] = useState(!hasDetails);
-  const [asked, ask, asking] = useActionState(requestBankCodeAction, EMPTY);
+  const [asked, , asking, askForm] = useKeptForm(requestBankCodeAction, EMPTY);
   // Bumped by every code sent; the code step is keyed on it.
   const [round, setRound] = useState(0);
   const [onCode, setOnCode] = useState(false);
@@ -61,7 +62,7 @@ export function BankForm({ hasDetails, holdHours }: { hasDetails: boolean; holdH
 
   const error = asked.step ? restart : (asked.error ?? restart);
   return (
-    <form action={ask} style={{ display: 'grid', gap: 12 }}>
+    <form {...askForm} style={{ display: 'grid', gap: 12 }}>
       <label className={f.field}>
         <span className={f.label}>Name on the account</span>
         <input className={f.input} name="account_name" required maxLength={70} autoComplete="off" />
@@ -96,7 +97,7 @@ export function BankForm({ hasDetails, holdHours }: { hasDetails: boolean; holdH
 }
 
 function CodeStep({ sentTo, onDone, onBack }: { sentTo: string; onDone: (s: BankState) => void; onBack: (why: string | null) => void }) {
-  const [state, confirm, confirming] = useActionState(confirmBankCodeAction, EMPTY);
+  const [state, , confirming, confirmForm] = useKeptForm(confirmBankCodeAction, EMPTY);
   const [cancelling, startCancel] = useTransition();
 
   useEffect(() => {
@@ -106,7 +107,7 @@ function CodeStep({ sentTo, onDone, onBack }: { sentTo: string; onDone: (s: Bank
   }, [state, onDone, onBack]);
 
   return (
-    <form action={confirm} style={{ display: 'grid', gap: 12 }}>
+    <form {...confirmForm} style={{ display: 'grid', gap: 12 }}>
       <p style={{ margin: 0 }}>
         We’ve emailed a 6-digit code to <strong>{sentTo}</strong>. Enter it to make the change.
       </p>

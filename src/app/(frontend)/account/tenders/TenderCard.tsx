@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { saveTenderAction, type TenderSaveState } from './actions';
 import { FIT_LABEL, KIND_LABEL, STATUS_LABEL, TENDER_STATUSES, valueRange } from '@/lib/tenders/labels';
 import s from './tenders.module.css';
@@ -44,7 +44,7 @@ function daysLeft(iso: string | null): string | null {
 
 /** One tender: what it is, where, when to act, and the member's own status and notes. */
 export function TenderCard({ t }: { t: TenderRow }) {
-  const [state, action, pending] = useActionState<TenderSaveState, FormData>(saveTenderAction, {});
+  const [state, , pending, form] = useKeptForm<TenderSaveState>(saveTenderAction, {});
   const renewal = t.kind === 'renewal';
   const value = valueRange(t.value_low, t.value_high);
   const place = [t.county, t.postcode, t.distance_miles != null ? `${t.distance_miles} miles from your base` : null]
@@ -116,7 +116,7 @@ export function TenderCard({ t }: { t: TenderRow }) {
         </details>
       )}
 
-      <form action={action} className={s.form}>
+      <form {...form} className={s.form}>
         <input type="hidden" name="tender_id" value={t.id} />
         <label className={s.field}>
           <span>Your status</span>

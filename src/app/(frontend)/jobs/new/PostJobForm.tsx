@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitJobAction, type PostJobState } from './actions';
 import { EmailField } from '@/components/forms/EmailField';
 import { ServicePicker, type ServiceOption } from '@/components/forms/ServicePicker';
@@ -24,7 +24,7 @@ export function PostJobForm({
   counties: CountyOption[];
   defaults?: PostJobDefaults;
 }) {
-  const [state, action, pending] = useActionState(submitJobAction, {} as PostJobState);
+  const [state, , pending, form] = useKeptForm(submitJobAction, {} as PostJobState);
 
   if (state.ok) {
     return (
@@ -39,8 +39,9 @@ export function PostJobForm({
     );
   }
 
-  // On error the action echoes back what was submitted; re-seed the fields from
-  // it so React 19's automatic post-action form reset doesn't wipe the page.
+  // Submitting through onSubmit skips React's post-action form reset, so a
+  // failed send keeps what was typed. The action also echoes the values back,
+  // which re-seed the defaults.
   const v = state.values;
 
   // Group counties by region for the manual-override dropdown.
@@ -51,7 +52,7 @@ export function PostJobForm({
   }
 
   return (
-    <form action={action}>
+    <form {...form}>
       {state.error && <p className={f.error}>{state.error}</p>}
 
       <div className={a.groupTitle}>The job</div>

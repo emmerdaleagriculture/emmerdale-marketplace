@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { uploadInvoiceAction } from './actions';
 import type { FormState } from '@/lib/form';
 import { formatGBP, poundsInputToPence } from '@/lib/sealedQuotes/money';
@@ -38,7 +39,9 @@ export function InvoiceUpload({
   /** Their last invoice came to a different figure and is with us to decide. */
   differs?: boolean;
 }) {
-  const [state, action, pending] = useActionState(uploadInvoiceAction, EMPTY);
+  // Kept, not reset, on a failed send: a reset emptied the file box while
+  // the button still showed the file's name.
+  const [state, , pending, form] = useKeptForm(uploadInvoiceAction, EMPTY);
   const [filename, setFilename] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [replacing, setReplacing] = useState(false);
@@ -74,7 +77,7 @@ export function InvoiceUpload({
   const amountReady = matches || (amountPence !== null && amountPence > 0 && reason.trim().length >= 3);
 
   return (
-    <form action={action} className={s.invoiceForm}>
+    <form {...form} className={s.invoiceForm}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="submission_id" value={submissionId} />
 

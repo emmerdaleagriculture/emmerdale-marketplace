@@ -1,6 +1,7 @@
 'use client';
 
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useState, type FormEvent } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import Link from 'next/link';
 import { saveNoteAction, deleteNoteAction } from './actions';
 import { downscalePhoto } from '@/lib/photoDownscale';
@@ -33,9 +34,13 @@ export type EditableNote = {
   published: boolean;
 };
 
+const savedOk = (s: { ok?: boolean }) => Boolean(s.ok);
+
 /** Shared create/edit form for a note. */
 export function NoteEditor({ note, heroUrl }: { note: EditableNote | null; heroUrl: string | null }) {
-  const [state, action, pending] = useActionState(saveNoteAction, EMPTY);
+  // Kept when a save fails (or the hero is too big); reset after a good save,
+  // which puts back the just-saved values and clears the hero file box.
+  const [state, action, pending, form] = useKeptForm(saveNoteAction, EMPTY, { resetWhen: savedOk });
   const [delState, delAction, delPending] = useActionState(deleteNoteAction, EMPTY);
   const [heroError, setHeroError] = useState<string | null>(null);
 
@@ -55,9 +60,18 @@ export function NoteEditor({ note, heroUrl }: { note: EditableNote | null; heroU
     startTransition(() => action(formData));
   }
 
+  // Not action={submit}: React resets a form after its action, success or not.
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    startTransition(async () => {
+      await submit(fd);
+    });
+  }
+
   return (
     <div style={{ maxWidth: 860 }}>
-      <form action={submit}>
+      <form ref={form.ref} onSubmit={onSubmit} method="post">
         {note && <input type="hidden" name="id" value={note.id} />}
 
         {heroError && <p className={f.error}>{heroError}</p>}

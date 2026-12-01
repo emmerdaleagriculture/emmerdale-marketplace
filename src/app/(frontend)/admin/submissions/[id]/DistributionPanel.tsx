@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import {
   cancelJobAction,
   classifyAndDistributeAction,
@@ -15,6 +16,8 @@ import f from '@/components/forms/forms.module.css';
 import s from '../../admin.module.css';
 
 const EMPTY: FormState = {};
+/** The reason boxes empty once the action has gone through, and only then. */
+const done = (st: FormState) => Boolean(st.ok);
 
 function ActionResult({ state }: { state: FormState }) {
   if (state.error) return <p className={f.error}>{state.error}</p>;
@@ -42,11 +45,13 @@ export function DistributionPanel({
 }) {
   const [classifyState, classify, classifying] = useActionState(classifyAndDistributeAction, EMPTY);
   const [distState, distribute, distributing] = useActionState(distributeNowAction, EMPTY);
-  const [cancelState, cancel, cancelling] = useActionState(cancelJobAction, EMPTY);
-  const [completeState, complete, completing] = useActionState(markCompletedAction, EMPTY);
+  // Forms with something typed or picked submit through onSubmit (useKeptForm),
+  // so a refusal doesn't wipe it: React resets a form after action={…}.
+  const [cancelState, , cancelling, cancelForm] = useKeptForm(cancelJobAction, EMPTY, { resetWhen: done });
+  const [completeState, , completing, completeForm] = useKeptForm(markCompletedAction, EMPTY, { resetWhen: done });
   const [pickedService, setPickedService] = useState('');
-  const [serviceState, setService, settingService] = useActionState(setServiceAction, EMPTY);
-  const [contactState, markContacted, markingContacted] = useActionState(markContactedAction, EMPTY);
+  const [serviceState, , settingService, serviceForm] = useKeptForm(setServiceAction, EMPTY);
+  const [contactState, , markingContacted, contactForm] = useKeptForm(markContactedAction, EMPTY, { resetWhen: done });
 
   const cancellable = ['confirmed', 'distributed', 'quotes_receiving', 'accepted_awaiting_payment'].includes(status);
   const completable = ['awarded', 'contacted', 'scheduled', 'in_progress', 'completed_by_contractor'].includes(status);
@@ -80,7 +85,7 @@ export function DistributionPanel({
       {/* The contractor called but never tapped "I've contacted the customer",
           so the 24h warning stands until someone records it. */}
       {status === 'awarded' && (
-        <form action={markContacted} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
+        <form {...contactForm} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
           <ActionResult state={contactState} />
           <input type="hidden" name="submission_id" value={submissionId} />
           <input
@@ -100,12 +105,11 @@ export function DistributionPanel({
       {/* Correcting the label at any later stage. The confirmed-and-unclassified
           case above is excluded: there, classifying is what sends the job. */}
       {!(status === 'confirmed' && serviceId === null) && (
-        <form action={setService} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
+        <form {...serviceForm} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
           <ActionResult state={serviceState} />
           <input type="hidden" name="submission_id" value={submissionId} />
-          {/* Uncontrolled, keyed on the saved service: React resets a form once
-              its action finishes, and this puts the select back on what the
-              job now is rather than on blank. */}
+          {/* Uncontrolled, keyed on the saved service, so a save remounts it
+              on what the job now is. A refused save keeps the pick. */}
           <select
             key={serviceId ?? 'none'}
             className={f.input}
@@ -164,7 +168,7 @@ export function DistributionPanel({
       )}
 
       {completable && (
-        <form action={complete} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
+        <form {...completeForm} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
           <ActionResult state={completeState} />
           <input type="hidden" name="submission_id" value={submissionId} />
           <input
@@ -181,7 +185,7 @@ export function DistributionPanel({
       )}
 
       {cancellable && (
-        <form action={cancel} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
+        <form {...cancelForm} className={s.actions} style={{ alignItems: 'center', gap: 10 }}>
           <ActionResult state={cancelState} />
           <input type="hidden" name="submission_id" value={submissionId} />
           <input

@@ -1,15 +1,18 @@
 'use client';
 
-import { useActionState } from 'react';
-import { emptyFormState } from '@/lib/form';
+import { useKeptForm } from '@/lib/keptForm';
+import { emptyFormState, type FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
 import { addAccountAction } from '../actions';
 
+/** Kept when refused; emptied once added, ready for the next account. */
+const added = (st: FormState) => Boolean(st.ok);
+
 export function AddAccountForm() {
-  const [state, action, pending] = useActionState(addAccountAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(addAccountAction, emptyFormState, { resetWhen: added });
   return (
-    <form action={action} className={s.form}>
+    <form {...form} className={s.form}>
       <div className={s.row3}>
         <label className={f.field}>
           <span className={f.label}>Code</span>

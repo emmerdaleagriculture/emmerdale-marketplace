@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { withdrawJobAction } from './withdraw';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -31,7 +32,7 @@ export function WithdrawJob({
   contractors: { label: string; invitationId: string }[];
   hasAccount: boolean;
 }) {
-  const [state, action, pending] = useActionState(withdrawJobAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(withdrawJobAction, EMPTY);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>('');
 
@@ -50,7 +51,7 @@ export function WithdrawJob({
   }
 
   return (
-    <form action={action} className={m.awardPanel}>
+    <form {...form} className={m.awardPanel}>
       <input type="hidden" name="token" value={token} />
       {state.error && <p className={f.error}>{state.error}</p>}
       <p>

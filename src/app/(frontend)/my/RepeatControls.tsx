@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { cancelScheduleAction, scheduleJobAction, switchScheduleModeAction } from './actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -25,12 +26,12 @@ export function RepeatSetup({
   submissionId: string;
   contractorName: string | null;
 }) {
-  const [state, action, pending] = useActionState(scheduleJobAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(scheduleJobAction, EMPTY);
 
   if (state.ok) return <p className={f.success}>{state.message}</p>;
 
   return (
-    <form action={action} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <form {...form} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="submission_id" value={submissionId} />
       <select className={f.input} name="interval_months" defaultValue="6" style={{ maxWidth: 190 }}>

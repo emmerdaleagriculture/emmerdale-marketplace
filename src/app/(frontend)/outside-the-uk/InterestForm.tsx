@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { registerInterestAction } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { EmailField } from '@/components/forms/EmailField';
@@ -24,7 +25,7 @@ export function InterestForm({
   country: string | null;
   sourcePath: string;
 }) {
-  const [state, action, pending] = useActionState(registerInterestAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(registerInterestAction, emptyFormState);
   const [side, setSide] = useState<'customer' | 'contractor'>(initialSide);
   const [country, setCountry] = useState(initialCountry ?? '');
   const [formTs, setFormTs] = useState('');
@@ -43,7 +44,7 @@ export function InterestForm({
   const other = country === OTHER_COUNTRY_CODE;
 
   return (
-    <form action={action} className={a.card}>
+    <form {...form} className={a.card}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="form_ts" value={formTs} />
       <input type="hidden" name="source_path" value={sourcePath} />

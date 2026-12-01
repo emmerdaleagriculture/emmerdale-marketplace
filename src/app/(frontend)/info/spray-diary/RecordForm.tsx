@@ -1,12 +1,15 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { DOSE_UNITS, WIND_DIRECTIONS, type SprayRecord } from '@/lib/info/sprayRecords';
 import { saveSprayRecordAction } from './actions';
 import c from '../calc.module.css';
 import css from './sprayDiary.module.css';
+
+const savedOk = (s: { ok?: boolean }) => Boolean(s.ok);
 
 /**
  * One product applied to one field. `start` prefills it: the operator's own
@@ -23,8 +26,8 @@ export function RecordForm({
   /** Set when the form was opened from a saved coverage map run. */
   fromRun?: { id: string; label: string } | null;
 }) {
-  const [state, action, pending] = useActionState(saveSprayRecordAction, emptyFormState);
-  const form = useRef<HTMLFormElement>(null);
+  // Kept on a failed save; emptied (back to the prefill) once a record is saved.
+  const [state, , pending, form] = useKeptForm(saveSprayRecordAction, emptyFormState, { resetWhen: savedOk });
   const said = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export function RecordForm({
   const t = (k: keyof SprayRecord) => (start[k] === null || start[k] === undefined ? '' : String(start[k]));
 
   return (
-    <form ref={form} action={action} className={c.calc} id="add">
+    <form {...form} className={c.calc} id="add">
       <h2 className={c.calcTitle}>Add a record</h2>
       <p className={c.calcLede}>One record for each product you applied. Starred boxes are the ones the law asks for.</p>
       {start.run_id && <input type="hidden" name="run_id" value={start.run_id} />}

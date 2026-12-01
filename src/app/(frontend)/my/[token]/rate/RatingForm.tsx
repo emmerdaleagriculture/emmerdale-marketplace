@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { submitRatingAction } from '../actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -10,7 +11,7 @@ import s from './rate.module.css';
 const EMPTY: FormState = {};
 
 export function RatingForm({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(submitRatingAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(submitRatingAction, EMPTY);
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
 
@@ -25,7 +26,7 @@ export function RatingForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={action} className={a.card}>
+    <form {...form} className={a.card}>
       {state.error && <p className={f.error}>{state.error}</p>}
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="stars" value={stars || ''} />

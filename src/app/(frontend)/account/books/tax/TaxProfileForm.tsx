@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import s from '../books.module.css';
@@ -9,12 +10,12 @@ import { saveTaxProfileAction } from './actions';
 
 /** How the person is taxed. Which fields show depends on the answer. */
 export function TaxProfileForm({ profile, canEdit }: { profile: TaxProfile; canEdit: boolean }) {
-  const [state, action, pending] = useActionState(saveTaxProfileAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(saveTaxProfileAction, emptyFormState);
   const [structure, setStructure] = useState<TaxStructure>(profile.structure);
   const company = structure === 'limited_company';
   const partner = structure === 'partnership' || structure === 'llp';
   return (
-    <form action={action} className={s.form}>
+    <form {...form} className={s.form}>
       <fieldset className={s.fieldset} disabled={!canEdit}>
         <legend>How you’re taxed</legend>
         <label className={f.field}>

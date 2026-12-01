@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { deleteJobAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -28,7 +29,7 @@ const DELETABLE = new Set([
  * shows.
  */
 export function DeleteJobButton({ submissionId, status }: { submissionId: string; status: string }) {
-  const [state, act, pending] = useActionState(deleteJobAction, EMPTY);
+  const [state, , pending, form] = useKeptForm(deleteJobAction, EMPTY);
   const [asking, setAsking] = useState(false);
 
   if (!DELETABLE.has(status)) {
@@ -50,7 +51,7 @@ export function DeleteJobButton({ submissionId, status }: { submissionId: string
 
   const live = status === 'distributed' || status === 'quotes_receiving';
   return (
-    <form action={act} style={{ display: 'grid', gap: 8, maxWidth: 520 }}>
+    <form {...form} style={{ display: 'grid', gap: 8, maxWidth: 520 }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <p className={f.hint} style={{ margin: 0 }}>
         This permanently removes the job, its invitations, prices and history. It can&rsquo;t

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useActionState, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import type { FormState } from '@/lib/form';
 import ui from '../app-ui.module.css';
 import { deleteDiaryEntryAction, saveDiaryEntryAction, setDiaryEntryDoneAction } from './actions';
@@ -477,7 +478,8 @@ function EntryForm({
   onDone: () => void;
   onOpen?: () => void;
 }) {
-  const [state, action, pending] = useActionState(saveDiaryEntryAction, EMPTY);
+  // A success remounts (add: key bump) or closes (edit) the form via onDone.
+  const [state, , pending, form] = useKeptForm(saveDiaryEntryAction, EMPTY);
   const [open, setOpen] = useState(Boolean(entry));
   const [deleting, startDelete] = useTransition();
   const [delError, setDelError] = useState<string | null>(null);
@@ -489,7 +491,7 @@ function EntryForm({
 
   return (
     <form
-      action={action}
+      {...form}
       className={s.form}
       onFocus={() => {
         if (open) return;

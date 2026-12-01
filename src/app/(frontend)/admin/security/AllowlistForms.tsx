@@ -1,20 +1,22 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { addAuditAllowlist, addProbeAllowlist } from './actions';
 import type { FormState } from '@/lib/form';
 import s from '../admin.module.css';
 import f from '@/components/forms/forms.module.css';
 
 const EMPTY: FormState = {};
+/** Kept when refused, emptied once added, ready for the next one. */
+const added = (st: FormState) => Boolean(st.ok);
 const BTN = { padding: '6px 12px', fontSize: 12 } as const;
 const INPUT = { padding: '4px 8px', fontSize: 12 } as const;
 
 /** A range that never scores: home, office, the CI runner. */
 export function AddProbeAllowlist() {
-  const [state, action, pending] = useActionState(addProbeAllowlist, EMPTY);
+  const [state, , pending, form] = useKeptForm(addProbeAllowlist, EMPTY, { resetWhen: added });
   return (
-    <form action={action}>
+    <form {...form}>
       <div className={s.actions} style={{ alignItems: 'center' }}>
         <input className={f.input} name="cidr" placeholder="203.0.113.0/24" required style={{ ...INPUT, width: 170 }} />
         <input className={f.input} name="reason" placeholder="Why it never scores (office, CI runner…)" required style={{ ...INPUT, width: 300 }} />
@@ -30,9 +32,9 @@ export function AddProbeAllowlist() {
 
 /** An audit finding somebody has looked at and accepted, with the reason. */
 export function AddAuditAllowlist() {
-  const [state, action, pending] = useActionState(addAuditAllowlist, EMPTY);
+  const [state, , pending, form] = useKeptForm(addAuditAllowlist, EMPTY, { resetWhen: added });
   return (
-    <form action={action}>
+    <form {...form}>
       <div className={s.actions} style={{ alignItems: 'center' }}>
         <select className={f.input} name="kind" defaultValue="rpc" style={{ ...INPUT, width: 140 }}>
           <option value="rpc">RPC</option>

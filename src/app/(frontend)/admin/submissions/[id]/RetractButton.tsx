@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import { clearClientNoteAction, withdrawClientQuoteAction } from './distribution-actions';
 import type { FormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
@@ -36,7 +37,7 @@ export function RetractButton({
   clientQuoteId: string;
   kind?: 'note' | 'price';
 }) {
-  const [state, act, pending] = useActionState(
+  const [state, , pending, form] = useKeptForm(
     kind === 'price' ? withdrawClientQuoteAction : clearClientNoteAction,
     EMPTY,
   );
@@ -59,7 +60,7 @@ export function RetractButton({
   }
 
   return (
-    <form action={act} style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+    <form {...form} style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       <input type="hidden" name="submission_id" value={submissionId} />
       <input type="hidden" name="client_quote_id" value={clientQuoteId} />
       <input

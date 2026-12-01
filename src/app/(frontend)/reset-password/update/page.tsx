@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useKeptForm } from '@/lib/keptForm';
 import Link from 'next/link';
 import { updatePasswordAction } from './actions';
 import { emptyFormState } from '@/lib/form';
@@ -9,7 +9,7 @@ import f from '@/components/forms/forms.module.css';
 import a from '../../auth.module.css';
 
 export default function UpdatePasswordPage() {
-  const [state, action, pending] = useActionState(updatePasswordAction, emptyFormState);
+  const [state, , pending, form] = useKeptForm(updatePasswordAction, emptyFormState);
 
   return (
     <div className={a.wrap}>
@@ -32,7 +32,7 @@ export default function UpdatePasswordPage() {
           <h1 className={a.title}>Set a new password</h1>
           <p className={a.sub}>Choose a new password for your account.</p>
 
-          <form action={action} className={a.card}>
+          <form {...form} className={a.card}>
             {state.error && <p className={f.error}>{state.error}</p>}
             <label className={f.field}>
               <span className={f.label}>New password</span>
