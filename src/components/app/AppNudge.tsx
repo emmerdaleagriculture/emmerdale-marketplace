@@ -47,6 +47,20 @@ function updateSnoozed(latest: string): boolean {
   return version === latest && Date.now() - Number(at) < LATER_MS;
 }
 
+/**
+ * Once per app session: AppShell remounts this whenever someone comes back
+ * to the tabs (from the job flow, say), and the update card is a reminder,
+ * not something to meet on every hop.
+ */
+const SESSION_KEY = 'ea_update_shown';
+function shownThisSession(): boolean {
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === '1') return true;
+    sessionStorage.setItem(SESSION_KEY, '1');
+  } catch {}
+  return false;
+}
+
 async function decide(): Promise<Nudge | null> {
   if (!isNativeApp()) return null;
   const platform = appPlatform();
@@ -55,7 +69,7 @@ async function decide(): Promise<Nudge | null> {
   const version = appVersionFromUserAgent(navigator.userAgent);
   const outdated = isOlderVersion(version, latest) || !pushSupported();
   if (outdated) {
-    if (updateSnoozed(latest)) return null;
+    if (updateSnoozed(latest) || shownThisSession()) return null;
     return platform === 'ios'
       ? { kind: 'update', store: 'the App Store', url: IOS_APP_URL }
       : { kind: 'update', store: 'Google Play', url: ANDROID_APP_URL };
