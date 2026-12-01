@@ -223,3 +223,29 @@ export function backlinkTargets(
   }
   return targets.sort((a, b) => b.gain - a.gain).slice(0, limit);
 }
+
+export type LinkCounts = Record<AnchorKind, number>;
+export const NO_LINKS: LinkCounts = { brand: 0, url: 0, partial: 0, exact: 0 };
+
+/** Most a kind may hold of all links, after adding one more. */
+const CAP: Partial<Record<AnchorKind, number>> = { partial: 1 / 4, exact: 1 / 10 };
+
+/** Whether one more link of this kind keeps it within its share. */
+export function fits(kind: AnchorKind, counts: LinkCounts): boolean {
+  const cap = CAP[kind];
+  if (cap === undefined) return true;
+  const total = counts.brand + counts.url + counts.partial + counts.exact;
+  return counts[kind] + 1 <= (total + 1) * cap;
+}
+
+/**
+ * The anchor the next link should use: the exact phrase once it fits one in
+ * ten, the descriptive one once it fits one in four, otherwise the brand (or
+ * the bare URL when brand has twice as many). So the 4th link is the first
+ * descriptive one and the 10th the first exact.
+ */
+export function nextAnchor(counts: LinkCounts, available: AnchorKind[]): AnchorKind {
+  if (available.includes('exact') && fits('exact', counts)) return 'exact';
+  if (available.includes('partial') && fits('partial', counts)) return 'partial';
+  return counts.brand >= 2 * Math.max(1, counts.url) ? 'url' : 'brand';
+}

@@ -143,3 +143,20 @@ export async function undoBacklinkDoneAction(formData: FormData) {
   if (error) console.error('[seo-backlinks] undo failed', { path, error: error.message });
   revalidatePath('/admin/seo/opportunities');
 }
+
+/** Cheatcode › Backlinks: save how many links a page has had, per anchor kind. */
+export async function saveBacklinkCountsAction(formData: FormData) {
+  const user = await getUser();
+  if (!user || !isAdminEmail(user.email)) throw new Error('Not authorised');
+  const path = String(formData.get('path') ?? '');
+  if (!/^\/[\w\-/]{0,299}$/.test(path)) return;
+  const n = (k: string) => {
+    const v = Math.floor(Number(formData.get(k) ?? 0));
+    return Number.isFinite(v) ? Math.min(10000, Math.max(0, v)) : 0;
+  };
+  const { error } = await createServiceRoleClient()
+    .from('seo_backlink_counts')
+    .upsert({ path, brand: n('brand'), url: n('url'), partial: n('partial'), exact: n('exact'), updated_at: new Date().toISOString() });
+  if (error) console.error('[seo-backlinks] save counts failed', { path, error: error.message });
+  revalidatePath('/admin/seo/opportunities');
+}

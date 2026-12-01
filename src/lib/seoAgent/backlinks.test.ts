@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorsFor, backlinkTargets, corePhrases, ctrAt, placeOf, titleAnchor } from './backlinks';
+import { anchorsFor, backlinkTargets, corePhrases, ctrAt, fits, NO_LINKS, nextAnchor, placeOf, titleAnchor } from './backlinks';
 
 const row = (page: string, query: string, impressions: number, position: number, clicks = 0) => ({
   page: `https://www.emmerdaleagriculture.com${page}`,
@@ -77,5 +77,34 @@ describe('backlinkTargets', () => {
   it('values page two less than page one', () => {
     expect(ctrAt(8)).toBeGreaterThan(ctrAt(15));
     expect(ctrAt(15)).toBeGreaterThan(ctrAt(35));
+  });
+});
+
+describe('nextAnchor', () => {
+  const all = ['brand', 'url', 'partial', 'exact'] as const;
+  it('walks brand first, the 4th descriptive, the 10th exact', () => {
+    const counts = { ...NO_LINKS };
+    const seq: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const k = nextAnchor(counts, [...all]);
+      seq.push(k);
+      counts[k]++;
+    }
+    expect(seq[3]).toBe('partial');
+    expect(seq.indexOf('exact')).toBe(9);
+    expect(seq.slice(0, 3).every((k) => k === 'brand' || k === 'url')).toBe(true);
+    expect(counts.partial / 10).toBeLessThanOrEqual(0.25);
+  });
+  it('never offers exact while it would break 1 in 10', () => {
+    expect(fits('exact', { brand: 5, url: 2, partial: 1, exact: 0 })).toBe(false);
+    expect(fits('exact', { brand: 6, url: 2, partial: 1, exact: 0 })).toBe(true);
+    expect(fits('exact', { brand: 10, url: 5, partial: 3, exact: 1 })).toBe(true);
+    expect(fits('exact', { brand: 10, url: 5, partial: 3, exact: 2 })).toBe(false);
+  });
+  it('without an exact anchor: descriptive when it fits, else brand or URL', () => {
+    const kinds = ['brand', 'url', 'partial'] as const;
+    expect(nextAnchor({ brand: 6, url: 2, partial: 1, exact: 0 }, [...kinds])).toBe('partial');
+    expect(nextAnchor({ brand: 6, url: 2, partial: 2, exact: 0 }, [...kinds])).toBe('url');
+    expect(nextAnchor({ brand: 6, url: 4, partial: 3, exact: 0 }, [...kinds])).toBe('brand');
   });
 });
