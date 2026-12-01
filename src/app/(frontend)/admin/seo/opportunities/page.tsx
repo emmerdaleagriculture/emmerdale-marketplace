@@ -8,6 +8,7 @@ import styles from '../seo.module.css';
 import { canWriteArticle } from '@/lib/seoAgent/writeArticle';
 import { decideOpportunityAction, publishArticleAction, writeArticleAction } from './actions';
 import { PendingButton } from './PendingButton';
+import { BacklinksSection } from './BacklinksSection';
 
 export const metadata: Metadata = {
   title: 'Cheatcode · Admin',
@@ -23,6 +24,7 @@ const TABS = [
   { key: 'completed', label: 'Done', statuses: ['completed'] },
   { key: 'rejected', label: 'Rejected', statuses: ['rejected'] },
   { key: 'superseded', label: 'Held back / merged', statuses: ['superseded'] },
+  { key: 'links', label: 'Backlinks', statuses: [] },
 ] as const;
 
 const TYPE_LABEL: Record<string, string> = {
@@ -125,11 +127,34 @@ export default async function OpportunitiesPage({
 }) {
   const sp = await searchParams;
   const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0];
+  const nav = (
+    <nav className={styles.oppTabs} aria-label="Opportunities">
+      {TABS.map((t) => (
+        <Link key={t.key} href={`?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined}>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+  if (tab.key === 'links') {
+    return (
+      <main className={styles.page}>
+        <header className={styles.head}>
+          <div>
+            <h1>Cheatcode</h1>
+            <p className={styles.range}>Where a backlink campaign should point, and what the links should say.</p>
+          </div>
+        </header>
+        {nav}
+        <BacklinksSection />
+      </main>
+    );
+  }
   const db = createServiceRoleClient();
   const { data: rows, error } = await db
     .from('seo_opportunities')
     .select('*')
-    .in('status', [...tab.statuses])
+    .in('status', [...tab.statuses] as string[])
     .order('created_at', { ascending: false })
     .limit(100);
   const noteIds = (rows ?? []).flatMap((r) => (r.related_note_id ? [r.related_note_id] : []));
@@ -150,13 +175,7 @@ export default async function OpportunitiesPage({
         </div>
       </header>
 
-      <nav className={styles.oppTabs} aria-label="Opportunities">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`?tab=${t.key}`} aria-current={t.key === tab.key ? 'page' : undefined}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      {nav}
 
       {error && (
         <section className={styles.error}>
