@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appVersionFromUserAgent,
+  isOlderVersion,
   isAppStandalonePath,
   isAppUserAgent,
   platformFromUserAgent,
@@ -46,5 +47,19 @@ describe('isAppStandalonePath', () => {
     for (const p of ['/app/home', '/my', '/my/abc', '/invitations', '/messages', '/account']) {
       expect(isAppStandalonePath(p)).toBe(false);
     }
+  });
+});
+
+describe('isOlderVersion', () => {
+  it('compares part by part', () => {
+    expect(isOlderVersion('1.0.0', '1.0.2')).toBe(true);
+    expect(isOlderVersion('1.0.2', '1.0.2')).toBe(false);
+    expect(isOlderVersion('1.0.10', '1.0.9')).toBe(false);
+    expect(isOlderVersion('1.0', '1.0.1')).toBe(true);
+    expect(isOlderVersion('2', '1.9.9')).toBe(false);
+  });
+  it('never calls an unreadable or missing version older', () => {
+    expect(isOlderVersion(null, '1.0.2')).toBe(false);
+    expect(isOlderVersion('1.0.x', '1.0.2')).toBe(false);
   });
 });

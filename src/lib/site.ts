@@ -140,6 +140,11 @@ export const IOS_APP_URL = `https://apps.apple.com/gb/app/emmerdale-agriculture/
 export const ANDROID_APP_ID = 'com.emmerdaleagriculture.app';
 export const ANDROID_APP_URL = `https://play.google.com/store/apps/details?id=${ANDROID_APP_ID}`;
 
+// The newest version in each store. Bump on every release once the store
+// has it live: anyone on an older frame is told an update is out
+// (AppNudge). Must match app-shell/package.json's version at release.
+export const LATEST_APP_VERSION = { ios: '1.0.2', android: '1.0.1' } as const;
+
 // One link for both: /apps sends a phone to its own store and shows a
 // desktop both. Emails and texts carry this one.
 export const APPS_PATH = '/apps';

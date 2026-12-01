@@ -1,12 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { registerPush } from '@/lib/app/push';
-import { PUSH_ASKED_COOKIE, rememberAsked } from '@/lib/app/onboardingCookies';
+import { PUSH_ASKED_COOKIE, PUSH_OFFERED_KEY, rememberAsked } from '@/lib/app/onboardingCookies';
+import { pushSupported, registerPush } from '@/lib/app/push';
 import ui from '../app-ui.module.css';
 import s from './notify.module.css';
 
-const markAsked = () => rememberAsked(PUSH_ASKED_COOKIE);
+const markAsked = () => {
+  rememberAsked(PUSH_ASKED_COOKIE);
+  // Only a frame that can send them counts as offered (AppNudge).
+  if (pushSupported()) {
+    try {
+      localStorage.setItem(PUSH_OFFERED_KEY, '1');
+    } catch {}
+  }
+};
 
 export function NotifyScreen({ next, side }: { next: string; side: 'customer' | 'contractor' }) {
   const [busy, setBusy] = useState(false);

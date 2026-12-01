@@ -1,0 +1,39 @@
+/* The one-off card above the tab bar (AppNudge.tsx). */
+.nudge {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--app-tabbar-h) + var(--app-safe-bottom) + 12px);
+  z-index: 60;
+  padding: 16px 16px 8px;
+  background: var(--white);
+  border: 1px solid var(--app-line);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  animation: rise 0.25s ease-out;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 16px;
+  margin: 0;
+}
+
+.buttons {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge {
+    animation: none;
+  }
+}
