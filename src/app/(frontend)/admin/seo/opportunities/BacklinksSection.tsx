@@ -187,6 +187,7 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
       {KINDS.filter((k) => !anchors.some((a) => a.kind === k)).map((k) => (
         <input key={k} type="hidden" name={k} value={c[k]} />
       ))}
+      <div style={{ overflowX: 'auto' }}>
       <table style={{ borderCollapse: 'collapse', margin: '8px 0', width: '100%' }}>
         <thead>
           <tr>
@@ -233,6 +234,7 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
           })}
         </tbody>
       </table>
+      </div>
       <div className={styles.decide} style={{ marginTop: 0 }}>
         <span style={{ flex: '1 1 220px' }}>
           <strong>
