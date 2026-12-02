@@ -185,5 +185,24 @@ export async function submitApplicationAction(_prev: FormState, formData: FormDa
       `Code of Conduct ${CONDUCT_VERSION} agreed.\n\nReview and approve: ${siteUrl}/admin/contractors`,
   );
 
+  // Welcome email: the plans and where to buy one. The app sells no
+  // memberships (Apple/Google take their cut of in-app sales), so the email
+  // points them at the website. Best-effort: never blocks the application.
+  if (user.email) {
+    const { error: mailErr } = await admin.from('pending_emails').insert({
+      kind: 'contractor_app_welcome',
+      to_email: user.email,
+      payload: {
+        contractor_id: user.id,
+        contact_name: d.contact_name,
+        business_name: d.business_name,
+        // apple | google | email. An email-code account has no password, and
+        // the website's sign-in asks for one: the email says how to set it.
+        provider: user.app_metadata?.provider ?? null,
+      },
+    });
+    if (mailErr) console.error('[apply] welcome email not queued:', mailErr.message);
+  }
+
   redirect('/app/apply/done');
 }

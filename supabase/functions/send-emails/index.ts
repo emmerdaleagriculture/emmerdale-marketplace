@@ -407,6 +407,61 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
       };
     }
 
+    /**
+     * A contractor who applied through the app (submitApplicationAction in
+     * src/app/(frontend)/app/apply). The app sells no memberships (Apple
+     * 3.1.1, and Google's billing rule), so this is where they learn what the
+     * tiers give and where to buy one. The perks mirror TierCard.tsx and the
+     * prices MEMBERSHIP_PRICES: change them together. The link goes through
+     * /go/membership, which the apps don't claim, so it opens in the browser.
+     */
+    case 'contractor_app_welcome': {
+      const hi = p.contact_name ? `Hi ${String(p.contact_name).split(/\s+/)[0]},` : 'Hello,';
+      return {
+        subject: 'Welcome to Emmerdale Agriculture',
+        text:
+          `${hi}\n\n` +
+          `Welcome aboard, and thank you for applying through the app. We check every ` +
+          `application by hand, and we’ll email you as soon as yours is approved. From then ` +
+          `on, jobs in your area for the work you do will arrive in the app.\n\n` +
+          `You’ve joined on a free account. Here’s what each membership gives you.\n\n` +
+          `FREE: nothing to pay\n` +
+          `- Every job in your area for your services, once members have had first refusal\n` +
+          `- Price or message on up to 4 jobs a month\n` +
+          `- The customer pays 15% commission, capped at £200, plus card fees\n\n` +
+          `PRO: £29 a month, or £199 a year (save £149)\n` +
+          `- First refusal on new jobs in your area, ahead of the rest of the network\n` +
+          `- Price as many jobs as you like, with no monthly limit\n` +
+          `- The customer pays 5% commission instead of 15%, capped at £100, plus card fees\n` +
+          `- Photograph a weed on the Info tab and have it named\n\n` +
+          `PREMIUM: £69 a month, or £399 a year (save £429)\n` +
+          `Everything in Pro, plus:\n` +
+          `- First look at new jobs, up to 12 hours before Pro members in the same area\n` +
+          `- The customer’s name, phone and email on every job you’re invited to, so you can ` +
+          `ring them and agree the work directly\n` +
+          `- 3% commission (£25 minimum, capped at £100), and we pay the card fees\n` +
+          `- Expedited payouts: paid as soon as the customer’s payment goes through\n` +
+          `- A listing on our county pages, with a link to your own website\n` +
+          `- Market data for your area, council tenders on your patch, and Books, our ` +
+          `bookkeeping for contractors\n\n` +
+          `On hay, straw and haylage the customer pays £2 a bale, whichever account you’re on.\n\n` +
+          `WHY YOU CAN’T UPGRADE IN THE APP\n` +
+          `Apple and Google take a cut of up to 30% of every subscription sold inside an app. ` +
+          `We’d rather not pass that cost on to you, so memberships are sold on our website ` +
+          `only, at the prices above.\n\n` +
+          `See the plans and upgrade on the website: ${SITE_URL}/go/membership\n\n` +
+          (p.provider === 'apple' || p.provider === 'google'
+            ? `Sign in there with ${p.provider === 'apple' ? 'Apple' : 'Google'}, as you do in the app. `
+            : `Sign in there with the same email address you use in the app. If you sign in to ` +
+              `the app with an emailed code, you won’t have a password yet: tap “Forgot ` +
+              `password?” on the sign-in page and we’ll email you a link to set one.\n\n`) +
+          `You can cancel from your ` +
+          `account at any time, and if your application isn’t approved, a membership you’ve ` +
+          `paid for is refunded automatically.\n\n` +
+          `Any questions, just reply to this email.`,
+      };
+    }
+
     // ── /start funnel: customer-facing ───────────────────────────────────
 
     /**
