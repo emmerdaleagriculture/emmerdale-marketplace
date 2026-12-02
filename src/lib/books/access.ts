@@ -7,11 +7,11 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
  * still required on top of this (see server.ts).
  */
 export async function booksAllowed(email: string | null | undefined): Promise<boolean> {
-  return listed('books_allowlist', email);
+  return listedFor('books_allowlist', email);
 }
 
 /** Whether an app_config allowlist (a JSON array of emails, or "all") names this account. Missing or unreadable = no. */
-async function listed(key: string, email: string | null | undefined): Promise<boolean> {
+export async function listedFor(key: string, email: string | null | undefined): Promise<boolean> {
   if (!email) return false;
   try {
     const { data } = await createServiceRoleClient().from('app_config').select('value').eq('key', key).maybeSingle();
@@ -53,7 +53,7 @@ export async function booksTabFor(userId: string, _email?: string | null): Promi
  * means nobody.
  */
 export async function filingAllowed(email: string | null | undefined): Promise<boolean> {
-  return listed('tinytax_allowlist', email);
+  return listedFor('tinytax_allowlist', email);
 }
 
 /**
@@ -62,5 +62,5 @@ export async function filingAllowed(email: string | null | undefined): Promise<b
  * "all". Missing means nobody. Premium is still required on top.
  */
 export async function askAllowed(email: string | null | undefined): Promise<boolean> {
-  return listed('ask_allowlist', email);
+  return listedFor('ask_allowlist', email);
 }
