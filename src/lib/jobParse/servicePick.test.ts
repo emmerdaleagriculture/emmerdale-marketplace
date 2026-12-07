@@ -20,6 +20,7 @@ describe('serviceFromPick', () => {
     expect(serviceFromPick('harrowing')).toBe('Harrowing');
     expect(serviceFromPick('hedge-cutting')).toBe('Hedge cutting');
     expect(serviceFromPick('muck-sweeping')).toBe('Manure sweeping');
+    expect(serviceFromPick('hay-straw')).toBe('Hay, straw & haylage');
   });
 
   it('every card either classifies or offers its jobs as a choice', () => {
