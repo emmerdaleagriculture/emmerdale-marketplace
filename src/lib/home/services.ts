@@ -261,6 +261,13 @@ export const HOME_SERVICES: HomeService[] = [
     icon: 'fencing',
   },
   {
+    slug: 'hay-straw',
+    name: 'Hay, straw & haylage',
+    label: 'hay, straw and haylage',
+    blurb: 'Small or big bales, delivered or collected, one load or a regular order.',
+    icon: 'hay',
+  },
+  {
     slug: 'tractor-hire',
     name: 'Tractor hire (events)',
     label: 'tractor hire',

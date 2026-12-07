@@ -15,6 +15,7 @@ export type ServiceIconKey =
   | 'mole'
   | 'fencing'
   | 'tractor_hire'
+  | 'hay'
   | 'flail'
   | 'flail_collect'
   | 'lime'
@@ -160,6 +161,16 @@ const PATHS: Record<ServiceIconKey, ReactNode> = {
       <circle cx="12" cy="32" r="3" />
       <circle cx="22" cy="32" r="3" />
       <path d="M26 22 H34 L30 14 H20" />
+    </>
+  ),
+  // A round bale on its side, the wrap spiralling in, with a small square
+  // bale beside it.
+  hay: (
+    <>
+      <circle cx="15" cy="22" r="10" />
+      <path d="M15 22 m-3 0 a3 3 0 1 1 6 0 a6 6 0 1 1 -12 0" />
+      <rect x="25" y="24" width="11" height="8" rx="1" />
+      <path d="M28 24 V32 M33 24 V32" />
     </>
   ),
   // A flail head, its hammers swinging through the grass.

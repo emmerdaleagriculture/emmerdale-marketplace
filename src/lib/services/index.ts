@@ -26,10 +26,11 @@ export function cardFor(page: ServiceContent): HomeService {
 
 /**
  * Where a card's "about this job" link goes: its service page, or the
- * dedicated vertical for the one card that already has one (tractor hire).
+ * dedicated vertical for the cards that already have one (tractor hire, hay).
  */
 export function servicePagePath(cardSlug: string): string | null {
   if (cardSlug === 'tractor-hire') return '/tractor-hire';
+  if (cardSlug === 'hay-straw') return '/hay-bales';
   const page = SERVICE_PAGES.find((p) => p.card === cardSlug);
   return page ? `/services/${page.path}` : null;
 }
