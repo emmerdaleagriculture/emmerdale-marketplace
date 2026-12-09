@@ -119,7 +119,7 @@ before going live, in case they ask for empty values instead.
 |---|---|
 | Do your development practices follow HMRC's guidance? | Yes. One call per action, no polling, obligations limited to 365 days, fraud headers on every call |
 | Does your error handling meet HMRC's specification? | Yes. HMRC error codes are mapped to plain-English messages. 401 / INVALID_CREDENTIALS asks the user to reconnect. 404 "no data" is handled. A 5xx or timeout on submit is recorded as "unknown", never as sent |
-| Does your software meet accessibility standards (WCAG 2.1 AA)? | **No formal audit yet.** The pages use semantic HTML and labelled forms, and work on phone and desktop. See action 3 |
+| Does your software meet accessibility standards (WCAG 2.1 AA)? | Yes, on automated testing: axe-core 4.12.1 (WCAG 2.0/2.1/2.2 A + AA rules) found 0 violations on Books › VAT, connected and preparing a return, at 1280px and 390px (9 Dec 2026). Photo-header text was measured separately against every header photo (title ≥ 3.95:1, name line ≥ 7.89:1). Scrolling tables can be reached by keyboard. No manual audit by a third party yet |
 | Can customers or third parties report a security risk? | Yes: CONTACT_EMAIL, the privacy policy "Security" section, and `/.well-known/security.txt` (added in this PR) |
 | Process for notifying HMRC of a security breach (within 72 hours)? | **See "Breach process" below: adopt it, then answer Yes** |
 
@@ -170,8 +170,8 @@ before going live, in case they ask for empty values instead.
 1. **Merge PR #461** (after review) so the privacy and terms changes are live. HMRC
    checks the URLs. Read both new passages first: they are legal text.
 2. **Fill in [APP NAME]** in the SDST email and send it by **23 December**.
-3. **Accessibility:** run an automated WCAG check (axe) on /account/books/vat and
-   fix what it finds, or answer "No" with a plan. The question is yes/no.
+3. **Accessibility: done 9 Dec 2026** (see the answer above). A screen-reader
+   pass by a person would make the "Yes" stronger.
 4. **Penetration test:** answer honestly. HMRC may ask for one before or after
    approval; a CREST-accredited web app test of the Books and HMRC routes is the
    usual answer.

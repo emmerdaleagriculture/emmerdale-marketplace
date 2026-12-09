@@ -14,9 +14,12 @@
   text-align: center;
   color: #fff;
   font-family: var(--font-body-stack);
+  /* The flat 35% tint keeps the large title at 3:1 or better (WCAG AA for large
+     text) on the brightest photos; the name line has its own band below. */
   background:
     linear-gradient(180deg, rgba(4, 12, 6, 0.55) 0%, rgba(4, 12, 6, 0.15) 45%, rgba(4, 12, 6, 0) 70%),
     linear-gradient(0deg, rgba(4, 12, 6, 0.55) 0%, rgba(4, 12, 6, 0) 55%),
+    linear-gradient(rgba(4, 12, 6, 0.35), rgba(4, 12, 6, 0.35)),
     var(--hero-photo) var(--hero-at, center) / cover no-repeat,
     #1c3519;
 }
@@ -31,6 +34,13 @@
   width: auto;
 }
 .heroName {
+  /* Small text needs 4.5:1: a soft dark band, so the photo can stay bright. */
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(4, 12, 6, 0.45);
+  box-shadow: 0 0 12px 4px rgba(4, 12, 6, 0.3);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
   font-size: 11.5px;
   font-weight: 600;
