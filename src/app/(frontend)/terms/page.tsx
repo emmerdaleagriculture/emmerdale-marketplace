@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.21, 29 November 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.22, 9 December 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -317,6 +317,20 @@ export default function TermsPage() {
             sooner. Whether you are a Premium member is judged on the day we pay. Clauses 4 and 5
             still apply, including what happens when the customer raises a problem or their
             balance fails.
+          </p>
+          <p>
+            <strong>Premium: sending VAT returns to HMRC.</strong> Where it is offered to you,
+            Books can send your VAT returns to HMRC under Making Tax Digital. You connect it
+            yourself with your business&rsquo;s Government Gateway login, and you can disconnect
+            at any time. Books is the software you use to send your return: we are not your
+            agent or adviser, and we do not send anything to HMRC unless you tell Books to.
+            Before a return is sent you are shown its figures and HMRC&rsquo;s declaration; by
+            sending it you make that declaration to HMRC yourself, and the return is your
+            responsibility. The figures come from what is recorded in your books, so check them,
+            and any receipts not yet posted, before you send. Once sent, a return can only be
+            corrected by telling HMRC. If Books or HMRC is unavailable you must still send your
+            return on time by another means. How we handle the details involved is set out in
+            our privacy policy.
           </p>
           <p>
             <strong>Premium: Ask.</strong> Premium includes Ask, which answers questions about
