@@ -106,6 +106,69 @@ export function parseObligations(json: unknown): Obligation[] {
   return out.sort((a, b) => b.end.localeCompare(a.end));
 }
 
+// ── Looking back: a sent return, what's owed, payments ──────────────────────
+
+const isoDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+/** HMRC's pounds (a JSON number, 2dp) as whole pence, or null. */
+const toPence = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) : null);
+
+/**
+ * A return as HMRC holds it, in pence like Books' own boxes. Box 5 is what
+ * HMRC stores: the size of the difference, not its direction.
+ */
+export function parseViewedReturn(json: unknown): Boxes | null {
+  const o = json as Record<string, unknown> | null;
+  if (!o || typeof o !== 'object') return null;
+  const b = {
+    1: toPence(o.vatDueSales),
+    2: toPence(o.vatDueAcquisitions),
+    3: toPence(o.totalVatDue),
+    4: toPence(o.vatReclaimedCurrPeriod),
+    5: toPence(o.netVatDue),
+    6: toPence(o.totalValueSalesExVAT),
+    7: toPence(o.totalValuePurchasesExVAT),
+    8: toPence(o.totalValueGoodsSuppliedExVAT),
+    9: toPence(o.totalAcquisitionsExVAT),
+  };
+  return Object.values(b).every((v) => v !== null) ? (b as Boxes) : null;
+}
+
+/** Something HMRC says the business owes (or owed), amounts in pence. */
+export type Liability = { type: string; original: number; outstanding: number | null; due: string | null; from: string | null; to: string | null };
+
+export function parseLiabilities(json: unknown): Liability[] {
+  const list = (json as { liabilities?: unknown })?.liabilities;
+  if (!Array.isArray(list)) return [];
+  const out: Liability[] = [];
+  for (const l of list as Record<string, unknown>[]) {
+    const original = toPence(l?.originalAmount);
+    if (original === null || typeof l.type !== 'string') continue;
+    const period = (l.taxPeriod ?? {}) as Record<string, unknown>;
+    out.push({ type: l.type.slice(0, 60), original, outstanding: toPence(l.outstandingAmount), due: isoDate(l.due), from: isoDate(period.from), to: isoDate(period.to) });
+  }
+  // Newest first; anything without a due date last.
+  return out.sort((a, b) => (b.due ?? '').localeCompare(a.due ?? ''));
+}
+
+/** A payment HMRC has received, in pence. */
+export type Payment = { amount: number; received: string | null };
+
+export function parsePayments(json: unknown): Payment[] {
+  const list = (json as { payments?: unknown })?.payments;
+  if (!Array.isArray(list)) return [];
+  const out: Payment[] = [];
+  for (const p of list as Record<string, unknown>[]) {
+    const amount = toPence(p?.amount);
+    if (amount !== null) out.push({ amount, received: isoDate(p.received) });
+  }
+  return out.sort((a, b) => (b.received ?? '').localeCompare(a.received ?? ''));
+}
+
+/** The total still owed across liabilities, in pence (0 if nothing outstanding). */
+export function totalOutstanding(list: Liability[]): number {
+  return list.reduce((n, l) => n + (l.outstanding && l.outstanding > 0 ? l.outstanding : 0), 0);
+}
+
 // ── Fraud prevention headers (WEB_APP_VIA_SERVER) ───────────────────────────
 
 /** What the browser reports about itself (FraudCollector.tsx), as sent to the server. Untrusted. */

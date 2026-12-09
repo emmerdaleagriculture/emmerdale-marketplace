@@ -36,12 +36,17 @@ import {
   boxesKey,
   describeHmrcError,
   fraudHeaders,
+  parseLiabilities,
   parseObligations,
+  parsePayments,
+  parseViewedReturn,
   returnBody,
   vrnOf,
   type ClientInfo,
   type HmrcEnv,
+  type Liability,
   type Obligation,
+  type Payment,
 } from './hmrc';
 
 export type Connection = Database['public']['Tables']['books_hmrc_connections']['Row'];
@@ -229,7 +234,12 @@ type CallResult<T> =
   | { ok: true; data: T; headers: Headers }
   | { ok: false; reconnect?: boolean; code: string | null; message: string; status: number };
 
-async function call<T>(ledgerId: string, caller: Caller, path: (vrn: string) => string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<CallResult<T>> {
+async function call<T>(
+  ledgerId: string,
+  caller: Caller,
+  path: (vrn: string) => string,
+  init: { method?: 'GET' | 'POST'; body?: unknown; /** Sandbox only: HMRC's Gov-Test-Scenario. */ scenario?: string } = {},
+): Promise<CallResult<T>> {
   const c = await getConnection(ledgerId);
   if (!c) return { ok: false, reconnect: true, code: null, message: 'Not connected to HMRC.', status: 0 };
   const tok = await accessToken(c);
@@ -240,6 +250,7 @@ async function call<T>(ledgerId: string, caller: Caller, path: (vrn: string) => 
       Accept: ACCEPT,
       Authorization: `Bearer ${tok.token}`,
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init.scenario && c.environment === 'sandbox' ? { 'Gov-Test-Scenario': init.scenario } : {}),
       ...(await headersFor(caller)),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
@@ -286,6 +297,53 @@ export async function obligations(ledgerId: string, caller: Caller, today: strin
     }
   }
   return { ok: true, list };
+}
+
+const NO_DATA = new Set(['NOT_FOUND', 'MATCHING_RESOURCE_NOT_FOUND']);
+
+/** A return already sent for this period, as HMRC holds it. */
+export async function viewReturn(
+  ledgerId: string,
+  caller: Caller,
+  periodKey: string,
+): Promise<{ ok: true; boxes: Boxes } | { ok: false; reconnect?: boolean; notFound?: boolean; message: string }> {
+  if (!/^[A-Za-z0-9#]{4}$/.test(periodKey)) return { ok: false, message: 'That isn’t a VAT period HMRC knows.' };
+  const r = await call<unknown>(ledgerId, caller, (vrn) => `/organisations/vat/${vrn}/returns/${encodeURIComponent(periodKey)}`);
+  if (!r.ok) {
+    if (r.status === 404 && (!r.code || NO_DATA.has(r.code))) return { ok: false, notFound: true, message: 'HMRC couldn’t find a return for this period.' };
+    return { ok: false, reconnect: r.reconnect, message: r.message };
+  }
+  const boxes = parseViewedReturn(r.data);
+  return boxes ? { ok: true, boxes } : { ok: false, message: 'HMRC sent back a return Books couldn’t read.' };
+}
+
+/**
+ * What HMRC says is owed and what it has received over the last year (its
+ * limit is 365 days). In the sandbox, HMRC_SANDBOX_SCENARIOS=1 asks for its
+ * canned 2017 examples, since a test business otherwise has neither.
+ */
+export async function vatAccount(
+  ledgerId: string,
+  caller: Caller,
+  today: string,
+): Promise<{ ok: true; liabilities: Liability[]; payments: Payment[] } | { ok: false; reconnect?: boolean; message: string }> {
+  const from = new Date(`${today}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 364);
+  const yearAgo = from.toISOString().slice(0, 10);
+  const canned = hmrcEnv() === 'sandbox' && process.env.HMRC_SANDBOX_SCENARIOS === '1';
+  const range = (f: string, t: string) => new URLSearchParams({ from: f, to: t });
+  const [l, p] = await Promise.all([
+    call<unknown>(ledgerId, caller, (vrn) => `/organisations/vat/${vrn}/liabilities?${canned ? range('2017-04-05', '2017-12-21') : range(yearAgo, today)}`, {
+      scenario: canned ? 'MULTIPLE_LIABILITIES' : undefined,
+    }),
+    call<unknown>(ledgerId, caller, (vrn) => `/organisations/vat/${vrn}/payments?${canned ? range('2017-02-27', '2017-12-21') : range(yearAgo, today)}`, {
+      scenario: canned ? 'MULTIPLE_PAYMENTS' : undefined,
+    }),
+  ]);
+  // No liabilities or payments in the range comes back as a 404.
+  const empty = (r: CallResult<unknown>) => !r.ok && r.status === 404 && (!r.code || NO_DATA.has(r.code));
+  for (const r of [l, p]) if (!r.ok && !empty(r)) return { ok: false, reconnect: r.reconnect, message: r.message };
+  return { ok: true, liabilities: l.ok ? parseLiabilities(l.data) : [], payments: p.ok ? parsePayments(p.data) : [] };
 }
 
 /**

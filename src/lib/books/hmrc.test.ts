@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorizeUrl, boxesKey, fraudHeaders, parseClientInfo, parseObligations, returnBody, utcOffset, vrnOf } from './hmrc';
+import { authorizeUrl, boxesKey, fraudHeaders, parseClientInfo, parseLiabilities, parseObligations, parsePayments, parseViewedReturn, returnBody, totalOutstanding, utcOffset, vrnOf } from './hmrc';
 import type { Boxes } from './vatReturn';
 
 const boxes = (o: Partial<Boxes>): Boxes => ({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, ...o });
@@ -129,5 +129,39 @@ describe('fraud headers', () => {
     const none = fraudHeaders(parseClientInfo(raw)!, { clientIp: null, ipAt: new Date(), vendorIp: null, userIds: { id: 'u' }, productName: 'P', version: '1' });
     expect(none['Gov-Client-Public-IP']).toBeUndefined();
     expect(none['Gov-Vendor-Forwarded']).toBeUndefined();
+  });
+});
+
+describe('looking back', () => {
+  it('reads a sent return into pence, round-tripping what we sent', () => {
+    const sent = returnBody('18A2', boxes({ 1: 1635, 3: 1635, 4: 7086, 5: -5451, 6: 8100, 7: 35400 }));
+    const back = parseViewedReturn({ ...sent, finalised: undefined });
+    expect(back).toEqual(boxes({ 1: 1635, 3: 1635, 4: 7086, 5: 5451, 6: 8100, 7: 35400 }));
+    expect(parseViewedReturn({ vatDueSales: 1 })).toBeNull();
+    expect(parseViewedReturn(null)).toBeNull();
+  });
+
+  it('reads liabilities, newest first, and totals what is outstanding', () => {
+    const list = parseLiabilities({
+      liabilities: [
+        { taxPeriod: { from: '2017-01-01', to: '2017-03-31' }, type: 'VAT Return Debit Charge', originalAmount: 463872, outstandingAmount: 463872, due: '2017-05-07' },
+        { type: 'VAT CA Charge', originalAmount: 8493.38, outstandingAmount: 7600.04, due: '2017-08-01' },
+        { type: 'VAT OA Debit Charge', originalAmount: 15.3 },
+        { type: 'junk' },
+      ],
+    });
+    expect(list.map((l) => l.due)).toEqual(['2017-08-01', '2017-05-07', null]);
+    expect(list[1]).toEqual({ type: 'VAT Return Debit Charge', original: 46387200, outstanding: 46387200, due: '2017-05-07', from: '2017-01-01', to: '2017-03-31' });
+    expect(list[2].outstanding).toBeNull();
+    expect(totalOutstanding(list)).toBe(46387200 + 760004);
+    expect(parseLiabilities({})).toEqual([]);
+  });
+
+  it('reads payments, newest first, keeping pence exact', () => {
+    const list = parsePayments({ payments: [{ amount: 0.07, received: '2017-02-11' }, { amount: 1534.65, received: '2017-03-11' }, { amount: 'x' }] });
+    expect(list).toEqual([
+      { amount: 153465, received: '2017-03-11' },
+      { amount: 7, received: '2017-02-11' },
+    ]);
   });
 });

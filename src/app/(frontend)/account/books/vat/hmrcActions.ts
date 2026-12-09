@@ -9,7 +9,8 @@ import { createClient } from '@/lib/supabase/server';
 import { isAppRequest } from '@/lib/appMode.server';
 import { requireBooksWriter, type Ledger } from '@/lib/books/server';
 import { todayUk } from '@/lib/books/period';
-import { parseClientInfo, type Obligation } from '@/lib/books/hmrc';
+import { parseClientInfo, type Liability, type Obligation, type Payment } from '@/lib/books/hmrc';
+import type { Boxes } from '@/lib/books/vatReturn';
 import {
   checkFraudHeaders,
   connectUrl,
@@ -19,7 +20,9 @@ import {
   OAUTH_COOKIE,
   OAUTH_PATH,
   submitReturn,
+  vatAccount,
   vatFilingAvailable,
+  viewReturn,
   type Caller,
 } from '@/lib/books/hmrc.server';
 
@@ -86,6 +89,40 @@ export async function loadObligationsAction(clientJson: string): Promise<Obligat
     return r.ok ? { ...r, headerCheck } : { ok: false, error: r.message, reconnect: r.reconnect };
   } catch (err) {
     console.error('[books/hmrc] obligations failed', { ledgerId: g.ledger.id, error: err instanceof Error ? err.message : err });
+    return { ok: false, error: 'HMRC couldn’t be reached. Try again in a minute.' };
+  }
+}
+
+export type ViewReturnState = { ok: true; boxes: Boxes } | { ok: false; error: string; reconnect?: boolean };
+
+/** A return already sent, as HMRC holds it. */
+export async function viewReturnAction(clientJson: string, periodKey: string): Promise<ViewReturnState> {
+  const g = await gate();
+  if ('error' in g) return { ok: false, error: g.error };
+  const caller = await callerFrom(clientJson, g.userId, g.email);
+  if (!caller) return { ok: false, error: NO_CLIENT };
+  try {
+    const r = await viewReturn(g.ledger.id, caller, periodKey);
+    return r.ok ? r : { ok: false, error: r.message, reconnect: r.reconnect };
+  } catch (err) {
+    console.error('[books/hmrc] view return failed', { ledgerId: g.ledger.id, periodKey, error: err instanceof Error ? err.message : err });
+    return { ok: false, error: 'HMRC couldn’t be reached. Try again in a minute.' };
+  }
+}
+
+export type AccountState = { ok: true; liabilities: Liability[]; payments: Payment[] } | { ok: false; error: string; reconnect?: boolean };
+
+/** What HMRC says is owed, and the payments it has had, over the last year. */
+export async function loadVatAccountAction(clientJson: string): Promise<AccountState> {
+  const g = await gate();
+  if ('error' in g) return { ok: false, error: g.error };
+  const caller = await callerFrom(clientJson, g.userId, g.email);
+  if (!caller) return { ok: false, error: NO_CLIENT };
+  try {
+    const r = await vatAccount(g.ledger.id, caller, todayUk());
+    return r.ok ? r : { ok: false, error: r.message, reconnect: r.reconnect };
+  } catch (err) {
+    console.error('[books/hmrc] account failed', { ledgerId: g.ledger.id, error: err instanceof Error ? err.message : err });
     return { ok: false, error: 'HMRC couldn’t be reached. Try again in a minute.' };
   }
 }
