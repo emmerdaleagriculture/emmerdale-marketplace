@@ -83,7 +83,10 @@ export function boxesKey(b: Boxes): string {
 
 // ── Obligations ─────────────────────────────────────────────────────────────
 
-export type Obligation = { start: string; end: string; due: string; status: 'O' | 'F'; periodKey: string; received?: string };
+export type Obligation = { start: string; end: string; due: string; status: 'O' | 'F'; periodKey: string; received?: string;
+  /** Set from our own records: a return for this period was sent from Books. */
+  fromBooks?: 'accepted' | 'sending';
+};
 
 export function parseObligations(json: unknown): Obligation[] {
   const list = (json as { obligations?: unknown })?.obligations;

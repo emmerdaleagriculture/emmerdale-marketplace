@@ -268,7 +268,24 @@ export async function obligations(ledgerId: string, caller: Caller, today: strin
     if (r.status === 404 && (r.code === 'NOT_FOUND' || r.code === 'MATCHING_RESOURCE_NOT_FOUND')) return { ok: true, list: [] };
     return { ok: false, reconnect: r.reconnect, message: r.message };
   }
-  return { ok: true, list: parseObligations(r.data) };
+  const list = parseObligations(r.data);
+  // HMRC can take a while to mark a period fulfilled (and its test service never
+  // does), so a period with an accepted or in-flight return from Books counts as sent.
+  const open = list.filter((o) => o.status === 'O').map((o) => o.periodKey);
+  if (open.length) {
+    const { data } = await createServiceRoleClient()
+      .from('books_vat_submissions')
+      .select('period_key, status')
+      .eq('ledger_id', ledgerId)
+      .eq('environment', hmrcEnv())
+      .in('status', ['sending', 'accepted'])
+      .in('period_key', open);
+    for (const s of data ?? []) {
+      const o = list.find((x) => x.periodKey === s.period_key);
+      if (o) o.fromBooks = s.status === 'accepted' ? 'accepted' : 'sending';
+    }
+  }
+  return { ok: true, list };
 }
 
 /**

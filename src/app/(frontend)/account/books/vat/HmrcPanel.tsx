@@ -128,9 +128,21 @@ function ObligationRow({ o, selected }: { o: Obligation; selected: boolean }) {
         {ukDate(o.start)} to {ukDate(o.end)}
       </td>
       <td>{ukDate(o.due)}</td>
-      <td>{o.status === 'F' ? `Sent${o.received ? ` ${ukDate(o.received)}` : ''}` : ended ? (o.due < today ? 'Overdue' : 'Ready to send') : 'Not ended yet'}</td>
       <td>
-        {o.status === 'O' && ended && !selected && (
+        {o.status === 'F'
+          ? `Sent${o.received ? ` ${ukDate(o.received)}` : ''}`
+          : o.fromBooks === 'accepted'
+            ? 'Sent from Books'
+            : o.fromBooks === 'sending'
+              ? 'Sending…'
+              : ended
+                ? o.due < today
+                  ? 'Overdue'
+                  : 'Ready to send'
+                : 'Not ended yet'}
+      </td>
+      <td>
+        {o.status === 'O' && !o.fromBooks && ended && !selected && (
           <Link className={s.link} href={href}>
             Prepare return →
           </Link>
