@@ -116,7 +116,7 @@ export function HmrcObligations({ vrn, sandbox, selected }: { vrn: string; sandb
       {obs && !obs.ok && <p className={f.error}>{obs.error}</p>}
       {obs?.ok && obs.list.length === 0 && <p className={m.fine}>HMRC has no VAT periods for the last 12 months.</p>}
       {obs?.ok && obs.list.length > 0 && (
-        <div className={m.tableWrap}>
+        <div className={m.tableWrap} tabIndex={0} role="region" aria-label="VAT periods from HMRC">
           <table className={m.table}>
             <thead>
               <tr>
@@ -207,7 +207,7 @@ function SentReturn({ boxes }: { boxes: Boxes }) {
     return k >= 6 ? formatPence(v).replace(/\.\d\d$/, '') : formatPence(v);
   };
   return (
-    <div className={m.tableWrap}>
+    <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Return sent to HMRC">
       <table className={m.table}>
         <tbody>
           {keys.map((k) => (
@@ -243,7 +243,7 @@ function VatAccount({ account }: { account: AccountState | null }) {
         These are HMRC’s figures for the last 12 months. A payment can take a few days to show.
       </p>
       {liabilities.length > 0 && (
-        <div className={m.tableWrap}>
+        <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Amounts HMRC says are owed">
           <table className={m.table}>
             <thead>
               <tr>
@@ -272,7 +272,7 @@ function VatAccount({ account }: { account: AccountState | null }) {
         {payments.length ? 'Payments HMRC has received:' : 'HMRC has no payments from you in the last 12 months.'}
       </p>
       {payments.length > 0 && (
-        <div className={m.tableWrap}>
+        <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Payments HMRC has received">
           <table className={m.table}>
             <thead>
               <tr>

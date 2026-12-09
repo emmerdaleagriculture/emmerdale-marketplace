@@ -173,7 +173,7 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
           <Link href="/account/books/journal">journal</Link> and post again to include the VAT.
         </div>
       )}
-      <div className={m.tableWrap}>
+      <div className={m.tableWrap} tabIndex={0} role="region" aria-label="VAT return boxes">
         <table className={m.table}>
           <tbody>
             {(Object.keys(BOX_LABELS) as unknown as (keyof Boxes)[]).map((k) => (
@@ -219,7 +219,7 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
       {detail.length > 0 && (
         <details className={m.tableToggle} style={{ marginTop: 20 }}>
           <summary>The {detail.length} entries behind these figures</summary>
-          <div className={m.tableWrap} style={{ marginTop: 10 }}>
+          <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Entries behind these figures" style={{ marginTop: 10 }}>
             <table className={m.table}>
               <thead>
                 <tr>
@@ -255,7 +255,7 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
       {submissions.length > 0 && (
         <details className={m.tableToggle} style={{ marginTop: 20 }}>
           <summary>Returns sent to HMRC from Books</summary>
-          <div className={m.tableWrap} style={{ marginTop: 10 }}>
+          <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Returns sent to HMRC from Books" style={{ marginTop: 10 }}>
             <table className={m.table}>
               <thead>
                 <tr>
