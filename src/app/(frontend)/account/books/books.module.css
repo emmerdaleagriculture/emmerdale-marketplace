@@ -61,7 +61,8 @@
   text-decoration: none;
 }
 .shortcuts a[aria-current='page'] {
-  color: var(--jd-green);
+  /* jd-green on the wash is 4.08:1; the darker green passes WCAG AA. */
+  color: var(--jd-green-dark);
   background: var(--green-wash-strong);
   font-weight: 600;
 }

@@ -126,6 +126,7 @@ export function JobTicker({ className }: { className?: string }) {
     <div
       ref={outer}
       className={`${styles.ticker} ${className ?? ''}`}
+      role="region"
       aria-label="Latest jobs"
       data-ready={width > 0 || undefined}
     >

@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <Breadcrumb tone="light" items={[{ label: 'Privacy policy' }]} />
           <h1>Privacy policy</h1>
           <p className={l.updated}>
-            <strong>Version 2.3, 24 November 2026</strong>
+            <strong>Version 2.4, 9 December 2026</strong>
           </p>
 
           <h2>Who we are</h2>
@@ -188,6 +188,40 @@ export default function PrivacyPage() {
             job forms are protected by Cloudflare Turnstile, which checks you are not a bot. We
             use an error-monitoring service that is configured not to collect your details
             with an error report.
+          </p>
+          <p>
+            To tell us about a security problem with the site or your account, email{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We aim to reply within two
+            working days. If a breach affects your data we will tell you, and the authorities
+            we are required to tell, without undue delay.
+          </p>
+
+          <h2>Sending VAT returns to HMRC (Books)</h2>
+          <p>
+            Premium members who are VAT registered can send their VAT returns to HM Revenue
+            &amp; Customs (HMRC) from Books, under HMRC&rsquo;s Making Tax Digital rules. You
+            connect Books to HMRC yourself, by signing in with your business&rsquo;s own
+            Government Gateway login on HMRC&rsquo;s website. We never see or store that login.
+            HMRC gives us a key that lets Books see your VAT periods, returns, amounts owed and
+            payments, and send returns you choose to send. We store the key encrypted, use it
+            only when you ask Books to do something with HMRC, and delete it when you
+            disconnect. HMRC withdraws it after 18 months, and you can also withdraw it from
+            your HMRC account.
+          </p>
+          <p>
+            When you send a return, we send HMRC your VAT number and the nine figures of the
+            return, and keep a copy of what was sent and HMRC&rsquo;s receipt with your books.
+            The law requires us to send HMRC some details with every request, to help it
+            prevent fraud: your IP address, a random identifier your browser keeps for Books,
+            your browser&rsquo;s description of itself, your screen and window sizes, your time
+            zone, your account identifier and email address with us, our server&rsquo;s IP
+            address, and the version of Books. We send these to HMRC only and do not keep them.
+            HMRC is a separate controller of what it receives; see{' '}
+            <a href="https://www.gov.uk/government/organisations/hm-revenue-customs/about/personal-information-charter">
+              HMRC&rsquo;s personal information charter
+            </a>
+            . The legal basis is our contract with you, and HMRC&rsquo;s fraud prevention rules
+            (legal obligation) for the extra details.
           </p>
 
           <h2>Cookies and tracking</h2>

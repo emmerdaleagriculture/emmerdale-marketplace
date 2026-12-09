@@ -21,6 +21,10 @@ import kit from '@/components/app/appKit.module.css';
 import s from '../books.module.css';
 import { BooksFrame } from '../BooksFrame';
 import { PreRegForm } from './PreRegForm';
+import { HmrcConnect, HmrcObligations, SubmitVatForm } from './HmrcPanel';
+import { createClient } from '@/lib/supabase/server';
+import { boxesKey, describeHmrcError } from '@/lib/books/hmrc';
+import { getConnection, hmrcEnv, hmrcReady, listSubmissions, vatFilingAvailable, type VatSubmission } from '@/lib/books/hmrc.server';
 
 export const metadata: Metadata = { title: 'VAT', robots: { index: false, follow: false } };
 
@@ -34,7 +38,7 @@ function addYears(iso: string, n: number) {
  * pre-registration reclaim. Not registered: turnover against the threshold
  * and the VAT that could be reclaimed on registering.
  */
-export default async function VatPage({ searchParams }: { searchParams: Promise<{ q?: string; from?: string; to?: string; prereg?: string }> }) {
+export default async function VatPage({ searchParams }: { searchParams: Promise<{ q?: string; from?: string; to?: string; prereg?: string; hmrc?: string; sent?: string; hmrc_connect?: string }> }) {
   const access = await loadLedger('/account/books/vat');
   const l = access.ledger;
   const sp = await searchParams;
@@ -101,9 +105,34 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
 
   const candidates = reg && !prereg ? preRegCandidates(await purchasesWithAccount(l.id, addYears(reg, -4), reg), reg) : [];
 
+  // Sending the return to HMRC (hmrc.server.ts): the owner's own books, released to them, on the website.
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
+  const filing = hmrcReady() && (await vatFilingAvailable(l, user?.email, { app: access.app, own: !access.viewing && access.canEdit }));
+  const [connection, submissions] = filing ? await Promise.all([getConnection(l.id), listSubmissions(l.id)]) : [null, [] as VatSubmission[]];
+  const periodKey = filing && connection && sp.hmrc && /^[A-Za-z0-9#]{4}$/.test(sp.hmrc) && isIsoDate(sp.from) && isIsoDate(sp.to) ? sp.hmrc : null;
+  const alreadySent = periodKey ? submissions.find((x) => x.period_key === periodKey && x.environment === connection!.environment && (x.status === 'accepted' || x.status === 'sending')) : undefined;
+  const sent = sp.sent ? submissions.find((x) => x.id === sp.sent) : undefined;
+
   return (
     <BooksFrame access={access} title="VAT return" tab="vat" crumb="VAT">
       {sp.prereg && <p className={s.notice}>Pre-registration reclaim posted. It’s in box 4 of your first return.</p>}
+      {sent?.status === 'accepted' && <SentNotice x={sent} />}
+      {sp.hmrc_connect === 'connected' && <p className={s.notice}>Connected to HMRC.</p>}
+      {sp.hmrc_connect === 'cancelled' && <p className={s.readOnly}>You didn’t allow access at HMRC, so nothing was connected.</p>}
+      {sp.hmrc_connect === 'failed' && <p className={s.readOnly}>Connecting to HMRC didn’t work. Please try again.</p>}
+      {filing && (
+        <section style={{ marginBottom: 24 }}>
+          <h2 className={m.h2}>Send to HMRC</h2>
+          {connection && !connection.needs_reconnect && connection.environment === hmrcEnv() ? (
+            <HmrcObligations vrn={connection.vrn} sandbox={connection.environment === 'sandbox'} selected={periodKey} />
+          ) : (
+            <HmrcConnect reconnect={Boolean(connection)} />
+          )}
+        </section>
+      )}
+      {periodKey && <h2 className={m.h2}>Return for {ukDate(sp.from!)} to {ukDate(sp.to!)}</h2>}
       <form className={s.filters} method="get">
         <label>
           Quarter
@@ -144,7 +173,7 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
           <Link href="/account/books/journal">journal</Link> and post again to include the VAT.
         </div>
       )}
-      <div className={m.tableWrap}>
+      <div className={m.tableWrap} tabIndex={0} role="region" aria-label="VAT return boxes">
         <table className={m.table}>
           <tbody>
             {(Object.keys(BOX_LABELS) as unknown as (keyof Boxes)[]).map((k) => (
@@ -157,6 +186,14 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
           </tbody>
         </table>
       </div>
+      {periodKey &&
+        (alreadySent ? (
+          <p className={s.notice}>This return was sent to HMRC on {ukDate(alreadySent.created_at.slice(0, 10))}.</p>
+        ) : to >= today ? (
+          <p className={s.readOnly}>This period hasn’t ended yet. You can send it from {ukDate(nextDay(to))}.</p>
+        ) : (
+          <SubmitVatForm periodKey={periodKey} shown={boxesKey(boxes)} label={`${ukDate(from)} to ${ukDate(to)}`} />
+        ))}
       <p className={m.fine}>
         Download:{' '}
         <a className={s.link} href={`/account/books/vat.csv?${q}&type=summary`}>
@@ -170,7 +207,8 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
         <a className={s.link} href={`/account/books/vat.csv?${q}&type=tinytax`}>
           for TinyTax MTD VAT
         </a>
-        . Books doesn’t file returns with HMRC itself: give these to your accountant, or upload the TinyTax file at{' '}
+        .{' '}
+        {filing ? 'Or give these to your accountant' : 'Books doesn’t file returns with HMRC itself: give these to your accountant'}, or upload the TinyTax file at{' '}
         <a className={s.link} href="https://tinytax.co.uk/mtd-vat" target="_blank" rel="noopener noreferrer">
           TinyTax MTD VAT
         </a>{' '}
@@ -181,7 +219,7 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
       {detail.length > 0 && (
         <details className={m.tableToggle} style={{ marginTop: 20 }}>
           <summary>The {detail.length} entries behind these figures</summary>
-          <div className={m.tableWrap} style={{ marginTop: 10 }}>
+          <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Entries behind these figures" style={{ marginTop: 10 }}>
             <table className={m.table}>
               <thead>
                 <tr>
@@ -214,6 +252,37 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
         </details>
       )}
 
+      {submissions.length > 0 && (
+        <details className={m.tableToggle} style={{ marginTop: 20 }}>
+          <summary>Returns sent to HMRC from Books</summary>
+          <div className={m.tableWrap} tabIndex={0} role="region" aria-label="Returns sent to HMRC from Books" style={{ marginTop: 10 }}>
+            <table className={m.table}>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Sent</th>
+                  <th>Outcome</th>
+                  <th className={m.num}>Box 5</th>
+                </tr>
+              </thead>
+              <tbody>
+                {submissions.map((x) => (
+                  <tr key={x.id}>
+                    <td>
+                      {ukDate(x.period_start)} to {ukDate(x.period_end)}
+                      {x.environment === 'sandbox' ? ' (test)' : ''}
+                    </td>
+                    <td>{ukDate(x.created_at.slice(0, 10))}</td>
+                    <td style={{ whiteSpace: 'normal' }}>{outcome(x)}</td>
+                    <td className={m.num}>{netLine(x)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
       {reg && !prereg && access.canEdit && (
         <>
           <h2 className={m.h2}>Reclaim VAT from before you registered</h2>
@@ -237,5 +306,49 @@ export default async function VatPage({ searchParams }: { searchParams: Promise<
         </p>
       )}
     </BooksFrame>
+  );
+}
+
+function nextDay(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+type Receipt = { formBundleNumber?: string; chargeRefNumber?: string; paymentIndicator?: string; processingDate?: string };
+type Sent = { totalVatDue?: number; vatReclaimedCurrPeriod?: number; netVatDue?: number };
+
+/** Box 5 as sent: to pay, or to come back. */
+function netLine(x: VatSubmission) {
+  const b = x.body as Sent;
+  if (b.netVatDue == null) return '';
+  const back = (b.vatReclaimedCurrPeriod ?? 0) > (b.totalVatDue ?? 0);
+  return `${formatPence(Math.round(b.netVatDue * 100))}${back ? ' back' : ''}`;
+}
+
+function outcome(x: VatSubmission) {
+  const r = (x.receipt ?? {}) as Receipt;
+  if (x.status === 'accepted') return `Received by HMRC, reference ${r.formBundleNumber ?? '—'}`;
+  if (x.status === 'sending') return 'Sending…';
+  if (x.status === 'unknown') return 'No clear answer from HMRC: check whether the period still shows as open';
+  return `Not accepted: ${x.error ?? describeHmrcError(x.error_code)}`;
+}
+
+function SentNotice({ x }: { x: VatSubmission }) {
+  const r = (x.receipt ?? {}) as Receipt;
+  const b = x.body as Sent;
+  const back = (b.vatReclaimedCurrPeriod ?? 0) > (b.totalVatDue ?? 0);
+  const amount = formatPence(Math.round((b.netVatDue ?? 0) * 100));
+  return (
+    <div className={s.notice}>
+      <b>HMRC has your VAT return</b> for {ukDate(x.period_start)} to {ukDate(x.period_end)}
+      {x.environment === 'sandbox' ? ' (HMRC test service)' : ''}. Reference {r.formBundleNumber ?? '—'}
+      {r.chargeRefNumber ? `, payment reference ${r.chargeRefNumber}` : ''}.{' '}
+      {b.netVatDue === 0
+        ? 'Nothing to pay.'
+        : back
+          ? `HMRC owes you ${amount}.`
+          : `${amount} to pay${x.due ? ` by ${ukDate(x.due)}` : ''}${r.paymentIndicator === 'DD' ? ' (HMRC will take it by Direct Debit)' : ''}.`}
+    </div>
   );
 }

@@ -1937,6 +1937,18 @@ export type Database = {
         }
         Relationships: []
       }
+      books_hmrc_connections: {
+        Row: { ledger_id: string; environment: string; vrn: string; tokens: string; scope: string | null; access_expires_at: string; refresh_expires_at: string; needs_reconnect: boolean; connected_by: string | null; connected_at: string; updated_at: string }
+        Insert: { ledger_id: string; environment: string; vrn: string; tokens: string; scope?: string | null; access_expires_at: string; refresh_expires_at: string; needs_reconnect?: boolean; connected_by?: string | null; connected_at?: string; updated_at?: string }
+        Update: { ledger_id?: string; environment?: string; vrn?: string; tokens?: string; scope?: string | null; access_expires_at?: string; refresh_expires_at?: string; needs_reconnect?: boolean; connected_by?: string | null; connected_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      books_vat_submissions: {
+        Row: { id: string; ledger_id: string; environment: string; vrn: string; period_key: string; period_start: string; period_end: string; due: string | null; status: string; body: Json; receipt: Json | null; error: string | null; error_code: string | null; declared_at: string; submitted_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; ledger_id: string; environment: string; vrn: string; period_key: string; period_start: string; period_end: string; due?: string | null; status?: string; body: Json; receipt?: Json | null; error?: string | null; error_code?: string | null; declared_at: string; submitted_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; ledger_id?: string; environment?: string; vrn?: string; period_key?: string; period_start?: string; period_end?: string; due?: string | null; status?: string; body?: Json; receipt?: Json | null; error?: string | null; error_code?: string | null; declared_at?: string; submitted_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       books_mileage_trips: {
         Row: {
           id: number
