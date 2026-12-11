@@ -1,16 +1,12 @@
 import type { Metadata } from 'next';
 import { formatGBP } from '@/lib/sealedQuotes/money';
-import { HOME_SPLIT_ENABLED } from '@/lib/homeSplit';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
 import { refreshAbTestsAction } from './actions';
 import {
   bookingRatePValue,
   emptyArm,
-  getHomeSplit,
   getMarkupTest,
-  twoProportionPValue,
-  type HomeArm,
   type MarkupArm,
 } from './data';
 
@@ -22,14 +18,13 @@ const gbp = (pence: number | null | undefined) => (pence == null ? '—' : forma
 const pct = (num: number, den: number) => (den > 0 ? `${Math.round((100 * num) / den)}%` : '—');
 
 export default async function AbTestsPage() {
-  const [homeR, markupR] = await Promise.allSettled([getHomeSplit(), getMarkupTest()]);
-  const failures = [homeR, markupR]
+  const [markupR] = await Promise.allSettled([getMarkupTest()]);
+  const failures = [markupR]
     .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
     .map((r) => (r.reason instanceof Error ? r.reason.message : String(r.reason)));
-  const hs = homeR.status === 'fulfilled' ? homeR.value.data : null;
   const mt = markupR.status === 'fulfilled' ? markupR.value.data : null;
   // The oldest reading on the page is the one worth stating.
-  const ats = [homeR, markupR].flatMap((r) => (r.status === 'fulfilled' ? [r.value.at] : [])).sort();
+  const ats = [markupR].flatMap((r) => (r.status === 'fulfilled' ? [r.value.at] : [])).sort();
   const asOf = ats.length
     ? new Date(ats[0]).toLocaleString('en-GB', {
         timeZone: 'Europe/London',
@@ -57,54 +52,7 @@ export default async function AbTestsPage() {
       {failures.map((f) => (
         <div key={f} className={s.empty}>Could not load a test: {f}.</div>
       ))}
-
-      {/* ── Home hero split test ─────────────────────────────────────── */}
-      {hs && (() => {
-        const arms = (['a', 'b'] as const).map((k) => hs.arms[k]);
-        const [a, b] = arms;
-        // Read on the outcome that matters, a job sent; fall back to quotes
-        // started while sends are too few to say anything.
-        const read = (x: HomeArm, ad: boolean) => (ad ? [x.ad_sent, x.ad_visits] : [x.sent, x.visits]);
-        const pv = a && b && a.visits >= 100 && b.visits >= 100
-          ? twoProportionPValue(read(a, false)[0], read(a, false)[1], read(b, false)[0], read(b, false)[1])
-          : null;
-        const row = (label: string, f: (x: HomeArm) => React.ReactNode) => (
-          <tr key={label}>
-            <td>{label}</td>
-            {arms.map((x, i) => <td key={i}>{x ? f(x) : '—'}</td>)}
-          </tr>
-        );
-        const of = (num: number, den: number) => `${n(num)} (${pct(num, den)})`;
-        return (
-          <>
-            <div className={s.sectionLabel}>
-              Home page split test, phones{HOME_SPLIT_ENABLED ? '' : ' (stopped)'} · last {hs.days} days
-              {hs.since ? ` · since ${new Date(hs.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}
-            </div>
-            <p className={s.sub}>
-              A is the hero as it was. B puts the quote form under a smaller headline, with the intro and promises
-              below it. Same header, photo and yellow banner. A visit is one browser tab; desktop, the app and signed-in visitors
-              are not in the test.
-              {pv != null
-                ? ` On jobs sent, the chance the arms are really the same is ${pv < 0.001 ? 'under 0.1%' : `${Math.round(pv * 100)}%`}${pv < 0.05 ? ', a difference you can act on' : ', not enough to call yet'}.`
-                : ' A reading on jobs sent needs 100 visits in each arm.'}
-              {!hs.arms.a && !hs.arms.b && ' No visits recorded in the test yet.'}
-            </p>
-            <AdminTable head={['', 'A: as it was', 'B: form first']}>
-              {row('Phone visits', (x) => n(x.visits))}
-              {row('Saw the quote form', (x) => of(x.saw_form, x.visits))}
-              {row('Started a quote', (x) => of(x.started, x.visits))}
-              {row('Sent a job', (x) => of(x.sent, x.visits))}
-              {row('Median scroll depth', (x) => (x.median_depth == null ? '—' : `${Math.round(x.median_depth)}%`))}
-              {row('From ads: visits', (x) => n(x.ad_visits))}
-              {row('From ads: saw the form', (x) => of(x.ad_saw_form, x.ad_visits))}
-              {row('From ads: started a quote', (x) => of(x.ad_started, x.ad_visits))}
-              {row('From ads: sent a job', (x) => of(x.ad_sent, x.ad_visits))}
-            </AdminTable>
-          </>
-        );
-      })()}
-
+      {mt && !(mt.enabled || mt.arms.a || mt.arms.b) && <div className={s.empty}>No tests running.</div>}
 
       {/* ── Commission split test ────────────────────────────────────── */}
       {mt && (mt.enabled || mt.arms.a || mt.arms.b) && (() => {
