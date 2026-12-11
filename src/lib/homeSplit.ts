@@ -17,7 +17,10 @@
  * nothing more is recorded with an arm. To ship B, move its CSS into the
  * base rules and delete this file.
  */
-export const HOME_SPLIT_ENABLED = true;
+// Stopped 11 Dec 2026: B (form first) shipped to every phone in
+// home.module.css. Kept so Admin › A/B tests can still show the recorded
+// visits until page_events prunes them (90 days).
+export const HOME_SPLIT_ENABLED = false;
 
 const KEY = 'ea_home_ab';
 /** The site's phone breakpoint (home.module.css uses the same 767px). */

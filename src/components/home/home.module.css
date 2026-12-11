@@ -1394,38 +1394,40 @@
   color: var(--green);
 }
 
-/* Hero split test, arm B, phones only (src/lib/homeSplit.ts): the form
-   straight under a smaller headline, the standfirst and promises after it.
-   The text column dissolves into the grid so its children can be reordered
-   around the widget without touching the markup arm A uses. */
+/* Phones: the form straight under a smaller headline, the standfirst and
+   promises after it. This was arm B of the hero split test (22 Nov – 11 Dec
+   2026, src/lib/homeSplit.ts) and ships to every phone visitor; the app keeps
+   the original order (it was never in the test). The text column dissolves
+   into the grid so its children can be reordered around the widget without
+   touching the markup the desktop layout uses. */
 @media (max-width: 767px) {
-  :global(html[data-home-ab='b']) .hero {
+  :global(html:not([data-app])) .hero {
     padding-top: 20px;
   }
-  :global(html[data-home-ab='b']) .heroGrid {
+  :global(html:not([data-app])) .heroGrid {
     gap: 16px;
   }
-  :global(html[data-home-ab='b']) .heroText {
+  :global(html:not([data-app])) .heroText {
     display: contents;
   }
-  :global(html[data-home-ab='b']) .kicker {
+  :global(html:not([data-app])) .kicker {
     display: none;
   }
-  :global(html[data-home-ab='b']) .heroH1 {
+  :global(html:not([data-app])) .heroH1 {
     order: 1;
     font-size: 1.875rem;
     line-height: 1.15;
     margin-bottom: 0;
   }
-  :global(html[data-home-ab='b']) .widget {
+  :global(html:not([data-app])) .widget {
     order: 2;
   }
-  :global(html[data-home-ab='b']) .heroSub {
+  :global(html:not([data-app])) .heroSub {
     order: 3;
     margin-top: 8px;
     margin-bottom: 0;
   }
-  :global(html[data-home-ab='b']) .promises {
+  :global(html:not([data-app])) .promises {
     order: 4;
   }
 }
