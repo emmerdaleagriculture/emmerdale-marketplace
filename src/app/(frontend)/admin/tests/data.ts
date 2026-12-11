@@ -69,18 +69,8 @@ export function twoProportionPValue(x1: number, n1: number, x2: number, n2: numb
 }
 
 
-export type HomeArm = {
-  visits: number; saw_form: number; started: number; sent: number; median_depth: number | null;
-  ad_visits: number; ad_saw_form: number; ad_started: number; ad_sent: number;
-};
-export type HomeSplit = { days: number; since: string | null; arms: { a?: HomeArm; b?: HomeArm } };
-
-
-
 /** One test's figures and when they were read from the database (ISO). */
 export type Cached<T> = { at: string; data: T | null };
-
-export const HOME_SPLIT_DAYS = 30;
 
 // One cache per test, so one that fails to load (and throws, so the failure
 // is not cached) leaves the others on the page.
@@ -94,16 +84,5 @@ export const getMarkupTest = unstable_cache(
     return { at: new Date().toISOString(), data: (data ?? null) as MarkupTest | null };
   },
   ['ab-tests-markup-v1'],
-  CACHE,
-);
-
-/** Home hero split test, phones (20261122140000, src/lib/homeSplit.ts). */
-export const getHomeSplit = unstable_cache(
-  async (): Promise<Cached<HomeSplit>> => {
-    const { data, error } = await createServiceRoleClient().rpc('admin_home_split_summary', { p_days: HOME_SPLIT_DAYS });
-    if (error) throw new Error(`admin_home_split_summary: ${error.message}`);
-    return { at: new Date().toISOString(), data: (data ?? null) as HomeSplit | null };
-  },
-  ['ab-tests-home-v1'],
   CACHE,
 );

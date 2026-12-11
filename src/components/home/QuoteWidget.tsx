@@ -66,7 +66,7 @@ export function QuoteWidget() {
       source: 'hero',
     });
 
-    // Our own beacon's copy, for the hero split test (src/lib/homeSplit.ts).
+    // Our own beacon's copy (page_events), alongside the GA event.
     trackStep('start_quote');
     router.push(`/start?${params}`);
   };
