@@ -202,6 +202,21 @@
   background: var(--white);
   color: var(--ink);
 }
+/* iOS Safari gives date and time boxes their own width (wider than the card,
+   so they ran off its right edge) and ignores width: 100% until the native
+   look is switched off. Same fix as components/forms/forms.module.css. */
+.input[type='date'],
+.input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  max-width: 100%;
+  min-height: 46px;
+  text-align: left;
+}
+.input::-webkit-date-and-time-value {
+  text-align: left;
+}
 .input:focus,
 .textarea:focus {
   outline: 2px solid var(--jd-green);
