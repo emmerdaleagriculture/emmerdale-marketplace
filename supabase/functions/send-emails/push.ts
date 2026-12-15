@@ -133,6 +133,25 @@ export function renderPush(kind: string, p: Record<string, unknown>, site: strin
         url: `${site}/won`,
       };
     }
+    // The invoice asks: nothing is paid until the invoice is in.
+    case 'sq_completion_confirmed':
+      return {
+        title: 'Job confirmed: send your invoice',
+        body: `${clip(p.contact_name || 'The customer', 30)} has confirmed ${clip(p.job_title || service, 50)} is done. Upload your invoice and we’ll pay you.`,
+        url: `${site}/won`,
+      };
+    case 'sq_invoice_request':
+      return {
+        title: 'Paid in full: send your invoice',
+        body: `${clip(p.job_title || service, 50)}. Upload your invoice and we’ll pay you.`,
+        url: `${site}/won`,
+      };
+    case 'sq_invoice_chase':
+      return {
+        title: 'We owe you: send your invoice',
+        body: `${clip(p.job_title || service, 50)}. Nothing is paid until your invoice is in.`,
+        url: `${site}/won`,
+      };
     case 'application_approved':
       return { title: "You're approved", body: 'Jobs near you will appear in the app.', url: `${site}/invitations` };
 

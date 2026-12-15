@@ -109,6 +109,18 @@ export function renderSms(
       return `Emmerdale Agriculture: the customer has sent you a message about ${job}. ` +
         `Read and reply: ${link(`${site}/quote/${p.token}#messages`)}`;
 
+    // The invoice asks (sign-off, paid in full, the chase). Nothing is paid
+    // until the invoice is in, so these say it is money, not paperwork.
+    case 'sq_completion_confirmed':
+      return `Emmerdale Agriculture: ${gsm(p.contact_name || 'the customer', 30)} has confirmed ` +
+        `${gsm(p.job_title || job, 50)} is done. Send your invoice so we can pay you: ${link(`${site}/won`)}`;
+    case 'sq_invoice_request':
+      return `Emmerdale Agriculture: paid in full for ${gsm(p.job_title || job, 50)}. ` +
+        `Send your invoice so we can pay you: ${link(`${site}/won`)}`;
+    case 'sq_invoice_chase':
+      return `Emmerdale Agriculture: we owe you for ${gsm(p.job_title || job, 50)}. ` +
+        `Send your invoice so we can pay you: ${link(`${site}/won`)}`;
+
     // To customers who turned texts on for the job.
     case 'sq_first_quote':
       if (!p.client_token) return null;
