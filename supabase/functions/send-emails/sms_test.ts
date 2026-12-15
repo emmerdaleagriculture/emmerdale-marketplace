@@ -48,3 +48,13 @@ Deno.test('a due phone gets the line even when it costs a segment', async () => 
   const full = 'x'.repeat(150);
   assertEquals(withSmsAppLine(full, 'https://www.emmerdaleagriculture.com', true).length, 193);
 });
+
+Deno.test('the invoice asks text a /won link and stay one segment', async () => {
+  const { renderSms, segments } = await import('./sms.ts');
+  const p = { job_title: 'Hedge cutting, 2 acres, AB1', contact_name: 'Sam Example', service: 'Hedge cutting' };
+  for (const kind of ['sq_completion_confirmed', 'sq_invoice_request', 'sq_invoice_chase']) {
+    const body = renderSms(kind, p, 'https://www.example.com', () => 'https://www.example.com/t/AbCdEfG')!;
+    assertEquals(body.includes('/t/AbCdEfG'), true, kind);
+    assertEquals(segments(body), 1, `${kind}: ${body.length} chars`);
+  }
+});

@@ -29,3 +29,12 @@ Deno.test('messages, wins and clocked invitations are urgent; the rest wait for 
   assertEquals(isUrgent('sq_invitation', {}), false);
   assertEquals(isUrgent('sq_quotes_nudge_1', {}), false);
 });
+
+Deno.test('the invoice asks push to /won', async () => {
+  const { renderPush } = await import('./push.ts');
+  for (const kind of ['sq_completion_confirmed', 'sq_invoice_request', 'sq_invoice_chase']) {
+    const r = renderPush(kind, { job_title: 'Hedge cutting, 2 acres, AB1', contact_name: 'Sam Example' }, 'https://x.test');
+    if (!r) throw new Error(`${kind} rendered nothing`);
+    if (r.url !== 'https://x.test/won') throw new Error(`${kind} → ${r.url}`);
+  }
+});
