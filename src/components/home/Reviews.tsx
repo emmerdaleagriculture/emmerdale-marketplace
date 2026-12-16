@@ -14,6 +14,11 @@ type Review = { quote: string; name: string; county: string; job: string; stars?
  * All three agreed on 2026-10-22. Adrian's two lines are his ratings of
  * N J Green Services, verbatim from contractor_ratings; Robert's and David's
  * came in their email replies.
+ *
+ * Added 2026-12-16 at Tom's request: Joe's two lines are from his email to us
+ * (he also rated the hedge cutting 5 stars on /rate). Charlie is not a
+ * customer: he is a South Yorkshire farmer who messaged us after seeing the
+ * Facebook page, so he is labelled as that, not with a job.
  */
 const REVIEWS: Review[] = [
   {
@@ -43,6 +48,19 @@ const REVIEWS: Review[] = [
     county: 'West Sussex',
     job: 'Harrowing',
   },
+  {
+    quote: 'Dan is a great man. Your service very handy.',
+    name: 'Joe',
+    county: 'Hampshire',
+    job: 'Hedge cutting',
+    stars: 5,
+  },
+  {
+    quote: 'What a good thing you have created.',
+    name: 'Charlie',
+    county: 'South Yorkshire',
+    job: 'Farmer, via Facebook',
+  },
 ];
 
 const Stars = ({ n }: { n: number }) => (
@@ -55,7 +73,7 @@ export function Reviews() {
   return (
     <section className={s.reviews} aria-labelledby="reviews-title">
       <div className={s.container}>
-        <p className={s.eyebrow}>What customers say</p>
+        <p className={s.eyebrow}>What people say</p>
         <h2 id="reviews-title" className={s.sectionH}>
           In their own words
         </h2>
