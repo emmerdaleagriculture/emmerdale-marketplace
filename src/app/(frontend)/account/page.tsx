@@ -111,6 +111,16 @@ export default async function AccountPage({
   // No profile: a customer (→ their jobs) or a contractor mid-onboarding.
   if (!contractor) redirect(await nonContractorPath(user.id));
 
+  // The hay shop (/account/hay): offered to anyone who supplies hay, straw or
+  // haylage (service 16) or has already set up as a supplier; the count is
+  // paid orders waiting for them to deliver or be collected.
+  const hayAdmin = createServiceRoleClient();
+  const [{ data: haySupplier }, { count: hayToDo }] = await Promise.all([
+    hayAdmin.from('hay_suppliers').select('contractor_id').eq('contractor_id', contractor.id).maybeSingle(),
+    hayAdmin.from('hay_orders').select('id', { head: true, count: 'exact' }).eq('contractor_id', contractor.id).eq('status', 'paid'),
+  ]);
+  const hayOn = Boolean(haySupplier) || (contractor.services ?? []).includes(16);
+
   const [emailHealth, counties, services, ccRows, invQ, wonQ, quoteQ, subQ, deviceQ] = await Promise.all([
     contractorEmailHealth(contractor.id, contractor.email),
     getCounties(),
@@ -357,6 +367,7 @@ export default async function AccountPage({
                 label="More"
                 items={[
                   { href: '/won', label: 'Won jobs', icon: 'check' },
+                  ...(hayOn ? [{ href: '/account/hay', label: 'Sell hay', icon: 'tag' as IconName, badge: hayToDo ?? 0 }] : []),
                   ...(isOpen ? [{ href: '/account/market', label: 'Market data', icon: 'trend' as IconName }] : []),
                   ...(tendersOn ? [{ href: '/account/tenders', label: 'Tenders', icon: 'tenders' as IconName, badge: tenderCount }] : []),
                   { href: '/account/settings', label: 'Settings', icon: 'settings' },
@@ -542,6 +553,15 @@ export default async function AccountPage({
                     <Link href="/app/diary" className={ac.sideLink}>
                       Diary <span aria-hidden="true">›</span>
                     </Link>
+                    {hayOn && (
+                      <Link href="/account/hay" className={ac.sideLink}>
+                        <span>
+                          Sell hay and straw
+                          {(hayToDo ?? 0) > 0 && <span className={ac.countBadge}>{hayToDo} to fulfil</span>}
+                        </span>
+                        <span aria-hidden="true">›</span>
+                      </Link>
+                    )}
                     {(tendersOn || (!isOpen && !app)) && (
                       <Link href="/account/tenders" className={ac.sideLink}>
                         <span>

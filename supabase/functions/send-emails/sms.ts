@@ -37,6 +37,9 @@ type PendingSms = {
   submission_id: string | null;
   contractors: { email: string | null; notify_sms: boolean } | null;
   job_submissions: { contact_email: string | null; notify_sms: boolean } | null;
+  /** A hay customer's regular order (migration 20261217120000_hay_shop). */
+  hay_schedule_id?: string | null;
+  hay_schedules?: { customer_email: string | null; sms_ok: boolean; status: string } | null;
 };
 
 /** "07700 900123" / "+44 (0)7700 900123" / "447700900123" → "+447700900123"; null if not a UK mobile. */
@@ -136,6 +139,25 @@ export function renderSms(
       if (!p.client_token) return null;
       return `Emmerdale Agriculture: ${gsm(p.from || 'your contractor', 30)} has sent you a message about your ${service} job. ` +
         `Read and reply: ${link(`${site}/my/${p.client_token}#messages`)}`;
+    // The hay shop (migration 20261217120000_hay_shop).
+    case 'hay_order_new': {
+      const n = Number(p.bales) || 0;
+      const what = gsm(`${n} ${String(p.bale_size ?? '').replace('large_square', 'large square')} bales of ${p.forage ?? 'hay'}`, 50);
+      return `Emmerdale Agriculture: new paid order, ${what}, ` +
+        `${p.fulfilment === 'delivery' ? `deliver to ${gsm(p.postcode, 10)}` : 'for collection'}. ` +
+        `Customer ${gsm(p.customer_name, 25)} ${gsm(p.customer_phone, 15)}. ${link(`${site}/account/hay`)}`;
+    }
+    case 'hay_repeat_due': {
+      if (!p.schedule_token) return null;
+      const url = link(`${site}/hay-bales/regular/${p.schedule_token}`);
+      return p.available
+        ? `Emmerdale Agriculture: your regular ${gsm(p.forage || 'hay', 10)} (${Number(p.bales) || ''} bales) is due soon. ` +
+          `Pay to confirm it: ${url}`
+        : `Emmerdale Agriculture: your regular ${gsm(p.forage || 'hay', 10)} order can't be filled this time. See options: ${url}`;
+    }
+    case 'hay_fulfil_reminder':
+      return `Emmerdale Agriculture: ${gsm(p.customer_name || 'your customer', 25)} is waiting for their bales ` +
+        `(${gsm(p.ref, 12)}). Done? Mark it so we can pay you: ${link(`${site}/account/hay`)}`;
     default:
       return null;
   }
@@ -251,7 +273,8 @@ export async function drainSms(
   let query = supabase
     .from('pending_sms')
     .select('id, email_id, hold_until, kind, to_phone, payload, attempts, created_at, contractor_id, submission_id, ' +
-      'contractors(email, notify_sms), job_submissions(contact_email, notify_sms)')
+      'contractors(email, notify_sms), job_submissions(contact_email, notify_sms), ' +
+      'hay_schedule_id, hay_schedules(customer_email, sms_ok, status)')
     .eq('status', 'pending')
     .order('created_at')
     .limit(BATCH);
@@ -297,7 +320,12 @@ export async function drainSms(
     // In test mode a customer is held to the allowlist too, by the job's email.
     const who = m.contractor_id
       ? { optedIn: Boolean(m.contractors?.notify_sms), email: m.contractors?.email }
-      : { optedIn: Boolean(m.job_submissions?.notify_sms), email: m.job_submissions?.contact_email };
+      : m.hay_schedule_id
+        ? {
+            optedIn: Boolean(m.hay_schedules?.sms_ok) && m.hay_schedules?.status === 'active',
+            email: m.hay_schedules?.customer_email,
+          }
+        : { optedIn: Boolean(m.job_submissions?.notify_sms), email: m.job_submissions?.contact_email };
     const skipReason =
       !who.optedIn ? 'opted out'
       : allowlist.length > 0 && !allowlist.includes(String(who.email ?? '').toLowerCase())
@@ -373,6 +401,8 @@ export async function drainSms(
       // is every job they gave it on.
       if (m.contractor_id) {
         await supabase.from('contractors').update({ notify_sms: false }).eq('id', m.contractor_id);
+      } else if (m.hay_schedule_id) {
+        await supabase.from('hay_schedules').update({ sms_ok: false }).eq('customer_phone', m.to_phone);
       } else {
         await supabase.from('job_submissions').update({ notify_sms: false }).eq('sms_phone', m.to_phone);
       }

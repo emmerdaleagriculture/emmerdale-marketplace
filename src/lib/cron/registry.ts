@@ -24,6 +24,13 @@ export type CronJob = {
 
 export const HTTP_CRONS: CronJob[] = [
   {
+    name: 'hay-orders',
+    path: '/api/cron/hay-orders',
+    schedule: '10 * * * *',
+    everyMinutes: 60,
+    what: 'Hay shop clock: lapsed unpaid orders give their bales back, nudges suppliers at 2 days, confirms delivered orders after 3, refunds anything unfulfilled after 7.',
+  },
+  {
     name: 'heartbeat',
     path: '/api/cron/heartbeat',
     schedule: '*/15 * * * *',

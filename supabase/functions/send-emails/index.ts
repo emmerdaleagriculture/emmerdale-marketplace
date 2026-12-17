@@ -82,6 +82,8 @@ const SQ_CONTRACTOR_KINDS = new Set([
   'sq_visit_reminder', 'sq_visit_accepted', 'sq_visit_declined',
   'sq_weekly_digest', 'sq_thread_visit_to_contractor', 'sq_job_withdrawn', 'sq_price_passed',
   'sq_price_withdrawn', 'sq_contact_warning', 'directory_enquiry', 'sq_members_first_notice', 'sq_pro_offer',
+  // The hay shop's supplier emails (migration 20261217120000_hay_shop).
+  'hay_order_new', 'hay_fulfil_reminder', 'hay_refunded_supplier', 'hay_order_confirmed', 'hay_payout_sent',
 ]);
 
 /** The customer's reason for passing on a price, in the contractor's email. */
@@ -159,6 +161,25 @@ const RECEIPT_FOOTER =
   `The Old Poultry Shed, Upper Slackstead Farm, Farley Lane, Braishfield, ` +
   `Hampshire, SO51 0QL\n\n` +
   `Keep this email for your records. Questions about a payment: reply to this email.`;
+
+/**
+ * Hay shop wording (migration 20261217120000_hay_shop). "25 small bales of
+ * hay" — mirrors balesPhrase() in src/lib/hay/catalog.ts.
+ */
+const HAY_SIZE: Record<string, string> = { small: 'small', round: 'round', large_square: 'large square' };
+function hayBales(p: Record<string, unknown>): string {
+  const n = Number(p.bales) || 0;
+  return `${n} ${HAY_SIZE[String(p.bale_size)] ?? String(p.bale_size ?? '')} bale${n === 1 ? '' : 's'} of ${p.forage ?? 'hay'}`;
+}
+function hayLines(p: Record<string, unknown>): string {
+  return (
+    `${hayBales(p)} at ${gbp(p.unit_price_pence)} each: ${gbp(p.goods_pence)}\n` +
+    (p.fulfilment === 'delivery' ? `Delivery: ${Number(p.delivery_pence) ? gbp(p.delivery_pence) : 'free'}\n` : '') +
+    `Service and card charge: ${gbp(p.fee_pence)}\n` +
+    `Total paid: ${gbp(p.total_pence)}\n`
+  );
+}
+const hayOrderLink = (p: Record<string, unknown>) => `${SITE_URL}/hay-bales/orders/${p.token ?? ''}`;
 
 function areaLine(p: Record<string, unknown>): string {
   if (p.area_mapped_value) return `${p.area_mapped_value} acres (measured from a drawn boundary)`;
@@ -1215,6 +1236,152 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
     // deposit, card balance or bank transfer. Sent alongside the "Booked" /
     // "Paid in full" emails, which say what happens next; this one is the
     // record to keep.
+    // ── Hay shop ───────────────────────────────────────────────────────
+    // The customer's receipt and what happens next.
+    case 'hay_order_customer': {
+      const name = p.customer_name ? String(p.customer_name).split(/\s+/)[0] : 'there';
+      const collect = p.fulfilment === 'collect';
+      return {
+        subject: `Receipt ${p.ref}: ${hayBales(p)}, ${gbp(p.total_pence)} paid`,
+        text:
+          `Hi ${name},\n\nThank you for your order. This is your receipt.\n\n` +
+          `Order: ${p.ref}\n` +
+          hayLines(p) +
+          `\nYour supplier: ${p.supplier_name ?? ''}${p.supplier_phone ? `, ${p.supplier_phone}` : ''}\n` +
+          (collect
+            ? `Collect from: ${p.yard_postcode ?? ''}${p.yard_place ? ` (${p.yard_place})` : ''}\n` +
+              (p.collect_notes ? `${p.collect_notes}\n` : '') +
+              `\nRing them to arrange a time to collect.`
+            : `Delivering to: ${p.address ?? ''}, ${p.postcode ?? ''}\n\nThey have your number and will be in touch to arrange delivery.`) +
+          `\n\nWe hold your money until you’ve had your bales. If they haven’t been ` +
+          `${collect ? 'ready to collect' : 'delivered'} within ${p.refund_days ?? 7} days, we refund you in full. ` +
+          `Something wrong? Tell us on your order page and we’ll hold the supplier’s payment while we sort it out:\n` +
+          `${hayOrderLink(p)}\n\n` +
+          (p.schedule_token
+            ? `This is a regular order: the same again every ${Number(p.every_weeks) === 1 ? 'week' : `${p.every_weeks} weeks`}. ` +
+              `A few days before each one we’ll send you a link to pay for it; nothing is taken automatically. ` +
+              `Pause or stop it here: ${SITE_URL}/hay-bales/regular/${p.schedule_token}\n\n`
+            : '') +
+          RECEIPT_FOOTER,
+      };
+    }
+
+    // The supplier's new order: everything they need to deliver or hand over.
+    case 'hay_order_new':
+      return {
+        subject: `New order: ${hayBales(p)}, ${p.fulfilment === 'delivery' ? `deliver to ${p.postcode_district ?? ''}` : 'for collection'}`,
+        text:
+          `You have a new paid order (${p.ref}).\n\n` +
+          `${hayBales(p)}, ${p.fulfilment === 'delivery' ? 'to deliver' : 'for collection from your yard'}.\n\n` +
+          `Customer: ${p.customer_name ?? ''}\nPhone: ${p.customer_phone ?? ''}\n` +
+          (p.fulfilment === 'delivery' ? `Address: ${p.address ?? ''}, ${p.postcode ?? ''}\n` : `Their postcode: ${p.postcode ?? ''}\n`) +
+          (p.notes ? `Their note: ${p.notes}\n` : '') +
+          `\nYou’re paid ${gbp(p.supplier_pence)} (${gbp(p.goods_pence)} for the bales` +
+          (Number(p.delivery_pence) ? ` + ${gbp(p.delivery_pence)} delivery` : '') +
+          `). The customer has already paid us.\n\n` +
+          `Give them a ring to arrange ${p.fulfilment === 'delivery' ? 'delivery' : 'a time to collect'}, then mark it ` +
+          `${p.fulfilment === 'delivery' ? 'delivered' : 'collected'}:\n${SITE_URL}/account/hay\n\n` +
+          `If it isn’t done within ${p.refund_days ?? 7} days of payment, the customer is refunded automatically.` +
+          (p.schedule_token
+            ? `\n\nThis customer has a regular order with you, every ${Number(p.every_weeks) === 1 ? 'week' : `${p.every_weeks} weeks`}. ` +
+              `Each one comes to you as a new paid order like this, once they’ve paid for it.`
+            : ''),
+      };
+
+    case 'hay_fulfil_reminder':
+      return {
+        subject: `Reminder: ${hayBales(p)} for ${p.customer_name ?? 'your customer'} (${p.ref})`,
+        text:
+          `${p.customer_name ?? 'Your customer'} paid 2 days ago for ${hayBales(p)}, ` +
+          `${p.fulfilment === 'delivery' ? `to be delivered to ${p.postcode ?? ''}` : 'to collect from your yard'}. ` +
+          `Their number is ${p.customer_phone ?? ''}.\n\n` +
+          `Already done? Mark it ${p.fulfilment === 'delivery' ? 'delivered' : 'collected'} so we can pay you:\n` +
+          `${SITE_URL}/account/hay\n\n` +
+          `Orders not done within ${p.refund_days ?? 7} days of payment are refunded to the customer automatically.`,
+      };
+
+    // The supplier says it's done: the customer has a few days to say otherwise.
+    case 'hay_fulfilled_customer': {
+      const name = p.customer_name ? String(p.customer_name).split(/\s+/)[0] : 'there';
+      return {
+        subject: `${p.supplier_name ?? 'Your supplier'} says your bales have been ${p.fulfilment === 'delivery' ? 'delivered' : 'collected'}`,
+        text:
+          `Hi ${name},\n\n${p.supplier_name ?? 'Your supplier'} has marked your order ${p.ref} (${hayBales(p)}) as ` +
+          `${p.fulfilment === 'delivery' ? 'delivered' : 'collected'}.\n\n` +
+          `All good? You don’t need to do anything. If something’s wrong (bales missing, damp or not what you ordered), ` +
+          `tell us within ${p.confirm_days ?? 3} days, before we pay the supplier:\n${hayOrderLink(p)}\n\n` +
+          `Thanks for buying through Emmerdale Agriculture.`,
+      };
+    }
+
+    case 'hay_order_confirmed':
+      return {
+        subject: `Order ${p.ref} complete: ${gbp(p.supplier_pence)} owed to you`,
+        text:
+          `${p.confirmed_by === 'customer' ? `${p.customer_name ?? 'The customer'} has confirmed they’ve had their bales` : p.confirmed_by === 'admin' ? 'We’ve closed the problem on this order in your favour' : 'The customer hasn’t raised any problem'}, ` +
+          `so order ${p.ref} (${hayBales(p)}) is complete.\n\n` +
+          `We owe you ${gbp(p.supplier_pence)}. It’s paid to the account on your Bank details page as soon as ` +
+          `the customer’s funds have cleared into our account, typically within 7 days. You’ll get a note from us when it’s sent.\n\n` +
+          `${SITE_URL}/account/hay`,
+      };
+
+    case 'hay_payout_sent':
+      return {
+        subject: `Payment sent: ${gbp(p.payout_pence)} for order ${p.ref}`,
+        text:
+          `We’ve sent ${gbp(p.payout_pence)} to you for order ${p.ref} (${hayBales(p)} for ${p.customer_name ?? 'your customer'}). ` +
+          `It should show in your account within a working day or two, depending on your bank.\n\n` +
+          `If the amount isn’t right, reply to this email and we’ll sort it out.\n\n${SITE_URL}/account/hay`,
+      };
+
+    case 'hay_refunded_customer': {
+      const name = p.customer_name ? String(p.customer_name).split(/\s+/)[0] : 'there';
+      return {
+        subject: `Refund: ${gbp(p.total_pence)} for order ${p.ref}`,
+        text:
+          `Hi ${name},\n\nWe’ve refunded ${gbp(p.total_pence)} to your card for order ${p.ref} (${hayBales(p)}).` +
+          (p.refund_reason ? `\n\nReason: ${p.refund_reason}` : '') +
+          `\n\nIt usually shows on your statement within 5 to 10 working days. Still need bales? ` +
+          `Search again or send us an enquiry: ${SITE_URL}/hay-bales\n\n` +
+          `Questions: reply to this email or ring ${PHONE_DISPLAY}.`,
+      };
+    }
+
+    // A regular order's next delivery: the pay link, a few days ahead.
+    case 'hay_repeat_due': {
+      const name = p.customer_name ? String(p.customer_name).split(/\s+/)[0] : 'there';
+      const link = `${SITE_URL}/hay-bales/regular/${p.schedule_token ?? ''}`;
+      const due = p.next_due
+        ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' })
+            .format(new Date(`${p.next_due}T12:00:00Z`))
+        : 'soon';
+      return p.available
+        ? {
+            subject: `Your regular ${p.forage ?? 'hay'}: pay for ${due}’s ${p.fulfilment === 'delivery' ? 'delivery' : 'collection'}`,
+            text:
+              `Hi ${name},\n\nYour next ${hayBales(p)} is due around ${due}. It’s ${gbp(p.total_pence)} this time, ` +
+              `delivery and our service charge included.\n\nPay for it here and the supplier gets the order straight away:\n${link}\n\n` +
+              `Nothing is taken until you pay. Don’t need this one? Just leave it; you can pause or stop the regular order on the same page.`,
+          }
+        : {
+            subject: `Your regular ${p.forage ?? 'hay'} can’t be filled this time`,
+            text:
+              `Hi ${name},\n\nYour next ${hayBales(p)} is due around ${due}, but the supplier can’t fill it at the moment` +
+              `${p.reason === 'stock' ? ' (not enough in stock)' : ''}. Nothing has been charged.\n\n` +
+              `See who else has bales near you: ${SITE_URL}/hay-bales\nYour regular order: ${link}\n\n` +
+              `Or ring us on ${PHONE_DISPLAY} and we’ll help find some.`,
+          };
+    }
+
+    case 'hay_refunded_supplier':
+      return {
+        subject: `Order ${p.ref} refunded to the customer`,
+        text:
+          `We’ve refunded ${p.customer_name ?? 'the customer'} in full for order ${p.ref} (${hayBales(p)}), so nothing is owed to you for it.` +
+          (p.refund_reason ? `\n\nReason: ${p.refund_reason}` : '') +
+          `\n\nIf you think that’s wrong, reply to this email.\n\n${SITE_URL}/account/hay`,
+      };
+
     case 'sq_receipt': {
       const what = p.payment_kind === 'deposit' ? 'Deposit' : 'Balance';
       const paidToDate = Number(p.paid_to_date_pence ?? 0);
