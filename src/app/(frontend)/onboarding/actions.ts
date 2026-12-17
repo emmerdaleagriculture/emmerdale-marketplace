@@ -9,6 +9,7 @@ import { resolveCounty } from '@/lib/postcodes';
 import type { FormState } from '@/lib/form';
 import { cleanSignupSource } from '@/lib/signupSource';
 import { premiumCheckoutUrl, type MembershipTier, type PremiumPlan } from '@/lib/stripe';
+import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
 
 const OnboardingSchema = z.object({
   business_name: z.string().trim().min(1, 'Business name is required.'),
@@ -125,6 +126,9 @@ export async function completeOnboardingAction(
     redirect('/account?sub=unconfigured#premium');
   }
 
-  redirect('/account');
+  // Ticked hay, straw & haylage: straight to the hay shop's form, so their
+  // bales are listed and go on sale the moment they're approved. (A paid
+  // plan goes to Stripe first; the dashboard then offers the same form.)
+  redirect(d.service_ids.includes(HAY_SERVICE_ID) ? '/account/hay?welcome=1' : '/account');
 }
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
 import { booksAllowed } from '@/lib/books/access';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -119,7 +120,9 @@ export default async function AccountPage({
     hayAdmin.from('hay_suppliers').select('contractor_id').eq('contractor_id', contractor.id).maybeSingle(),
     hayAdmin.from('hay_orders').select('id', { head: true, count: 'exact' }).eq('contractor_id', contractor.id).eq('status', 'paid'),
   ]);
-  const hayOn = Boolean(haySupplier) || (contractor.services ?? []).includes(16);
+  const hayOn = Boolean(haySupplier) || (contractor.services ?? []).includes(HAY_SERVICE_ID);
+  // Ticked hay but never set up the shop: ask, until they do.
+  const hayNotSetUp = !haySupplier && (contractor.services ?? []).includes(HAY_SERVICE_ID);
 
   const [emailHealth, counties, services, ccRows, invQ, wonQ, quoteQ, subQ, deviceQ] = await Promise.all([
     contractorEmailHealth(contractor.id, contractor.email),
@@ -619,6 +622,17 @@ export default async function AccountPage({
               We’re reviewing your application. You’ll get an email when you’re
               approved. Then jobs in your counties will appear here. You can update
               your details below in the meantime.
+            </div>
+          )}
+          {hayNotSetUp && status !== 'suspended' && (
+            <div className={`${ac.banner} ${ac.approved}`}>
+              <div className={ac.bannerTitle}>Sell your hay, straw and haylage here</div>
+              You supply hay, so list your bales: customers near you buy them outright, delivered or
+              collected, and pay up front.{' '}
+              {status === 'pending' && 'Set them up now and they go on sale the moment you’re approved. '}
+              <Link href="/account/hay?welcome=1" style={{ fontWeight: 600, textDecoration: 'underline' }}>
+                Set up your bales ›
+              </Link>
             </div>
           )}
           {status === 'pending' && (!app || isPremium) && (
