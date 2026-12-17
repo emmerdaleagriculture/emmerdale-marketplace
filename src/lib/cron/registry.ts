@@ -22,7 +22,7 @@ export type CronJob = {
   what: string;
 };
 
-export const HTTP_CRONS: CronJob[] = [
+const DECLARED: CronJob[] = [
   {
     name: 'hay-orders',
     path: '/api/cron/hay-orders',
@@ -87,6 +87,13 @@ export const HTTP_CRONS: CronJob[] = [
     what: 'Cheatcode, the monthly Search Console review: drafts SEO opportunities with Claude for /admin/seo/opportunities and emails the digest.',
   },
 ];
+
+/**
+ * By name, so the Scheduled page (and the heartbeat's cron rows) read in the
+ * same A–Z order as the Postgres jobs beside them, whatever order they were
+ * added in above.
+ */
+export const HTTP_CRONS: CronJob[] = [...DECLARED].sort((a, b) => a.name.localeCompare(b.name));
 
 /**
  * How late a job may be before it is worth saying so.
