@@ -13,6 +13,7 @@ import { areaDiscrepancy } from '@/lib/jobParse/geometry';
 import { submitForm } from '@/lib/submitForm';
 import { useKeptForm } from '@/lib/keptForm';
 import { BoundaryMap, type BoundaryState } from './BoundaryMap';
+import { HAY_SERVICE, baleHints, hayShopHref } from '@/lib/hay/handoff';
 import { ServiceQuestions } from './ServiceQuestions';
 import { trackStep } from '@/components/PageTracker';
 import { CoverageHint } from '@/components/CoverageHint';
@@ -53,8 +54,12 @@ export function ConfirmStep({
   result,
   intro = true,
   sendLabel = 'Send to local contractors',
+  rawText,
 }: {
   result: ParseResult;
+  /** The customer's words, where the caller has them: a hand-off to the hay
+   *  shop reads the bale count and size out of them. */
+  rawText?: string;
   /** The "what happens next" line. A caller that already says it — the
    *  repeat-order page, which may send to one contractor first — turns it off. */
   intro?: boolean;
@@ -204,6 +209,18 @@ export function ConfirmStep({
   const missing = (k: string) => result.missing_fields.includes(k);
   const low = (k: string) => (result.parse_confidence[k] ?? 0) < 0.6;
   const fieldClass = (k: string) => (missing(k) || low(k) ? `${f.field} ${s.flagged}` : f.field);
+
+  // Picking hay here (it was a suggestion, not a match) goes to the hay
+  // shop, as a matched hay request already did. A job that arrived as hay
+  // (a draft resumed, a repeat) stays: only a change of service moves.
+  const pickedService = otherOpen ? null : choice || null;
+  const arrivedAs = useRef(pickedService);
+  useEffect(() => {
+    if (pickedService !== HAY_SERVICE || arrivedAs.current === HAY_SERVICE) return;
+    trackStep('hay_shop_handoff');
+    const answered = Object.fromEntries(Object.entries(conditionValues).filter(([, v]) => v));
+    router.push(hayShopHref({ postcode: result.postcode, attrs: { ...baleHints(rawText), ...answered } }));
+  }, [pickedService]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.ok) {
     return (

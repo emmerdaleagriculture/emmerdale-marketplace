@@ -25,7 +25,9 @@ export async function readHayQuery(sp: Record<string, string | string[] | undefi
     return (Array.isArray(v) ? v[0] : v ?? '').trim();
   };
   const partial = { postcode: one('pc'), forage: one('forage') || 'hay', size: one('size') || 'small', bales: one('bales') };
-  if (!partial.postcode && !partial.bales) return { ok: false, error: null, partial };
+  // No bale count yet is a form to fill in, not a mistake: the box is
+  // required, so only a hand-off (the home page, /start) arrives without one.
+  if (!partial.bales) return { ok: false, error: null, partial };
 
   const bales = Number(partial.bales);
   if (!Number.isInteger(bales) || bales < 1) return { ok: false, error: 'How many bales do you need? Put a whole number.', partial };

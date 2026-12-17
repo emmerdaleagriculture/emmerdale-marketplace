@@ -18,6 +18,7 @@ import { QuoteWidget } from '@/components/home/QuoteWidget';
 import { Comparison } from '@/components/home/Comparison';
 import { UK_COUNTY_NAMES } from '@/lib/coverage';
 import { HOME_SERVICES } from '@/lib/home/services';
+import { HAY_CARD_SLUG } from '@/lib/hay/handoff';
 import { HEADLINE, KICKER, OPERATOR_QUESTION, PROMISES, STANDFIRST, TICKER } from '@/lib/home/proposition';
 import { getCountyCoverage } from '@/lib/reference';
 import { allCountyRefs } from '@/lib/verticals';
@@ -320,7 +321,14 @@ export default async function LandingPage() {
                     // description, and the hand-off is attributed to the home
                     // page rather than showing up as "(direct)". `service` is
                     // the pick itself, which opens a service's own questions.
-                    href={`${START_HREF}?job=${encodeURIComponent(svc.name)}&service=${svc.slug}&src=home`}
+                    // Hay is bought from what suppliers have listed, not
+                    // priced to order: its card opens the hay shop's search,
+                    // which falls back to the enquiry when nothing is in reach.
+                    href={
+                      svc.slug === HAY_CARD_SLUG
+                        ? '/hay-bales/buy'
+                        : `${START_HREF}?job=${encodeURIComponent(svc.name)}&service=${svc.slug}&src=home`
+                    }
                   />
                 ))}
               </div>

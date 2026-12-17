@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HOME_SERVICES } from '@/lib/home/services';
+import { HAY_CARD_SLUG, hayShopHref } from '@/lib/hay/handoff';
 import { ViewOnce } from './Track';
 import { trackStep } from '@/components/PageTracker';
 import { CoverageHint } from '@/components/CoverageHint';
@@ -68,6 +69,12 @@ export function QuoteWidget() {
 
     // Our own beacon's copy (page_events), alongside the GA event.
     trackStep('start_quote');
+    // Hay goes to the shop's search with the postcode filled in; it offers
+    // the enquiry itself when nothing is for sale in reach.
+    if (chosen?.slug === HAY_CARD_SLUG) {
+      router.push(hayShopHref({ postcode }));
+      return;
+    }
     router.push(`/start?${params}`);
   };
 
