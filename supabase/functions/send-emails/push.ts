@@ -125,6 +125,24 @@ export function renderPush(kind: string, p: Record<string, unknown>, site: strin
         body: clip(p.body, 80),
         url: `${site}/quote/${p.token}#messages`,
       };
+    // ── hay shop suppliers ─────────────────────────────────────────────
+    case 'hay_order_new': {
+      const n = Number(p.bales) || 0;
+      const size = String(p.bale_size ?? '').replace('large_square', 'large square');
+      return {
+        title: `New order: ${n} ${size} bale${n === 1 ? '' : 's'} of ${clip(p.forage || 'hay', 10)}`,
+        body: `${p.fulfilment === 'delivery' ? `Deliver to ${clip(p.postcode, 10)}` : 'For collection'}. Paid. Tap for the customer’s details.`,
+        url: `${site}/account/hay`,
+      };
+    }
+    case 'hay_fulfil_reminder':
+      return {
+        title: `${clip(p.customer_name || 'Your customer', 30)} is waiting for their bales`,
+        body: 'Mark the order done once delivered or collected, so we can pay you.',
+        url: `${site}/account/hay`,
+      };
+    case 'hay_payout_sent':
+      return { title: "You've been paid", body: `${gbp(p.payout_pence) ?? ''} for hay order ${clip(p.ref, 14)}.`, url: `${site}/account/hay` };
     case 'sq_payout_sent': {
       const amount = gbp(p.amount_pence);
       return {

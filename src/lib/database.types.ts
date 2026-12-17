@@ -1859,6 +1859,318 @@ export type Database = {
         Update: { id?: number; question_id?: number; contractor_id?: string; kind?: string; input?: Json; summary?: Json; status?: string; result?: Json | null; error?: string | null; created_at?: string; finished_at?: string | null }
         Relationships: []
       }
+      hay_listings: {
+        Row: {
+          active: boolean
+          bale_size: string
+          contractor_id: string
+          created_at: string
+          description: string | null
+          discounts: Json
+          forage: string
+          id: string
+          price_pence: number
+          stock_bales: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          bale_size: string
+          contractor_id: string
+          created_at?: string
+          description?: string | null
+          discounts?: Json
+          forage: string
+          id?: string
+          price_pence: number
+          stock_bales: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          bale_size?: string
+          contractor_id?: string
+          created_at?: string
+          description?: string | null
+          discounts?: Json
+          forage?: string
+          id?: string
+          price_pence?: number
+          stock_bales?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hay_orders: {
+        Row: {
+          address: string | null
+          bale_size: string
+          bales: number
+          confirmed_at: string | null
+          confirmed_by: string | null
+          contractor_id: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery_pence: number
+          expires_at: string
+          fee_pence: number
+          forage: string
+          fulfilled_at: string | null
+          fulfilment: string
+          goods_pence: number
+          id: string
+          lat: number | null
+          listing_id: string
+          lng: number | null
+          miles: number | null
+          notes: string | null
+          paid_at: string | null
+          payout_pence: number | null
+          payout_sent_at: string | null
+          postcode: string
+          problem_at: string | null
+          problem_text: string | null
+          refund_reason: string | null
+          refunded_at: string | null
+          reminded_at: string | null
+          repeat_weeks: number | null
+          schedule_id: string | null
+          sms_ok: boolean
+          status: string
+          stripe_payment_intent_id: string | null
+          stripe_session_id: string | null
+          supplier_pence: number | null
+          token: string
+          total_pence: number
+          unit_price_pence: number
+        }
+        Insert: {
+          address?: string | null
+          bale_size: string
+          bales: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          contractor_id: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery_pence?: number
+          expires_at?: string
+          fee_pence: number
+          forage: string
+          fulfilled_at?: string | null
+          fulfilment: string
+          goods_pence: number
+          id?: string
+          lat?: number | null
+          listing_id: string
+          lng?: number | null
+          miles?: number | null
+          notes?: string | null
+          paid_at?: string | null
+          payout_pence?: number | null
+          payout_sent_at?: string | null
+          postcode: string
+          problem_at?: string | null
+          problem_text?: string | null
+          refund_reason?: string | null
+          refunded_at?: string | null
+          reminded_at?: string | null
+          repeat_weeks?: number | null
+          schedule_id?: string | null
+          sms_ok?: boolean
+          status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          supplier_pence?: never
+          token?: string
+          total_pence: number
+          unit_price_pence: number
+        }
+        Update: {
+          address?: string | null
+          bale_size?: string
+          bales?: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          contractor_id?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_pence?: number
+          expires_at?: string
+          fee_pence?: number
+          forage?: string
+          fulfilled_at?: string | null
+          fulfilment?: string
+          goods_pence?: number
+          id?: string
+          lat?: number | null
+          listing_id?: string
+          lng?: number | null
+          miles?: number | null
+          notes?: string | null
+          paid_at?: string | null
+          payout_pence?: number | null
+          payout_sent_at?: string | null
+          postcode?: string
+          problem_at?: string | null
+          problem_text?: string | null
+          refund_reason?: string | null
+          refunded_at?: string | null
+          reminded_at?: string | null
+          repeat_weeks?: number | null
+          schedule_id?: string | null
+          sms_ok?: boolean
+          status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          supplier_pence?: never
+          token?: string
+          total_pence?: number
+          unit_price_pence?: number
+        }
+        Relationships: []
+      }
+      hay_schedules: {
+        Row: {
+          address: string | null
+          bales: number
+          contractor_id: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          every_weeks: number
+          first_order_id: string | null
+          fulfilment: string
+          id: string
+          last_paid_order_id: string | null
+          lat: number | null
+          listing_id: string
+          lng: number | null
+          next_due: string
+          notes: string | null
+          postcode: string
+          reminded_for: string | null
+          sms_ok: boolean
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          bales: number
+          contractor_id: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          every_weeks: number
+          first_order_id?: string | null
+          fulfilment: string
+          id?: string
+          last_paid_order_id?: string | null
+          lat?: number | null
+          listing_id: string
+          lng?: number | null
+          next_due: string
+          notes?: string | null
+          postcode: string
+          reminded_for?: string | null
+          sms_ok?: boolean
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          bales?: number
+          contractor_id?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          every_weeks?: number
+          first_order_id?: string | null
+          fulfilment?: string
+          id?: string
+          last_paid_order_id?: string | null
+          lat?: number | null
+          listing_id?: string
+          lng?: number | null
+          next_due?: string
+          notes?: string | null
+          postcode?: string
+          reminded_for?: string | null
+          sms_ok?: boolean
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hay_suppliers: {
+        Row: {
+          collect: boolean
+          collect_notes: string | null
+          contractor_id: string
+          created_at: string
+          delivers: boolean
+          delivery_fee_pence: number
+          delivery_min_bales: number | null
+          delivery_per_mile_pence: number
+          delivery_radius_miles: number | null
+          paused: boolean
+          repeat_offered: boolean
+          updated_at: string
+          yard_lat: number
+          yard_lng: number
+          yard_place: string | null
+          yard_postcode: string
+        }
+        Insert: {
+          collect?: boolean
+          collect_notes?: string | null
+          contractor_id: string
+          created_at?: string
+          delivers?: boolean
+          delivery_fee_pence?: number
+          delivery_min_bales?: number | null
+          delivery_per_mile_pence?: number
+          delivery_radius_miles?: number | null
+          paused?: boolean
+          repeat_offered?: boolean
+          updated_at?: string
+          yard_lat: number
+          yard_lng: number
+          yard_place?: string | null
+          yard_postcode: string
+        }
+        Update: {
+          collect?: boolean
+          collect_notes?: string | null
+          contractor_id?: string
+          created_at?: string
+          delivers?: boolean
+          delivery_fee_pence?: number
+          delivery_min_bales?: number | null
+          delivery_per_mile_pence?: number
+          delivery_radius_miles?: number | null
+          paused?: boolean
+          repeat_offered?: boolean
+          updated_at?: string
+          yard_lat?: number
+          yard_lng?: number
+          yard_place?: string | null
+          yard_postcode?: string
+        }
+        Relationships: []
+      }
       heartbeat_results: {
         Row: { id: number; run_id: string; checked_at: string; check_name: string; ok: boolean; detail: string | null; ms: number | null }
         Insert: { id?: number; run_id: string; checked_at?: string; check_name: string; ok: boolean; detail?: string | null; ms?: number | null }
@@ -5453,6 +5765,70 @@ export type Database = {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
+      hay_confirm: { Args: { p_by: string; p_order_id: string }; Returns: Json }
+      hay_mark_fulfilled: { Args: { p_contractor_id: string; p_order_id: string }; Returns: Json }
+      hay_mark_paid: { Args: { p_intent_id: string; p_session_id: string }; Returns: Json }
+      hay_mark_refunded: {
+        Args: { p_order_id: string; p_reason: string; p_restock?: boolean }
+        Returns: Json
+      }
+      hay_near_misses: {
+        Args: { p_bale_size: string; p_bales: number; p_forage: string; p_lat: number; p_lng: number }
+        Returns: Json
+      }
+      hay_offers: {
+        Args: { p_bale_size: string; p_bales: number; p_forage: string; p_lat: number; p_lng: number }
+        Returns: {
+          base_price_pence: number
+          collect_notes: string | null
+          delivery_min_bales: number | null
+          delivery_pence: number
+          description: string | null
+          discounts: Json
+          fee_pence: number
+          fulfilment: string
+          goods_pence: number
+          listing_id: string
+          miles: number | null
+          repeat_offered: boolean
+          stock_bales: number
+          total_pence: number
+          unit_price_pence: number
+          yard_place: string | null
+        }[]
+      }
+      hay_orders_tick: { Args: never; Returns: Json }
+      hay_place_order: {
+        Args: {
+          p_address: string
+          p_bales: number
+          p_email: string
+          p_expected_total: number
+          p_fulfilment: string
+          p_lat: number
+          p_listing_id: string
+          p_lng: number
+          p_name: string
+          p_notes: string
+          p_phone: string
+          p_postcode: string
+          p_repeat_weeks?: number
+          p_schedule_id?: string
+          p_sms_ok?: boolean
+        }
+        Returns: Json
+      }
+      hay_price: {
+        Args: { p_bales: number; p_fulfilment: string; p_lat: number; p_listing_id: string; p_lng: number }
+        Returns: Json
+      }
+      hay_record_payout: { Args: { p_order_id: string; p_pence: number }; Returns: Json }
+      hay_refunds_due: {
+        Args: never
+        Returns: Database['public']['Tables']['hay_orders']['Row'][]
+      }
+      hay_report_problem: { Args: { p_order_id: string; p_text: string }; Returns: Json }
+      hay_void_order: { Args: { p_order_id: string }; Returns: boolean }
       invite_contractor_to_open_jobs: {
         Args: { p_contractor_id: string; p_county_id?: number }
         Returns: number

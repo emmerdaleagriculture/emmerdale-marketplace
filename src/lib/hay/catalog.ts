@@ -1,0 +1,101 @@
+/**
+ * The hay shop's vocabulary, shared by the customer pages, the supplier's
+ * listing form and admin. Client-safe: no server imports.
+ *
+ * The money itself is worked out in SQL (hay_price, migration
+ * 20261217120000_hay_shop) so the figure on the page is the figure charged.
+ */
+
+export const FORAGES = [
+  { value: 'hay', label: 'Hay' },
+  { value: 'straw', label: 'Straw' },
+  { value: 'haylage', label: 'Haylage' },
+] as const;
+
+export const BALE_SIZES = [
+  { value: 'small', label: 'Small (conventional)', short: 'small' },
+  { value: 'round', label: 'Round', short: 'round' },
+  { value: 'large_square', label: 'Large square (Heston)', short: 'large square' },
+] as const;
+
+export type Forage = (typeof FORAGES)[number]['value'];
+export type BaleSize = (typeof BALE_SIZES)[number]['value'];
+export type Fulfilment = 'delivery' | 'collect';
+
+export const isForage = (v: unknown): v is Forage => FORAGES.some((f) => f.value === v);
+export const isBaleSize = (v: unknown): v is BaleSize => BALE_SIZES.some((b) => b.value === v);
+
+export const forageLabel = (v: string) => FORAGES.find((f) => f.value === v)?.label ?? v;
+export const sizeLabel = (v: string) => BALE_SIZES.find((b) => b.value === v)?.label ?? v;
+
+/** "25 small bales of hay" / "1 round bale of haylage". */
+export function balesPhrase(bales: number, size: string, forage: string): string {
+  const s = BALE_SIZES.find((b) => b.value === size)?.short ?? size;
+  return `${bales} ${s} bale${bales === 1 ? '' : 's'} of ${forage}`;
+}
+
+/** Our fee per bale, on top of the supplier's price (app_config.hay_fee_per_bale_pence). */
+export const HAY_FEE_PER_BALE_PENCE = 200;
+/** Most bales one order can be for: a sanity bound, not a business rule. */
+export const MAX_ORDER_BALES = 2000;
+
+export type DiscountTier = { min_bales: number; price_pence: number };
+
+/**
+ * Discount tiers from the form's paired fields (tier_min_N / tier_price_N,
+ * price in pounds). Blank pairs are skipped. Returns an error sentence for
+ * anything a supplier would want told: a tier that isn't cheaper, or one at
+ * a count no bigger than the one before.
+ */
+export function parseTiers(
+  form: FormData,
+  basePence: number,
+  max = 3,
+): { tiers: DiscountTier[] } | { error: string } {
+  const tiers: DiscountTier[] = [];
+  for (let i = 0; i < max; i++) {
+    const rawMin = String(form.get(`tier_min_${i}`) ?? '').trim();
+    const rawPrice = String(form.get(`tier_price_${i}`) ?? '').trim();
+    if (!rawMin && !rawPrice) continue;
+    const min = Number(rawMin);
+    const price = poundsToPence(rawPrice);
+    if (!Number.isInteger(min) || min < 2) return { error: 'A discount needs a number of bales, 2 or more.' };
+    if (price == null) return { error: 'A discount needs a price per bale.' };
+    tiers.push({ min_bales: min, price_pence: price });
+  }
+  tiers.sort((a, b) => a.min_bales - b.min_bales);
+  let last = basePence;
+  for (let i = 0; i < tiers.length; i++) {
+    if (i > 0 && tiers[i].min_bales === tiers[i - 1].min_bales) return { error: 'Two discounts start at the same number of bales.' };
+    if (tiers[i].price_pence >= last) return { error: 'Each discount should be cheaper per bale than the price before it.' };
+    last = tiers[i].price_pence;
+  }
+  return { tiers };
+}
+
+/** "4.50" / "£4.50" / "4" → pence; null if not a positive amount. */
+export function poundsToPence(raw: string): number | null {
+  const t = raw.replace(/[£,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const p = Math.round(Number(t) * 100);
+  return p > 0 ? p : null;
+}
+
+/** Pence → "4.50" for an input's value. */
+export const penceToPounds = (p: number | null | undefined) => (p == null ? '' : (p / 100).toFixed(2));
+
+export type HayOrderStatus = 'pending' | 'paid' | 'fulfilled' | 'confirmed' | 'problem' | 'refunded' | 'void';
+
+/** What each status means to the customer, in a word or two. */
+export const CUSTOMER_STATUS: Record<HayOrderStatus, string> = {
+  pending: 'Waiting for payment',
+  paid: 'Paid: with the supplier',
+  fulfilled: 'Delivered or collected',
+  confirmed: 'Complete',
+  problem: 'Problem reported',
+  refunded: 'Refunded',
+  void: 'Not paid',
+};
+
+/** The reference on emails and the admin page: HAY-1A2B3C4D. */
+export const orderRef = (id: string) => `HAY-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;

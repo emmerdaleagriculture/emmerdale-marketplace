@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
+import { HaySearch } from '@/components/hay/HaySearch';
 import { CountyLinks } from '@/components/verticals/CountyLinks';
 import { NotesTeaser } from '@/components/notes/NotesTeaser';
 import { COMPANY_LEGAL_NAME, ORG_ID, SERVICE_AREA, siteUrl } from '@/lib/site';
@@ -54,7 +55,7 @@ const faqs = [
   },
   {
     q: 'How much does it cost?',
-    a: 'Price depends on the forage type, bale size, quantity and your location, and it’s agreed directly with the supplier. Send an enquiry and we’ll come back to you with options. There’s no obligation.',
+    a: 'Each supplier sets their own price per bale, often cheaper by the load, and their own delivery charge. Search your postcode to see the full price, delivery and our service charge included, before you pay. If nobody near you has what you need listed, send an enquiry and suppliers will price it for you.',
   },
   {
     q: 'Which areas do you cover?',
@@ -87,12 +88,18 @@ export default function HayBalesPage() {
           </h1>
           <p className={a.sub}>
             Whether you need a few small bales for the ponies or a full load of big
-            bales for the yard, tell us what you’re after and we’ll match you with a
-            supplier near you. Delivered or collected, across {SERVICE_AREA}. No
-            obligation.
+            bales for the yard, put in your postcode and see what suppliers near you
+            have for sale, delivered or to collect, and buy it there and then. Nothing
+            listed near you? Send an enquiry and we’ll find a supplier, across{' '}
+            {SERVICE_AREA}.
           </p>
 
-          <div className={a.groupTitle}>Send an enquiry</div>
+          <div className={a.groupTitle}>Buy bales near you</div>
+          <HaySearch />
+
+          <div className={a.groupTitle} style={{ marginTop: 28 }}>
+            Or send an enquiry
+          </div>
           <EnquiryForm
             category="hay"
             detailsLabel="Anything else the supplier should know?"
@@ -136,12 +143,14 @@ export default function HayBalesPage() {
         <div className={s.sectionInner}>
           <div className={s.kicker}>How it works</div>
           <h2 className={s.sectionTitle}>
-            One enquiry, <em>the right supplier.</em>
+            Search, buy, <em>done.</em>
           </h2>
           <p className={s.sectionLede}>
-            Send us what you need and where you are. We pass it to a supplier who can
-            help, and they get in touch to sort quantity, price and delivery directly
-            with you.
+            Put in your postcode, what you need and how many. You see every supplier who
+            can deliver to you or has bales to collect nearby, with the full price. Pay
+            online and the supplier gets your order straight away. We hold your money
+            until you’ve had your bales, and refund you in full if they don’t come within
+            7 days. Nothing near you? Send an enquiry and suppliers will price it.
           </p>
         </div>
       </section>

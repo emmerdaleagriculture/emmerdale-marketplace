@@ -206,6 +206,24 @@ const CHECKS_STATIC: Check[] = [
     },
   },
   {
+    // The hourly clock refunds paid hay orders left unfulfilled for 7 days.
+    // One still paid at 8 days means a refund keeps failing, and the
+    // customer has neither bales nor money.
+    name: 'hay: overdue refunds',
+    run: async () => {
+      const cutoff = new Date(Date.now() - 8 * 24 * 3600_000).toISOString();
+      const { count, error } = await createServiceRoleClient()
+        .from('hay_orders')
+        .select('id', { head: true, count: 'exact' })
+        .eq('status', 'paid')
+        .lt('paid_at', cutoff);
+      if (error) return { ok: false, detail: error.message };
+      return count
+        ? { ok: false, detail: `${count} paid order${count === 1 ? '' : 's'} unfulfilled for 8+ days and not refunded; see /admin/hay` }
+        : { ok: true, detail: 'none overdue' };
+    },
+  },
+  {
     name: 'books: sharing table',
     run: async () => {
       const { error } = await createServiceRoleClient().from('books_viewers').select('id', { head: true, count: 'exact' });

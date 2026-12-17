@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { NotesTeaser } from '@/components/notes/NotesTeaser';
 import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
+import { HaySearch } from '@/components/hay/HaySearch';
 import { CountyDirectory } from '@/components/directory/CountyDirectory';
 import { COMPANY_LEGAL_NAME, ORG_ID, siteUrl } from '@/lib/site';
 import { VERTICALS, regionPhrase, type VerticalKey, type CountyRef } from '@/lib/verticals';
@@ -108,7 +109,17 @@ export async function CountyVerticalPage({
             )}
           </p>
 
-          <div className={a.groupTitle}>Send an enquiry</div>
+          {/* Hay can be bought outright from suppliers' listings; the
+              enquiry stays below for anything nobody has listed. */}
+          {v.category === 'hay' && (
+            <>
+              <div className={a.groupTitle}>Buy bales near you</div>
+              <HaySearch />
+            </>
+          )}
+          <div className={a.groupTitle} style={v.category === 'hay' ? { marginTop: 28 } : undefined}>
+            {v.category === 'hay' ? 'Or send an enquiry' : 'Send an enquiry'}
+          </div>
           <EnquiryForm
             category={v.category}
             detailsLabel={v.detailsLabel}

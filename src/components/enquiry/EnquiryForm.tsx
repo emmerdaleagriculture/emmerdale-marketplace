@@ -27,15 +27,20 @@ export function EnquiryForm({
   detailsLabel,
   detailsPlaceholder,
   submitLabel,
+  initialAnswers,
+  initialPostcode,
 }: {
   category: EnquiryCategory;
   detailsLabel: string;
   detailsPlaceholder: string;
   submitLabel: string;
+  /** Answers already given elsewhere (the hay shop's search), so they aren't asked twice. */
+  initialAnswers?: Record<string, string>;
+  initialPostcode?: string;
 }) {
   // A refused send keeps what was typed; success swaps the form for a message.
   const [state, , pending, kept] = useKeptForm(submitEnquiryAction, emptyFormState);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>(initialAnswers ?? {});
   // A required question (how many bales) asks once — the first Send without
   // it scrolls there; a second Send goes anyway. A blocked form loses the
   // lead, and a lead without a count is still a lead.
@@ -116,7 +121,7 @@ export function EnquiryForm({
         <EmailField name="email" required hint="We reply to this address." />
         <label className={f.field}>
           <span className={f.label}>Postcode</span>
-          <input className={f.input} type="text" name="postcode" required autoComplete="postal-code" />
+          <input className={f.input} type="text" name="postcode" required autoComplete="postal-code" defaultValue={initialPostcode} />
           <span className={f.hint}>So we can match you with someone nearby.</span>
         </label>
       </div>

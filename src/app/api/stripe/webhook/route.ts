@@ -24,6 +24,10 @@ import { PACK_KIND } from '@/lib/books/askTokens';
 function isJobPayment(session: Stripe.Checkout.Session): boolean {
   return session.mode === 'payment' && session.metadata?.kind === 'sq_job_payment';
 }
+/** A hay shop order (src/app/(frontend)/hay-bales/actions.ts). */
+function isHayOrder(session: Stripe.Checkout.Session): boolean {
+  return session.mode === 'payment' && session.metadata?.kind === 'hay_order';
+}
 /** The emailed fallback link for a balance the off-session charge couldn't take. */
 function isBalancePayment(session: Stripe.Checkout.Session): boolean {
   return session.mode === 'payment' && session.metadata?.kind === 'sq_balance_payment';
@@ -57,6 +61,33 @@ export async function POST(request: Request) {
           // An Ask token pack. Once per session, however often this replays
           // (the buyer's return to the Ask page grants it too).
           await grantPackFromSession(session);
+          break;
+        }
+        if (isHayOrder(session)) {
+          // Bales paid for: the order goes to the supplier (hay_mark_paid
+          // queues both emails). Idempotent on replay.
+          const admin = createServiceRoleClient();
+          const intentId =
+            typeof session.payment_intent === 'string'
+              ? session.payment_intent
+              : (session.payment_intent?.id ?? null);
+          const { data, error } = await admin.rpc('hay_mark_paid', {
+            p_session_id: session.id,
+            p_intent_id: intentId ?? session.id,
+          });
+          if (error) throw error; // 500 → Stripe retries
+          const res = data as { ok: boolean; reason?: string; order_id?: string };
+          if (!res.ok) {
+            await notifyAdmins(
+              `PAYMENT NEEDS A HUMAN: hay order (${res.reason ?? 'unknown'})`,
+              `Stripe session ${session.id} paid ${session.amount_total ?? '?'}p for hay order ` +
+                `${session.metadata?.order_id ?? '(unknown)'}, but it could not be marked paid ` +
+                `(reason: ${res.reason ?? 'unknown'}). ` +
+                (res.reason === 'paid_after_void_no_stock'
+                  ? 'The payment link lapsed, the bales went back on sale and have since sold. Refund it from /admin/hay.'
+                  : 'The money has been taken. Investigate, then refund or fulfil by hand.'),
+            );
+          }
           break;
         }
         if (isJobPayment(session)) {
@@ -190,6 +221,14 @@ export async function POST(request: Request) {
         // Deliberately only the deposit link. A balance link lapsing means the
         // customer didn't get round to it — the debt stands and the chase
         // continues; voiding the acceptance would un-award a finished job.
+        if (isHayOrder(session) && session.metadata?.order_id) {
+          // Unpaid: the bales go back on sale.
+          const { error } = await createServiceRoleClient().rpc('hay_void_order', {
+            p_order_id: session.metadata.order_id,
+          });
+          if (error) throw error;
+          break;
+        }
         if (isJobPayment(session)) {
           // Link lapsed → acceptance void, job back to the price list (§27).
           const admin = createServiceRoleClient();

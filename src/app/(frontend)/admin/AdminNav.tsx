@@ -45,6 +45,8 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
       // Our on-site conversation with each contractor or customer.
       { href: '/admin/messages', label: 'Admin messages' },
       { href: '/admin/money', label: 'Money' },
+      // The hay shop: orders, problems, payouts owed, listings.
+      { href: '/admin/hay', label: 'Hay shop' },
     ],
   },
   {
