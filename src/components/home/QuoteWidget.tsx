@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { HOME_SERVICES } from '@/lib/home/services';
+import { HOME_SERVICES, HOME_SERVICES_AZ } from '@/lib/home/services';
 import { HAY_CARD_SLUG, hayShopHref } from '@/lib/hay/handoff';
 import { ViewOnce } from './Track';
 import { trackStep } from '@/components/PageTracker';
@@ -124,7 +124,7 @@ export function QuoteWidget() {
           onChange={(e) => setService(e.target.value)}
         >
           <option value="">Choose a service…</option>
-          {HOME_SERVICES.map((svc) => (
+          {HOME_SERVICES_AZ.map((svc) => (
             <option key={svc.slug} value={svc.slug}>
               {svc.name}
             </option>

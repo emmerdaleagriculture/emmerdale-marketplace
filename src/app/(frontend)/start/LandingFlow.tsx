@@ -12,7 +12,7 @@ import { CoverageHint } from '@/components/CoverageHint';
 import { submitForm } from '@/lib/submitForm';
 import { parseJobAction, recordLandingView, type ParseActionState } from './actions';
 import { downscalePhoto } from '@/lib/photoDownscale';
-import { HOME_SERVICES } from '@/lib/home/services';
+import { HOME_SERVICES, HOME_SERVICES_AZ } from '@/lib/home/services';
 import type { LandingFlowPath } from '@/lib/landingPaths';
 
 // The confirm step (and the map machinery it pulls in) is dead weight on
@@ -462,7 +462,7 @@ export function LandingFlow({
           }}
         >
           <option value="">Choose a service…</option>
-          {HOME_SERVICES.map((svc) => (
+          {HOME_SERVICES_AZ.map((svc) => (
             <option key={svc.slug} value={svc.slug}>
               {svc.name}
             </option>

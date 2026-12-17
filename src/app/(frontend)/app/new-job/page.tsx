@@ -4,7 +4,7 @@ import { getUser, isAdminEmail } from '@/lib/auth';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { listSites } from '@/lib/customers/sites';
 import { getCounties, getCountyCoverage } from '@/lib/reference';
-import { HOME_SERVICES } from '@/lib/home/services';
+import { HOME_SERVICES, HOME_SERVICES_AZ } from '@/lib/home/services';
 import { NewJobFlow, type FlowSite } from './NewJobFlow';
 
 export const metadata: Metadata = { title: 'Get prices', robots: { index: false, follow: false } };
@@ -48,7 +48,7 @@ export default async function AppNewJobPage({
     <NewJobFlow
       sites={flowSites}
       contact={{ name: customer.contact_name ?? '', email: user.email ?? '', phone: customer.phone ?? '' }}
-      services={HOME_SERVICES.map((c) => ({ slug: c.slug, name: c.name }))}
+      services={HOME_SERVICES_AZ.map((c) => ({ slug: c.slug, name: c.name }))}
       presetService={preset}
     />
   );
