@@ -13,6 +13,7 @@ import { areaDiscrepancy } from '@/lib/jobParse/geometry';
 import { submitForm } from '@/lib/submitForm';
 import { useKeptForm } from '@/lib/keptForm';
 import { BoundaryMap, type BoundaryState } from './BoundaryMap';
+import { HAY_SERVICE, baleHints, hayShopHref } from '@/lib/hay/handoff';
 import { ServiceQuestions } from './ServiceQuestions';
 import { trackStep } from '@/components/PageTracker';
 import { CoverageHint } from '@/components/CoverageHint';
@@ -53,8 +54,12 @@ export function ConfirmStep({
   result,
   intro = true,
   sendLabel = 'Send to local contractors',
+  rawText,
 }: {
   result: ParseResult;
+  /** The customer's words, where the caller has them: a hand-off to the hay
+   *  shop reads the bale count and size out of them. */
+  rawText?: string;
   /** The "what happens next" line. A caller that already says it — the
    *  repeat-order page, which may send to one contractor first — turns it off. */
   intro?: boolean;
@@ -205,6 +210,18 @@ export function ConfirmStep({
   const low = (k: string) => (result.parse_confidence[k] ?? 0) < 0.6;
   const fieldClass = (k: string) => (missing(k) || low(k) ? `${f.field} ${s.flagged}` : f.field);
 
+  // Picking hay here (it was a suggestion, not a match) goes to the hay
+  // shop, as a matched hay request already did. A job that arrived as hay
+  // (a draft resumed, a repeat) stays: only a change of service moves.
+  const pickedService = otherOpen ? null : choice || null;
+  const arrivedAs = useRef(pickedService);
+  useEffect(() => {
+    if (pickedService !== HAY_SERVICE || arrivedAs.current === HAY_SERVICE) return;
+    trackStep('hay_shop_handoff');
+    const answered = Object.fromEntries(Object.entries(conditionValues).filter(([, v]) => v));
+    router.push(hayShopHref({ postcode: result.postcode, attrs: { ...baleHints(rawText), ...answered } }));
+  }, [pickedService]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (state.ok) {
     return (
       <div className={`${a.card} ${s.card}`}>
@@ -247,6 +264,16 @@ export function ConfirmStep({
   // not a gate: a disabled Send button reads as "nothing happened" (a live
   // customer reported exactly that), so the first press without a boundary
   // scrolls to the map and asks; the customer can then draw, or send anyway.
+  // Only ground has an edge: hay, tractor hire and per-metre work get the pin
+  // alone, with no acreage box. An unmatched job keeps both (it may yet be a
+  // field) unless every service we suggested for it has no area: "30 small
+  // bales of hay" parsed as a suggestion, not a match, still showed "Draw the
+  // field edge" until the customer tapped Hay.
+  const suggested = !otherOpen && currentService === null ? alternatives : [];
+  const canDraw =
+    currentService !== null
+      ? isAreaPriced(currentService)
+      : suggested.length === 0 || suggested.some((x) => isAreaPriced(x));
   const boundaryWanted =
     isAreaPriced(currentService) &&
     mapStatus === 'ready' &&
@@ -328,11 +355,13 @@ export function ConfirmStep({
         type="hidden"
         name="boundary"
         value={
-          mapState?.boundary
-            ? JSON.stringify(mapState.boundary)
-            : result.boundary
-              ? JSON.stringify(result.boundary)
-              : ''
+          !canDraw
+            ? ''
+            : mapState?.boundary
+              ? JSON.stringify(mapState.boundary)
+              : result.boundary
+                ? JSON.stringify(result.boundary)
+                : ''
         }
       />
       {choices.map(
@@ -549,7 +578,7 @@ export function ConfirmStep({
       {/* The flow's own quantity question stands in for this one — and work
           not priced by the acre (hay, a hired tractor) has no ground to ask
           about at all. An unmatched job keeps the box: it may yet be acres. */}
-      {!quantity && (currentService === null || isAreaPriced(currentService)) && (
+      {!quantity && canDraw && (
         <div className={a.row2}>
           <label className={fieldClass('area')}>
             <span className={f.label}>How much ground?</span>
@@ -587,6 +616,7 @@ export function ConfirmStep({
           onChange={setMapState}
           onStatus={setMapStatus}
           drawRequest={drawRequest}
+          canDraw={canDraw}
         />
       )}
 

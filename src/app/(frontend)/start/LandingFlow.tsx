@@ -2,6 +2,9 @@
 
 import { readFirstTouch, visitAttribution } from '@/lib/firstTouch';
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { HAY_SERVICE, baleHints, hayShopHref } from '@/lib/hay/handoff';
+import { TractorLoader } from '@/components/loader/TractorLoader';
 import { useKeptForm } from '@/lib/keptForm';
 import dynamic from 'next/dynamic';
 import { PageTracker, trackStep } from '@/components/PageTracker';
@@ -52,6 +55,21 @@ export function LandingFlow({
   // photos and anything not echoed back whenever a send failed. Success
   // swaps this form for the confirm step.
   const [state, , pending, kept] = useKeptForm(parseJobAction, EMPTY);
+  const router = useRouter();
+  // A hay request goes to the hay shop's search, filled in from the parse;
+  // that page offers the enquiry when nothing is for sale in reach.
+  const hayHref =
+    state.ok && state.result?.service === HAY_SERVICE
+      ? hayShopHref({
+          postcode: state.result.postcode,
+          attrs: { ...baleHints(state.values?.raw_text), ...state.result.service_attributes },
+        })
+      : null;
+  useEffect(() => {
+    if (!hayHref) return;
+    trackStep('hay_shop_handoff');
+    router.replace(hayHref);
+  }, [hayHref, router]);
   // A parse error is a milestone too: it is where the flow broke for them.
   useEffect(() => {
     if (state.error) trackStep('parse_error');
@@ -338,11 +356,21 @@ export function LandingFlow({
   // The beacon lives above every branch: it has to still be there when the
   // confirm step reports its milestones, and one tab is one visit whichever
   // step it is on.
+  if (hayHref) {
+    return (
+      <>
+        <PageTracker path={path} />
+        <div style={{ display: 'grid', placeItems: 'center', padding: '48px 0' }}>
+          <TractorLoader label="Finding bales near you" />
+        </div>
+      </>
+    );
+  }
   if (state.ok && state.result) {
     return (
       <>
         <PageTracker path={path} />
-        <ConfirmStep result={state.result} />
+        <ConfirmStep result={state.result} rawText={state.values?.raw_text} />
       </>
     );
   }

@@ -49,6 +49,7 @@ export function BoundaryMap({
   onChange,
   onStatus,
   drawRequest = 0,
+  canDraw = true,
 }: {
   lat: number;
   lng: number;
@@ -57,6 +58,10 @@ export function BoundaryMap({
   /** Bump to scroll the map into view and switch it to drawing mode — used
       when the customer presses Send without having traced a boundary. */
   drawRequest?: number;
+  /** False for work not priced by the acre (hay, tractor hire, hedges): the
+      pin still says where, but there is no field edge to trace, and offering
+      one reads as a requirement. */
+  canDraw?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -78,8 +83,16 @@ export function BoundaryMap({
   const onStatusRef = useRef(onStatus);
   onStatusRef.current = onStatus;
 
+  // Switching to a service with no area (e.g. the customer corrects "hay")
+  // ends any drawing in progress.
   useEffect(() => {
-    if (!drawRequest) return;
+    if (canDraw) return;
+    setDrawing(false);
+    drawingRef.current = false;
+  }, [canDraw]);
+
+  useEffect(() => {
+    if (!drawRequest || !canDraw) return;
     wrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setDrawing(true);
     drawingRef.current = true;
@@ -220,55 +233,58 @@ export function BoundaryMap({
     // element and React's reconciliation would wipe them.
     <div ref={wrapperRef} className={drawing ? `${s.mapBlock} ${s.mapDrawing}` : s.mapBlock}>
       <div ref={containerRef} className={s.map} />
-      <div className={s.mapControls}>
-        {!drawing ? (
-          <button
-            type="button"
-            className={f.btnPrimary}
-            onClick={() => {
-              setDrawing(true);
-              drawingRef.current = true;
-            }}
-          >
-            Draw the field edge
-          </button>
-        ) : (
-          <>
-            <span className={s.mapHint}>
-              {pointCount < 3
-                ? 'Tap the corners of the area, one by one.'
-                : acres !== null
-                  ? `That measures about ${acres} acres.`
-                  : 'That outline crosses itself. Undo, and tap round the edge in order.'}
-            </span>
+      {canDraw && (
+        <div className={s.mapControls}>
+          {!drawing ? (
             <button
               type="button"
-              className={f.btnGhost}
+              className={f.btnPrimary}
               onClick={() => {
-                stateRef.current.points = stateRef.current.points.slice(0, -1);
-                redrawRef.current();
+                setDrawing(true);
+                drawingRef.current = true;
               }}
-              disabled={pointCount === 0}
             >
-              Undo
+              Draw the field edge
             </button>
-            <button
-              type="button"
-              className={f.btnGhost}
-              onClick={() => {
-                stateRef.current.points = [];
-                redrawRef.current();
-              }}
-              disabled={pointCount === 0}
-            >
-              Clear
-            </button>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <span className={s.mapHint}>
+                {pointCount < 3
+                  ? 'Tap the corners of the area, one by one.'
+                  : acres !== null
+                    ? `That measures about ${acres} acres.`
+                    : 'That outline crosses itself. Undo, and tap round the edge in order.'}
+              </span>
+              <button
+                type="button"
+                className={f.btnGhost}
+                onClick={() => {
+                  stateRef.current.points = stateRef.current.points.slice(0, -1);
+                  redrawRef.current();
+                }}
+                disabled={pointCount === 0}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                className={f.btnGhost}
+                onClick={() => {
+                  stateRef.current.points = [];
+                  redrawRef.current();
+                }}
+                disabled={pointCount === 0}
+              >
+                Clear
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <p className={f.hint}>
-        Drag the pin to the exact spot, then trace round the area so contractors
-        can see exactly what they&rsquo;re looking at.
+        {canDraw
+          ? 'Drag the pin to the exact spot, then trace round the area so contractors can see exactly what they’re looking at.'
+          : 'Drag the pin to the exact spot, so they know where to come.'}
       </p>
     </div>
   );
