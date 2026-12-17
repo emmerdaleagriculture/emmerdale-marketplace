@@ -30,7 +30,9 @@ const SUPPLIER_STATUS: Record<string, string> = {
  * The supplier's side of the hay shop: where the bales are and how they get
  * to customers, what's for sale at what price, and the orders to fulfil.
  */
-export default async function SellHayPage() {
+export default async function SellHayPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  // ?welcome=1: just signed up having ticked hay (onboarding, the app's apply).
+  const welcome = (await searchParams).welcome === '1';
   const supabase = await createClient();
   const {
     data: { user },
@@ -72,10 +74,22 @@ export default async function SellHayPage() {
             up front; you get your price per bale plus your delivery charge once they’ve had them. Our fee (50p a small bale, £2 a round or large square bale) is
             added to the customer’s price, not taken from yours.
           </p>
-          {me.status !== 'approved' && (
+          {welcome && !supplier ? (
             <div className={h.notice}>
-              Your listings go on sale once your account is approved. You can set them up now.
+              {me.status === 'pending' && <strong>Thanks for applying. </strong>}
+              You said you supply hay, straw or haylage, so set up your yard and bales here now: it takes about
+              five minutes.{' '}
+              {me.status === 'approved'
+                ? 'They go on sale as soon as you save them.'
+                : 'They go on sale the moment we approve your account, usually within a few hours on a working day.'}{' '}
+              <Link href="/account">Skip for now</Link>; it’s always under Sell hay on your dashboard.
             </div>
+          ) : (
+            me.status !== 'approved' && (
+              <div className={h.notice}>
+                Your listings go on sale once your account is approved. You can set them up now.
+              </div>
+            )
           )}
           {supplier?.paused && <div className={h.notice}>Your listings are paused: customers can’t see them.</div>}
 

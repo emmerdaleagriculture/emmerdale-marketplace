@@ -5,6 +5,7 @@ import { getUser } from '@/lib/auth';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { LogoutButton } from '@/components/app/PushControls';
 import ui from '../../app-ui.module.css';
+import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
 
 export const metadata: Metadata = { title: 'We’re checking your details', robots: { index: false, follow: false } };
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: 'We’re checking your details', robo
 export default async function ApplyDonePage() {
   const user = await getUser();
   if (!user) redirect('/app');
-  const { data: c } = await createServiceRoleClient().from('contractors').select('status, business_name').eq('id', user.id).maybeSingle();
+  const { data: c } = await createServiceRoleClient().from('contractors').select('status, business_name, services').eq('id', user.id).maybeSingle();
   if (!c) redirect('/app/apply');
   // Approved, suspended or anything else: the dashboard says what is true.
   if (c.status !== 'pending') redirect('/invitations');
@@ -45,6 +46,17 @@ export default async function ApplyDonePage() {
           <span><strong>Paid through us.</strong> The customer pays a deposit to book and the balance on sign-off.</span>
         </li>
       </ul>
+      {(c.services ?? []).includes(HAY_SERVICE_ID) && (
+        <div style={{ marginTop: 22 }}>
+          <p style={{ textAlign: 'center', color: 'var(--ink-2)', lineHeight: 1.55 }}>
+            <strong>You supply hay, straw or haylage.</strong> Set up your yard and bales now and they go on
+            sale the moment you&rsquo;re approved.
+          </p>
+          <Link href="/account/hay?welcome=1" className={`${ui.btn} ${ui.btnYellow}`}>
+            Set up your bales
+          </Link>
+        </div>
+      )}
       <p className={ui.note} style={{ textAlign: 'center' }}>
         Questions? <Link href="/contact">Contact us</Link>.
       </p>

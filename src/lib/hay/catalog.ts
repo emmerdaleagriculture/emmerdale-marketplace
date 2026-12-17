@@ -45,6 +45,9 @@ export const hayFeePerBale = (size: string) => (size === 'small' ? HAY_FEE_SMALL
 /** Most bales one order can be for: a sanity bound, not a business rule. */
 export const MAX_ORDER_BALES = 2000;
 
+/** services.id of "Hay, straw & haylage": a contractor who ticks it is a supplier to bring to /account/hay. */
+export const HAY_SERVICE_ID = 16;
+
 export type DiscountTier = { min_bales: number; price_pence: number };
 
 /** Price breaks a listing can have: hay_valid_discounts allows 5. */
