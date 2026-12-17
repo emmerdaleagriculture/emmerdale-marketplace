@@ -84,7 +84,9 @@ export async function POST(request: Request) {
                 `${session.metadata?.order_id ?? '(unknown)'}, but it could not be marked paid ` +
                 `(reason: ${res.reason ?? 'unknown'}). ` +
                 (res.reason === 'paid_after_void_no_stock'
-                  ? 'The payment link lapsed, the bales went back on sale and have since sold. Refund it from /admin/hay.'
+                  ? 'The payment link lapsed, the bales went back on sale and have since sold. The order stays ' +
+                    'lapsed, so /admin/hay cannot refund it: refund payment ' +
+                    `${intentId ?? '(see the session)'} in full in the Stripe dashboard and tell the customer.`
                   : 'The money has been taken. Investigate, then refund or fulfil by hand.'),
             );
           }

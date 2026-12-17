@@ -78,7 +78,14 @@ export default async function HayOrderPage({ params, searchParams }: Props) {
               <Link href="/hay-bales">start again</Link> if the time runs out.
             </div>
           )}
-          {status === 'void' && (
+          {status === 'void' && o.stripe_payment_intent_id && (
+            <div className={h.notice}>
+              Your payment came through after this order had lapsed, and the bales had sold in the meantime. We’re
+              refunding you in full; it usually shows within 5 to 10 working days. Sorry about that. Ring {PHONE_DISPLAY}{' '}
+              with any questions.
+            </div>
+          )}
+          {status === 'void' && !o.stripe_payment_intent_id && (
             <div className={h.notice}>
               This order wasn’t paid, so it lapsed and nothing was charged.{' '}
               <Link href="/hay-bales">Search again</Link>.
