@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
 import { BALE_SIZES, FORAGES, MAX_PRICE_BREAKS, hayFeePerBale, penceToPounds, type DiscountTier } from '@/lib/hay/catalog';
-import { markHayFulfilledAction, saveHayListingAction, saveHaySupplierAction } from './actions';
+import { markHayFulfilledAction, removeHayListingAction, saveHayListingAction, saveHaySupplierAction, type ListingFormState } from './actions';
 import f from '@/components/forms/forms.module.css';
 import h from '@/components/hay/hay.module.css';
 
@@ -105,8 +105,56 @@ export type ListingValues = {
   active: boolean;
 };
 
-export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDone?: () => void }) {
-  const [state, , pending, kept] = useKeptForm(saveHayListingAction, emptyFormState, { resetWhen: (s) => !initial && !!s.ok });
+/** Scroll to a listing row once the refreshed page has it, and flash it. */
+function showListing(id: string) {
+  let tries = 0;
+  const look = () => {
+    const el = document.getElementById(`listing-${id}`);
+    if (!el) {
+      if (++tries < 120) requestAnimationFrame(look);
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove(h.fresh);
+    void el.offsetWidth; // restart the flash if it is still running
+    el.classList.add(h.fresh);
+    window.setTimeout(() => el.classList.remove(h.fresh), 4000);
+  };
+  look();
+}
+
+/**
+ * The "add a listing" form. After an add it starts again from a fresh form
+ * (every box empty, price and bale size included, which are controlled and a
+ * form reset would leave behind) and shows the supplier the new row in their
+ * list, so a saved listing doesn't look unsaved and get entered again.
+ */
+export function AddListing() {
+  const [round, setRound] = useState(0);
+  const [added, setAdded] = useState(false);
+  return (
+    <>
+      {added && <p className={f.success}>Listing added. It’s in your list above; press Edit on it to change anything.</p>}
+      <ListingForm
+        key={round}
+        onAdded={(id) => {
+          setAdded(true);
+          setRound((n) => n + 1);
+          showListing(id);
+        }}
+      />
+    </>
+  );
+}
+
+export function ListingForm({ initial, onDone, onAdded }: { initial?: ListingValues; onDone?: () => void; onAdded?: (listingId: string) => void }) {
+  const [state, , pending, kept] = useKeptForm<ListingFormState>(saveHayListingAction, emptyFormState);
+  const reported = useRef<ListingFormState>(state);
+  useEffect(() => {
+    if (state === reported.current) return;
+    reported.current = state;
+    if (state.ok && state.listingId) onAdded?.(state.listingId);
+  }, [state, onAdded]);
   const [price, setPrice] = useState(initial ? penceToPounds(initial.price_pence) : '');
   const [size, setSize] = useState(initial?.bale_size ?? 'small');
   const fee = hayFeePerBale(size);
@@ -117,7 +165,7 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
   const pence = Math.round(Number(price) * 100);
   return (
     <form ref={kept.ref} action={kept.action} onSubmit={kept.onSubmit} className={h.form}>
-      {state.error && <p className={f.error}>{state.error}</p>}
+      {state.error && !state.duplicate && <p className={f.error}>{state.error}</p>}
       {state.ok && (
         <p className={f.success}>
           {state.message}{' '}
@@ -201,10 +249,19 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
         <input type="checkbox" name="active" defaultChecked={initial?.active ?? true} />
         <span>For sale</span>
       </label>
-      <div>
-        <button className={f.btnPrimary} type="submit" disabled={pending}>
-          {pending ? 'Saving…' : initial ? 'Save listing' : 'Add listing'}
-        </button>
+      {/* Beside the button, not at the top: on a phone the top of the form
+          is off screen and "Add anyway" would appear with no reason. */}
+      {state.duplicate && <p className={h.notice} style={{ margin: 0 }}>{state.error}</p>}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        {state.duplicate && !initial ? (
+          <button className={f.btnPrimary} type="submit" name="confirm_duplicate" value="1" disabled={pending}>
+            {pending ? 'Saving…' : 'Add anyway'}
+          </button>
+        ) : (
+          <button className={f.btnPrimary} type="submit" disabled={pending}>
+            {pending ? 'Saving…' : initial ? 'Save listing' : 'Add listing'}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -225,23 +282,67 @@ function TierRow({ i, tier }: { i: number; tier?: DiscountTier }) {
   );
 }
 
-/** A listing shown as a line, with Edit opening its form. */
-export function ListingRow({ listing, summary }: { listing: ListingValues; summary: React.ReactNode }) {
+/**
+ * A listing shown as a line, with Edit opening its form and Remove asking
+ * once before it goes. `regulars`: customers with a regular order on it.
+ */
+export function ListingRow({ listing, summary, regulars = 0 }: { listing: ListingValues; summary: React.ReactNode; regulars?: number }) {
   const [open, setOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   return (
-    <div style={{ borderTop: '1px solid var(--rule)', padding: '12px 0' }}>
+    <div id={`listing-${listing.id}`} style={{ borderTop: '1px solid var(--rule)', padding: '12px 0', scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'start' }}>
         <div>{summary}</div>
-        <button type="button" className={f.btnGhost} onClick={() => setOpen((v) => !v)}>
-          {open ? 'Close' : 'Edit'}
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className={f.btnGhost}
+            onClick={() => {
+              setOpen((v) => !v);
+              setRemoving(false);
+            }}
+          >
+            {open ? 'Close' : 'Edit'}
+          </button>
+          {!open && !removing && (
+            <button type="button" className={f.btnGhost} onClick={() => setRemoving(true)}>
+              Remove
+            </button>
+          )}
+        </div>
       </div>
+      {removing && <RemoveListing id={listing.id} regulars={regulars} onKeep={() => setRemoving(false)} />}
       {open && (
         <div style={{ marginTop: 12 }}>
           <ListingForm initial={listing} onDone={() => setOpen(false)} />
         </div>
       )}
     </div>
+  );
+}
+
+/** "Remove it?" with the consequence spelt out; the row goes once it's done. */
+function RemoveListing({ id, regulars, onKeep }: { id: string; regulars: number; onKeep: () => void }) {
+  const [state, , pending, kept] = useKeptForm(removeHayListingAction, emptyFormState);
+  return (
+    <form ref={kept.ref} action={kept.action} onSubmit={kept.onSubmit} className={h.notice} style={{ marginBottom: 0 }}>
+      <input type="hidden" name="listing_id" value={id} />
+      <p style={{ margin: '0 0 12px' }}>
+        Remove this listing? Customers won’t see it again.
+        {regulars > 0 &&
+          ` ${regulars === 1 ? 'Your regular customer on it' : `Your ${regulars} regular customers on it`} will be told it’s no longer available when their next order is due.`}{' '}
+        To stop selling for a while instead, press Edit and untick For sale.
+      </p>
+      {state.error && <p className={f.error}>{state.error}</p>}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button type="submit" className={f.btnDanger} disabled={pending}>
+          {pending ? 'Removing…' : 'Yes, remove it'}
+        </button>
+        <button type="button" className={f.btnGhost} onClick={onKeep} disabled={pending}>
+          Keep it
+        </button>
+      </div>
+    </form>
   );
 }
 

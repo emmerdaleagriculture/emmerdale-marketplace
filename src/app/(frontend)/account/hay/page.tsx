@@ -8,7 +8,7 @@ import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { nonContractorPath } from '@/lib/auth';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, forageLabel, orderRef, sizeLabel, type DiscountTier } from '@/lib/hay/catalog';
-import { FulfilButton, ListingForm, ListingRow, SupplierForm } from './HayForms';
+import { AddListing, FulfilButton, ListingRow, SupplierForm } from './HayForms';
 import a from '../../auth.module.css';
 import h from '@/components/hay/hay.module.css';
 
@@ -44,7 +44,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
   const admin = createServiceRoleClient();
   const [{ data: supplier }, { data: listings }, { data: orders }, { data: regulars }] = await Promise.all([
     admin.from('hay_suppliers').select('*').eq('contractor_id', me.id).maybeSingle(),
-    admin.from('hay_listings').select('*').eq('contractor_id', me.id).order('created_at'),
+    admin.from('hay_listings').select('*').eq('contractor_id', me.id).is('closed_at', null).order('created_at'),
     admin
       .from('hay_orders')
       .select('*')
@@ -152,6 +152,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
                 return (
                   <ListingRow
                     key={l.id}
+                    regulars={(regulars ?? []).filter((r) => r.listing_id === l.id).length}
                     listing={{ ...l, discounts: tiers }}
                     summary={
                       <>
@@ -172,7 +173,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
                 <div className={a.cardTitle} style={{ fontSize: 17 }}>
                   {(listings ?? []).length ? 'Add another' : 'Add your first listing'}
                 </div>
-                <ListingForm />
+                <AddListing />
               </div>
             </section>
           )}

@@ -210,3 +210,20 @@
   text-decoration: underline;
   white-space: nowrap;
 }
+
+/* A listing just added: the add form scrolls to it and flashes it, so a
+   supplier can see it saved instead of entering it again. */
+.fresh {
+  animation: hay-fresh 4s ease-out;
+}
+@keyframes hay-fresh {
+  0%,
+  40% {
+    background: var(--green-wash);
+    box-shadow: 0 0 0 8px var(--green-wash);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
