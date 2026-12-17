@@ -69,7 +69,7 @@ export default async function SellHayPage() {
           <h1 className={a.title}>Sell hay, straw and haylage</h1>
           <p className={a.sub}>
             List your bales and customers near you can buy them outright, delivered or collected. They pay us
-            up front; you get your price per bale plus your delivery charge once they’ve had them. Our £2 a bale is
+            up front; you get your price per bale plus your delivery charge once they’ve had them. Our fee (50p a small bale, £2 a round or large square bale) is
             added to the customer’s price, not taken from yours.
           </p>
           {me.status !== 'approved' && (

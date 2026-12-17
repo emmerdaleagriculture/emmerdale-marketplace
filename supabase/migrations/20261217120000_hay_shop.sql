@@ -7,9 +7,11 @@
 -- customer falls through to the existing enquiry (job_submissions).
 --
 -- Decisions (Tom, 2026-12-17):
---   * our fee is £2 a bale ON TOP of the supplier's price, and the customer
---     pays card costs grossed up (one charge: 1.5% + 20p), so the supplier
---     receives exactly goods + delivery and we clear £2 a bale;
+--   * our fee is ON TOP of the supplier's price: 50p a small (conventional)
+--     bale, £2 a round or large square bale (Tom: £2 on a £4.50 small bale
+--     was ~37% on top). The customer pays card costs grossed up (one charge:
+--     1.5% + 20p), so the supplier receives exactly goods + delivery and we
+--     clear the fee;
 --   * payouts are by hand, as for jobs (owed once the order is confirmed and
 --     Stripe's funds have reached the bank);
 --   * the order is confirmed when the customer says it arrived, or 3 days
@@ -30,6 +32,7 @@
 
 insert into app_config (key, value) values
   ('hay_fee_per_bale_pence', '200'::jsonb),
+  ('hay_fee_small_bale_pence', '50'::jsonb),
   ('hay_road_factor', '1.2'::jsonb),
   ('hay_collect_max_miles', '60'::jsonb),
   ('hay_confirm_days', '3'::jsonb),
@@ -281,9 +284,13 @@ begin
 
   v_unit := hay_unit_price(l.price_pence, l.discounts, p_bales);
   v_goods := v_unit * p_bales;
-  -- Our £2 a bale cleared: the card's 1.5% + 20p is grossed up on top, so
-  -- the fee line covers it (src/lib/hay/pricing.ts mirrors this).
-  v_total := ceil((v_goods + v_delivery + app_config_num('hay_fee_per_bale_pence', 200) * p_bales + 20) / 0.985)::int;
+  -- Our fee per bale cleared (50p small, £2 otherwise): the card's 1.5% +
+  -- 20p is grossed up on top, so the fee line covers it. hayFeePerBale() in
+  -- src/lib/hay/catalog.ts mirrors the rates for the supplier's preview.
+  v_total := ceil((v_goods + v_delivery
+                   + case when l.bale_size = 'small' then app_config_num('hay_fee_small_bale_pence', 50)
+                          else app_config_num('hay_fee_per_bale_pence', 200) end * p_bales
+                   + 20) / 0.985)::int;
   v_fee := v_total - v_goods - v_delivery;
   return jsonb_build_object(
     'ok', true,

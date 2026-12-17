@@ -34,8 +34,14 @@ export function balesPhrase(bales: number, size: string, forage: string): string
   return `${bales} ${s} bale${bales === 1 ? '' : 's'} of ${forage}`;
 }
 
-/** Our fee per bale, on top of the supplier's price (app_config.hay_fee_per_bale_pence). */
+/**
+ * Our fee per bale, on top of the supplier's price: 50p a small bale, £2 a
+ * round or large square one (app_config hay_fee_small_bale_pence /
+ * hay_fee_per_bale_pence; hay_price in SQL is what charges it).
+ */
+export const HAY_FEE_SMALL_BALE_PENCE = 50;
 export const HAY_FEE_PER_BALE_PENCE = 200;
+export const hayFeePerBale = (size: string) => (size === 'small' ? HAY_FEE_SMALL_BALE_PENCE : HAY_FEE_PER_BALE_PENCE);
 /** Most bales one order can be for: a sanity bound, not a business rule. */
 export const MAX_ORDER_BALES = 2000;
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
-import { BALE_SIZES, FORAGES, HAY_FEE_PER_BALE_PENCE, penceToPounds, type DiscountTier } from '@/lib/hay/catalog';
+import { BALE_SIZES, FORAGES, hayFeePerBale, penceToPounds, type DiscountTier } from '@/lib/hay/catalog';
 import { markHayFulfilledAction, saveHayListingAction, saveHaySupplierAction } from './actions';
 import f from '@/components/forms/forms.module.css';
 import h from '@/components/hay/hay.module.css';
@@ -108,6 +108,8 @@ export type ListingValues = {
 export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDone?: () => void }) {
   const [state, , pending, kept] = useKeptForm(saveHayListingAction, emptyFormState, { resetWhen: (s) => !initial && !!s.ok });
   const [price, setPrice] = useState(initial ? penceToPounds(initial.price_pence) : '');
+  const [size, setSize] = useState(initial?.bale_size ?? 'small');
+  const fee = hayFeePerBale(size);
   const tiers = initial?.discounts ?? [];
   const pence = Math.round(Number(price) * 100);
   return (
@@ -137,7 +139,7 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
         </label>
         <label className={f.field}>
           <span className={f.label}>Bale</span>
-          <select className={h.select} name="bale_size" defaultValue={initial?.bale_size ?? 'small'}>
+          <select className={h.select} name="bale_size" value={size} onChange={(e) => setSize(e.target.value)}>
             {BALE_SIZES.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -155,7 +157,8 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
           <input className={f.input} name="price" inputMode="decimal" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 4.50" />
           <span className={f.hint}>
             What you’re paid.
-            {pence > 0 && ` The customer pays about £${((pence + HAY_FEE_PER_BALE_PENCE) / 0.985 / 100).toFixed(2)} a bale, with our £2 fee and card costs on top.`}
+            {pence > 0 &&
+              ` The customer pays about £${((pence + fee) / 0.985 / 100).toFixed(2)} a bale, with our ${fee < 100 ? `${fee}p` : `£${fee / 100}`} fee and card costs on top.`}
           </span>
         </label>
       </div>
