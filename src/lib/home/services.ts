@@ -276,5 +276,14 @@ export const HOME_SERVICES: HomeService[] = [
   },
 ];
 
+/**
+ * The same services A to Z, for the pick lists (the "Choose a service…"
+ * dropdowns and the app's job tiles), where people scan for a name. The board
+ * keeps HOME_SERVICES' own order: everyday paddock work first.
+ */
+export const HOME_SERVICES_AZ: HomeService[] = [...HOME_SERVICES].sort((a, b) =>
+  a.name.localeCompare(b.name, 'en-GB'),
+);
+
 /** The everyday jobs the footer lists, in board order. */
 export const FOOTER_HOME_SERVICES = HOME_SERVICES.slice(0, 6);
