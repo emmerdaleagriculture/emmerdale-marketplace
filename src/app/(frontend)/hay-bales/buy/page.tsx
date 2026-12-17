@@ -81,7 +81,9 @@ export default async function HayBuyPage({ searchParams }: Props) {
             {list.length} way{list.length === 1 ? '' : 's'} to get {what}
           </>
         ) : (
-          <>Nobody near {q.postcode} has {what} listed yet</>
+          // Not "nobody near has": the notice below sends the order to the
+          // suppliers who cover this postcode. What is missing is a listing.
+          <>Ask suppliers near {q.postcode} for {what}</>
         )}
       </h1>
 
@@ -179,8 +181,9 @@ async function NothingNear({ q }: { q: HayQuery }) {
   return (
     <>
       <div className={h.notice}>
-        No supplier within reach has these listed for sale right now. Send us what you need and we’ll put
-        it to the hay and straw suppliers covering {q.postcode}; they’ll price it on your job page.
+        Nothing listed for sale near {q.postcode} matches this order, but suppliers don’t list everything
+        they have. Send us what you need and we’ll ask the hay and straw suppliers who cover {q.postcode};
+        they’ll price it on your job page.
         {hint && (
           <>
             <br />
