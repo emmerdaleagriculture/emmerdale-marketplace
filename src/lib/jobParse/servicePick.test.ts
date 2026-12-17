@@ -125,4 +125,17 @@ describe('servicesMentioned', () => {
     expect(servicesMentioned('solar powered fence energiser')).not.toContain('Solar panel cleaning');
     expect(servicesMentioned('peat free compost spreading')).toEqual([]);
   });
+
+  it('offers shed building for a building to be put up', () => {
+    expect(servicesMentioned('Need a new timber field shelter built')).toEqual(['Shed & shelter building']);
+    expect(servicesMentioned('build a 30x20 steel shed for machinery')).toEqual(['Shed & shelter building']);
+    expect(servicesMentioned('quote to erect a pole barn')).toEqual(['Shed & shelter building']);
+    expect(servicesMentioned('putting up a stable block')).toEqual(['Shed & shelter building']);
+  });
+
+  it('does not offer it for an existing building', () => {
+    expect(servicesMentioned('raise and level the ground in our field shelter')).toEqual([]);
+    expect(servicesMentioned('move a field shelter about 20 metres')).toEqual([]);
+    expect(servicesMentioned('wedding at a barn near Romsey')).not.toContain('Shed & shelter building');
+  });
 });

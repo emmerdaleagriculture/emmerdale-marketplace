@@ -79,6 +79,12 @@ const MENTIONS: [CanonicalService, RegExp][] = [
   ['Drone heavy lift', /\b(?:heavy[- ]lift|drone (?:lift|deliver(?:y|ies)|carry))\b/i],
   ['Vineyard spraying', /\b(?:vineyards?|vines)\b/i],
   ['Peatland restoration', /\b(?:peatland|peat bogs?|blanket bogs?|sphagnum)\b/i],
+  // A building to be put up (17 Dec 2026). Not a bare shed, shelter or stable:
+  // "level the floor of our field shelter" and "move the shed" are not builds.
+  [
+    'Shed & shelter building',
+    /\b(?:(?:build|erect|put up|construct)(?:ing|ed)? (?:a |an |the |some |new |two |\d+ )*(?:\w+ )?(?:sheds?|barns?|field shelters?|shelters?|stables?|stable block)|(?:new|timber|steel|wooden|portal[- ]frame) (?:sheds?|barns?|field shelters?|stables?|stable block)|pole barns?|stable blocks?|shed build(?:ing|er)?)\b/i,
+  ],
 ];
 
 /**
