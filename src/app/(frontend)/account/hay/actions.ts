@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { resolveCounty, storedPostcode } from '@/lib/postcodes';
 import { messageRefusal } from '@/lib/sealedQuotes/messageText';
-import { isBaleSize, isForage, parseTiers, poundsToPence } from '@/lib/hay/catalog';
+import { BALE_SIZES, isBaleSize, isForage, parseTiers, poundsToPence } from '@/lib/hay/catalog';
+import { formatGBP } from '@/lib/sealedQuotes/money';
 import type { FormState } from '@/lib/form';
 
 /** The signed-in contractor's id, or null. Every write below is scoped to it. */
@@ -100,8 +101,15 @@ export async function saveHaySupplierAction(_prev: FormState, fd: FormData): Pro
   return { ok: true, message: 'Saved.' };
 }
 
+/**
+ * `listingId`: the listing just added, so the form can scroll to it.
+ * `duplicate`: they already list this forage in this bale size; the form
+ * offers "Add anyway" (confirm_duplicate=1) beside Edit on the existing one.
+ */
+export type ListingFormState = FormState & { listingId?: string; duplicate?: boolean };
+
 /** Add a listing, or change one of theirs. */
-export async function saveHayListingAction(_prev: FormState, fd: FormData): Promise<FormState> {
+export async function saveHayListingAction(_prev: ListingFormState, fd: FormData): Promise<ListingFormState> {
   const id = await me();
   if (!id) return { error: 'Sign in again to save.' };
   const admin = createServiceRoleClient();
@@ -126,6 +134,29 @@ export async function saveHayListingAction(_prev: FormState, fd: FormData): Prom
     if (refusal) return { error: `Description: ${refusal.text}` };
   }
 
+  // A second listing of the same forage and bale size is nearly always the
+  // first one entered again (one supplier listed the same hay four times in
+  // 76 seconds on 2026-12-17). Ask before adding it; a genuinely separate lot
+  // (another cut, another barn) goes through on "Add anyway".
+  if (!listingId && fd.get('confirm_duplicate') !== '1') {
+    const { data: same } = await admin
+      .from('hay_listings')
+      .select('stock_bales, price_pence')
+      .eq('contractor_id', id)
+      .eq('forage', forage)
+      .eq('bale_size', size)
+      .order('created_at')
+      .limit(1)
+      .maybeSingle();
+    if (same) {
+      const short = BALE_SIZES.find((b) => b.value === size)?.short ?? size;
+      return {
+        duplicate: true,
+        error: `You already list ${forage}, ${short} bales: ${same.stock_bales} at ${formatGBP(same.price_pence)} each. To change that one, press Edit on it above. If this is a separate lot, add it anyway.`,
+      };
+    }
+  }
+
   const row = {
     contractor_id: id,
     forage,
@@ -137,15 +168,15 @@ export async function saveHayListingAction(_prev: FormState, fd: FormData): Prom
     active,
     updated_at: new Date().toISOString(),
   };
-  const { error } = listingId
-    ? await admin.from('hay_listings').update(row).eq('id', listingId).eq('contractor_id', id)
-    : await admin.from('hay_listings').insert(row);
-  if (error) {
+  const { data: saved, error } = listingId
+    ? await admin.from('hay_listings').update(row).eq('id', listingId).eq('contractor_id', id).select('id').maybeSingle()
+    : await admin.from('hay_listings').insert(row).select('id').single();
+  if (error || !saved) {
     console.error('[hay] listing save failed:', error);
     return { error: 'That didn’t save. Please try again.' };
   }
   revalidatePath('/account/hay');
-  return { ok: true, message: listingId ? 'Listing updated.' : 'Listing added.' };
+  return listingId ? { ok: true, message: 'Listing updated.' } : { ok: true, message: 'Listing added.', listingId: saved.id };
 }
 
 /** "Delivered" / "Collected": the customer is told and has 3 days to say otherwise. */

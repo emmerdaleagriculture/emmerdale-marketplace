@@ -8,7 +8,7 @@ import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { nonContractorPath } from '@/lib/auth';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, forageLabel, orderRef, sizeLabel, type DiscountTier } from '@/lib/hay/catalog';
-import { FulfilButton, ListingForm, ListingRow, SupplierForm } from './HayForms';
+import { AddListing, FulfilButton, ListingRow, SupplierForm } from './HayForms';
 import a from '../../auth.module.css';
 import h from '@/components/hay/hay.module.css';
 
@@ -172,7 +172,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
                 <div className={a.cardTitle} style={{ fontSize: 17 }}>
                   {(listings ?? []).length ? 'Add another' : 'Add your first listing'}
                 </div>
-                <ListingForm />
+                <AddListing />
               </div>
             </section>
           )}
