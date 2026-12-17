@@ -247,6 +247,16 @@ export function ConfirmStep({
   // not a gate: a disabled Send button reads as "nothing happened" (a live
   // customer reported exactly that), so the first press without a boundary
   // scrolls to the map and asks; the customer can then draw, or send anyway.
+  // Only ground has an edge: hay, tractor hire and per-metre work get the pin
+  // alone, with no acreage box. An unmatched job keeps both (it may yet be a
+  // field) unless every service we suggested for it has no area: "30 small
+  // bales of hay" parsed as a suggestion, not a match, still showed "Draw the
+  // field edge" until the customer tapped Hay.
+  const suggested = !otherOpen && currentService === null ? alternatives : [];
+  const canDraw =
+    currentService !== null
+      ? isAreaPriced(currentService)
+      : suggested.length === 0 || suggested.some((x) => isAreaPriced(x));
   const boundaryWanted =
     isAreaPriced(currentService) &&
     mapStatus === 'ready' &&
@@ -328,11 +338,13 @@ export function ConfirmStep({
         type="hidden"
         name="boundary"
         value={
-          mapState?.boundary
-            ? JSON.stringify(mapState.boundary)
-            : result.boundary
-              ? JSON.stringify(result.boundary)
-              : ''
+          !canDraw
+            ? ''
+            : mapState?.boundary
+              ? JSON.stringify(mapState.boundary)
+              : result.boundary
+                ? JSON.stringify(result.boundary)
+                : ''
         }
       />
       {choices.map(
@@ -549,7 +561,7 @@ export function ConfirmStep({
       {/* The flow's own quantity question stands in for this one — and work
           not priced by the acre (hay, a hired tractor) has no ground to ask
           about at all. An unmatched job keeps the box: it may yet be acres. */}
-      {!quantity && (currentService === null || isAreaPriced(currentService)) && (
+      {!quantity && canDraw && (
         <div className={a.row2}>
           <label className={fieldClass('area')}>
             <span className={f.label}>How much ground?</span>
@@ -587,6 +599,7 @@ export function ConfirmStep({
           onChange={setMapState}
           onStatus={setMapStatus}
           drawRequest={drawRequest}
+          canDraw={canDraw}
         />
       )}
 
