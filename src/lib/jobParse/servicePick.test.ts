@@ -108,4 +108,21 @@ describe('servicesMentioned', () => {
     expect(servicesMentioned('paddock topping, 5 acres')).not.toContain('Fencing');
     expect(servicesMentioned('defence of the realm')).toEqual([]);
   });
+
+  it('offers the drone services from the words customers would use', () => {
+    expect(servicesMentioned('Shade paint on 3 polytunnels please')).toEqual(['Polytunnel cleaning & shading']);
+    expect(servicesMentioned('clean the glasshouse roof')).toEqual(['Glasshouse cleaning & shading']);
+    expect(servicesMentioned('2 acre solar farm needs washing')).toEqual(['Solar panel cleaning']);
+    expect(servicesMentioned('lift fencing materials up the hill, heavy-lift drone')).toEqual([
+      'Fencing',
+      'Drone heavy lift',
+    ]);
+    expect(servicesMentioned('spray 4 acres of vines')).toEqual(['Spraying', 'Vineyard spraying']);
+    expect(servicesMentioned('sphagnum planting on a blanket bog')).toEqual(['Peatland restoration']);
+  });
+
+  it('does not offer them for nearby words', () => {
+    expect(servicesMentioned('solar powered fence energiser')).not.toContain('Solar panel cleaning');
+    expect(servicesMentioned('peat free compost spreading')).toEqual([]);
+  });
 });

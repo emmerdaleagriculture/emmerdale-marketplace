@@ -70,6 +70,15 @@ const MENTIONS: [CanonicalService, RegExp][] = [
   ['Paddock sweeping', /\b(?:sycamores?|acorns?|conkers?|leaf|(?:fallen|dead|autumn) leaves|leaves (?:off|from|up))\b/i],
   // Not bare "muck" or "manure": spreading a heap is Muck spreading.
   ['Manure sweeping', /\b(?:droppings|poo|poo[- ]?pick(?:ing|er)?|manure (?:sweep(?:ing|er)?|collect(?:ion|ing)?|vac(?:uum)?))\b/i],
+  // The drone services (17 Dec 2026): what someone with the job would say,
+  // offered only. Not bare "solar", "peat" or "forest".
+  ['Polytunnel cleaning & shading', /\bpoly[- ]?tunnels?\b/i],
+  ['Glasshouse cleaning & shading', /\b(?:glass ?houses?|greenhouses?)\b/i],
+  ['Solar panel cleaning', /\b(?:solar (?:panels?|arrays?|farms?)|pv panels?)\b/i],
+  ['Forestry work', /\bforestry\b/i],
+  ['Drone heavy lift', /\b(?:heavy[- ]lift|drone (?:lift|deliver(?:y|ies)|carry))\b/i],
+  ['Vineyard spraying', /\b(?:vineyards?|vines)\b/i],
+  ['Peatland restoration', /\b(?:peatland|peat bogs?|blanket bogs?|sphagnum)\b/i],
 ];
 
 /**
