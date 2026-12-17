@@ -25,6 +25,24 @@ const whole = (raw: FormDataEntryValue | null): number | null => {
   return Number.isInteger(n) && n >= 0 ? n : NaN;
 };
 
+/**
+ * The yard's place name for customers: the parish ("Hursley"), or the
+ * district where there's no parish ("Winchester"). resolveCounty's town is
+ * the electoral ward first, which reads badly ("Badger Farm and Oliver's
+ * Battery") and isn't where anyone says they are.
+ */
+async function placeName(postcode: string, fallback: string | null): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return fallback;
+    const r = (await res.json()).result as { parish?: string | null; admin_district?: string | null } | null;
+    const parish = r?.parish && !/unparished/i.test(r.parish) ? r.parish : null;
+    return parish ?? r?.admin_district ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Where the bales are and how they reach the customer. */
 export async function saveHaySupplierAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const id = await me();
@@ -60,7 +78,7 @@ export async function saveHaySupplierAction(_prev: FormState, fd: FormData): Pro
     .upsert({
       contractor_id: id,
       yard_postcode: storedPostcode(postcode) ?? postcode.toUpperCase(),
-      yard_place: where.town ?? null,
+      yard_place: await placeName(storedPostcode(postcode) ?? postcode, where.town ?? null),
       yard_lat: where.lat,
       yard_lng: where.lng,
       collect,

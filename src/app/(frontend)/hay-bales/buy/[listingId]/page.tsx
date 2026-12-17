@@ -169,6 +169,7 @@ function Shell({ children, back }: { children: React.ReactNode; back: string }) 
       <main className={a.main}>
         <div className={a.wide}>
           <Breadcrumb
+            tone="light"
             items={[
               { label: 'Hay, straw & haylage', href: '/hay-bales' },
               { label: 'Buy', href: back },

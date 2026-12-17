@@ -63,7 +63,7 @@ export default async function AdminHayPage() {
       <h1>Hay shop</h1>
       <p className={h.small}>
         {sold.length} order{sold.length === 1 ? '' : 's'} paid · {formatGBP(takings)} taken · {formatGBP(fees)} service and card ·{' '}
-        {(listings ?? []).filter((l) => l.active).length} live listings from {(suppliers ?? []).length} suppliers ·{' '}
+        {(listings ?? []).filter((l) => l.active).length} live listings from {(suppliers ?? []).length} supplier{(suppliers ?? []).length === 1 ? '' : 's'} ·{' '}
         {regulars ?? 0} active regular order{regulars === 1 ? '' : 's'}. Payouts are
         owed once confirmed, and sent once the customer’s funds have reached the bank.
       </p>

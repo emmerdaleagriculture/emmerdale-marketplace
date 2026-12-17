@@ -194,7 +194,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <SiteHeader />
       <main className={a.main}>
         <div className={a.wide}>
-          <Breadcrumb items={[{ label: 'Hay, straw & haylage', href: '/hay-bales' }, { label: 'Buy' }]} />
+          <Breadcrumb tone="light" items={[{ label: 'Hay, straw & haylage', href: '/hay-bales' }, { label: 'Buy' }]} />
           {children}
         </div>
       </main>
