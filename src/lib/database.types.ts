@@ -1863,6 +1863,7 @@ export type Database = {
         Row: {
           active: boolean
           bale_size: string
+          closed_at: string | null
           contractor_id: string
           created_at: string
           description: string | null
@@ -1876,6 +1877,7 @@ export type Database = {
         Insert: {
           active?: boolean
           bale_size: string
+          closed_at?: string | null
           contractor_id: string
           created_at?: string
           description?: string | null
@@ -1889,6 +1891,7 @@ export type Database = {
         Update: {
           active?: boolean
           bale_size?: string
+          closed_at?: string | null
           contractor_id?: string
           created_at?: string
           description?: string | null

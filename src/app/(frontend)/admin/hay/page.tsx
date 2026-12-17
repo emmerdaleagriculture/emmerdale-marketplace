@@ -227,7 +227,11 @@ export default async function AdminHayPage() {
                   </td>
                   <td>
                     {forageLabel(l.forage)}, {sizeLabel(l.bale_size).toLowerCase()}
-                    {!live && <span className={h.small}> · not on sale</span>}
+                    {l.closed_at ? (
+                      <span className={h.small}> · removed by supplier</span>
+                    ) : (
+                      !live && <span className={h.small}> · not on sale</span>
+                    )}
                   </td>
                   <td>{l.stock_bales}</td>
                   <td>{formatGBP(l.price_pence)}</td>

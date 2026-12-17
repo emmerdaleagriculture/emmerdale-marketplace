@@ -145,6 +145,7 @@ export async function saveHayListingAction(_prev: ListingFormState, fd: FormData
       .eq('contractor_id', id)
       .eq('forage', forage)
       .eq('bale_size', size)
+      .is('closed_at', null)
       .order('created_at')
       .limit(1)
       .maybeSingle();
@@ -169,7 +170,7 @@ export async function saveHayListingAction(_prev: ListingFormState, fd: FormData
     updated_at: new Date().toISOString(),
   };
   const { data: saved, error } = listingId
-    ? await admin.from('hay_listings').update(row).eq('id', listingId).eq('contractor_id', id).select('id').maybeSingle()
+    ? await admin.from('hay_listings').update(row).eq('id', listingId).eq('contractor_id', id).is('closed_at', null).select('id').maybeSingle()
     : await admin.from('hay_listings').insert(row).select('id').single();
   if (error || !saved) {
     console.error('[hay] listing save failed:', error);
@@ -177,6 +178,43 @@ export async function saveHayListingAction(_prev: ListingFormState, fd: FormData
   }
   revalidatePath('/account/hay');
   return listingId ? { ok: true, message: 'Listing updated.' } : { ok: true, message: 'Listing added.', listingId: saved.id };
+}
+
+/**
+ * Remove one of their listings. Never ordered: deleted. Orders or a regular
+ * order behind it (foreign keys, on delete restrict): closed instead, so the
+ * history stays; off sale for good and out of their list. A customer on a
+ * regular order gets "no longer available" in their next reminder, as for
+ * any listing taken off sale.
+ */
+export async function removeHayListingAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = await me();
+  if (!id) return { error: 'Sign in again to remove it.' };
+  const listingId = String(fd.get('listing_id') ?? '').trim();
+  if (!listingId) return { error: 'That listing wasn’t found.' };
+  const admin = createServiceRoleClient();
+
+  const { data: gone, error } = await admin.from('hay_listings').delete().eq('id', listingId).eq('contractor_id', id).select('id');
+  if (error && error.code !== '23503') {
+    console.error('[hay] listing delete failed:', error);
+    return { error: 'That didn’t work. Please try again.' };
+  }
+  if (!gone?.length) {
+    const { data: closed, error: closeError } = await admin
+      .from('hay_listings')
+      .update({ active: false, closed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', listingId)
+      .eq('contractor_id', id)
+      .is('closed_at', null)
+      .select('id');
+    if (closeError || !closed?.length) {
+      if (closeError) console.error('[hay] listing close failed:', closeError);
+      return { error: 'That didn’t work. Please try again.' };
+    }
+  }
+  revalidatePath('/account/hay');
+  revalidatePath('/admin/hay');
+  return { ok: true, message: 'Listing removed.' };
 }
 
 /** "Delivered" / "Collected": the customer is told and has 3 days to say otherwise. */

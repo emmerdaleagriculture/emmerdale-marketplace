@@ -44,7 +44,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
   const admin = createServiceRoleClient();
   const [{ data: supplier }, { data: listings }, { data: orders }, { data: regulars }] = await Promise.all([
     admin.from('hay_suppliers').select('*').eq('contractor_id', me.id).maybeSingle(),
-    admin.from('hay_listings').select('*').eq('contractor_id', me.id).order('created_at'),
+    admin.from('hay_listings').select('*').eq('contractor_id', me.id).is('closed_at', null).order('created_at'),
     admin
       .from('hay_orders')
       .select('*')
@@ -152,6 +152,7 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
                 return (
                   <ListingRow
                     key={l.id}
+                    regulars={(regulars ?? []).filter((r) => r.listing_id === l.id).length}
                     listing={{ ...l, discounts: tiers }}
                     summary={
                       <>
