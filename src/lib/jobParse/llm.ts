@@ -12,7 +12,7 @@ import { LlmParseSchema, RECORD_JOB_PARSE_TOOL, type LlmParse } from './schema';
  */
 
 export const MODEL_VERSION = 'claude-haiku-4-5';
-export const PROMPT_VERSION = 'v8'; // v8: Pipe laying, Trenching, Mini digger work; v7: Paddock sweeping; v6: Muck spreading, Muck heap removal; v5: Stump grinding, Mobile log splitting; v4: Lime spreading, Tree felling & chipping, Sub-soiling, Scarifying; v3: Fencing, Ditch clearance, and seven machinery/forestry services; v2: Hedge cutting
+export const PROMPT_VERSION = 'v9'; // v9: Polytunnel cleaning & shading, Glasshouse cleaning & shading, Solar panel cleaning, Forestry work, Drone heavy lift, Vineyard spraying, Peatland restoration; v8: Pipe laying, Trenching, Mini digger work; v7: Paddock sweeping; v6: Muck spreading, Muck heap removal; v5: Stump grinding, Mobile log splitting; v4: Lime spreading, Tree felling & chipping, Sub-soiling, Scarifying; v3: Fencing, Ditch clearance, and seven machinery/forestry services; v2: Hedge cutting
 
 /** Hard latency ceiling on the parse call (spec §4 step 2). */
 // 15 s, up from 8: Haiku averages ~2.7 s here, but one live customer hit the
@@ -63,6 +63,13 @@ Services (choose exactly one, or "unmatched"):
 - Pipe laying — laying water, drainage or duct pipe in the ground: a water supply to troughs or buildings, land drains, cable ducts, usually including the trench it goes in; measured in metres of pipe
 - Trenching — digging a measured run of trench for a cable, duct, a pipe someone else will lay, or drainage, and filling it back in (if the pipe is to be laid as well, that is Pipe laying); measured in metres of trench
 - Mini digger work — a mini or micro digger with a driver, asked for by the machine or by the hour or day rather than as a measured trench: tight access through a gate or garden, footings or a base, levelling, stumps, small odd digging jobs; usually by the hour or day
+- Polytunnel cleaning & shading — washing polytunnel covers, or applying or removing shade paint on them, often by drone; priced by the job
+- Glasshouse cleaning & shading — washing glasshouse or greenhouse roofs, or applying or removing shade paint on them, often by drone; priced by the job
+- Solar panel cleaning — washing solar panels on roofs, buildings or a ground-mounted solar farm; priced by the job
+- Forestry work — forestry work that fits no more specific service: woodland planting or seeding, spraying or treating trees, often by drone (felling is Tree felling & chipping; mulching is Fixed tooth mulching; mounding is Mounding); priced by the job
+- Drone heavy lift — carrying materials or equipment by drone to places a vehicle cannot reach, loads up to about 80 kg; priced by the job
+- Vineyard spraying — spraying or applying fertiliser or treatments to vines in a vineyard, by tractor or drone; measured by area
+- Peatland restoration — restoring peat bog or moorland: spreading heather brash, sphagnum, seed, lime or fertiliser over the bog, often by drone; measured by area
 
 Rules:
 - "unmatched" is a legitimate, first-class answer. Prefer it over a poor fit — a wrong confident classification is worse than an honest unmatched.

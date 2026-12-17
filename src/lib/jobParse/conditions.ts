@@ -923,6 +923,12 @@ const NON_AREA_PRICED: ReadonlySet<string> = new Set([
   'Mobile log splitting',
   // A heap is loads, not acres.
   'Muck heap removal',
+  // Drone work on structures, timber or loads: priced by the job.
+  'Polytunnel cleaning & shading',
+  'Glasshouse cleaning & shading',
+  'Solar panel cleaning',
+  'Forestry work',
+  'Drone heavy lift',
 ]);
 
 export function isAreaPriced(service: string | null): boolean {
