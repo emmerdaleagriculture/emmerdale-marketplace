@@ -194,3 +194,19 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* "Buy 3 more and pay £X a bale": the next price break, offered. */
+.upsell {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--green-line);
+  background: var(--green-wash);
+  color: var(--jd-green-deep);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.upsell a {
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+}

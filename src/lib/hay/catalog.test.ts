@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balesPhrase, orderRef, parseTiers, penceToPounds, poundsToPence } from './catalog';
+import { balesPhrase, nextPriceBreak, orderRef, parseTiers, penceToPounds, poundsToPence } from './catalog';
 
 const form = (pairs: Record<string, string>) => {
   const fd = new FormData();
@@ -52,5 +52,25 @@ describe('wording', () => {
   });
   it('matches the SQL order reference', () => {
     expect(orderRef('2ce81da4-2008-49e5-b716-55b75e42ccd9')).toBe('HAY-2CE81DA4');
+  });
+});
+
+describe('nextPriceBreak', () => {
+  const tiers = [
+    { min_bales: 50, price_pence: 400 },
+    { min_bales: 30, price_pence: 425 },
+    { min_bales: 100, price_pence: 375 },
+  ];
+  it('offers the first break above the order', () => {
+    expect(nextPriceBreak(tiers, 27, 450, 200)).toEqual({ min_bales: 30, price_pence: 425 });
+    expect(nextPriceBreak(tiers, 30, 425, 200)).toEqual({ min_bales: 50, price_pence: 400 });
+  });
+  it('skips breaks out of stock or too far off', () => {
+    expect(nextPriceBreak(tiers, 27, 450, 29)).toBeNull();
+    expect(nextPriceBreak(tiers, 5, 450, 200)).toBeNull();
+    expect(nextPriceBreak(tiers, 100, 375, 500)).toBeNull();
+  });
+  it('lets a small order reach 10 more bales', () => {
+    expect(nextPriceBreak([{ min_bales: 10, price_pence: 300 }], 1, 350, 40)).toEqual({ min_bales: 10, price_pence: 300 });
   });
 });
