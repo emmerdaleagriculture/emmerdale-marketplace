@@ -7,7 +7,8 @@ import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
 import { HaySearch } from '@/components/hay/HaySearch';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
-import { balesPhrase, forageLabel, sizeLabel, type DiscountTier } from '@/lib/hay/catalog';
+import { balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
+import { upsellFor } from '@/lib/hay/upsell.server';
 import { hayQueryString, readHayQuery, type HayQuery } from '@/lib/hay/search.server';
 import f from '@/components/forms/forms.module.css';
 import a from '../../auth.module.css';
@@ -50,6 +51,22 @@ export default async function HayBuyPage({ searchParams }: Props) {
   });
   if (error) console.error('[hay] hay_offers failed:', error);
   const list = offers ?? [];
+  // The price break just above their number, per offer, priced all in.
+  const upsells = await Promise.all(
+    list.map((o) =>
+      upsellFor(admin, {
+        listingId: o.listing_id,
+        way: o.fulfilment as 'delivery' | 'collect',
+        lat: q.lat,
+        lng: q.lng,
+        bales: q.bales,
+        unitPricePence: o.unit_price_pence,
+        totalPence: o.total_pence,
+        discounts: o.discounts,
+        stock: o.stock_bales,
+      }),
+    ),
+  );
   const what = balesPhrase(q.bales, q.size, q.forage.toLowerCase());
   const qs = hayQueryString(q);
 
@@ -73,11 +90,8 @@ export default async function HayBuyPage({ searchParams }: Props) {
       {list.length > 0 ? (
         <>
           <div className={h.offers}>
-            {list.map((o) => {
-              const tiers = (Array.isArray(o.discounts) ? o.discounts : []) as DiscountTier[];
-              const nextTier = tiers
-                .filter((t) => t.min_bales > q.bales && t.price_pence < o.unit_price_pence)
-                .sort((x, y) => x.min_bales - y.min_bales)[0];
+            {list.map((o, i) => {
+              const up = upsells[i];
               return (
                 <div key={`${o.listing_id}-${o.fulfilment}`} className={h.offer}>
                   <div>
@@ -98,9 +112,15 @@ export default async function HayBuyPage({ searchParams }: Props) {
                       {' · '}
                       {o.stock_bales} in stock
                     </p>
-                    {nextTier && (
-                      <p className={h.meta}>
-                        {formatGBP(nextTier.price_pence)} a bale from {nextTier.min_bales} bales.
+                    {up && (
+                      <p className={h.upsell}>
+                        <strong>
+                          Buy {up.more} more and pay {formatGBP(up.eachPence)} a bale
+                        </strong>{' '}
+                        instead of {formatGBP(up.nowEachPence)}: {up.bales} bales for {formatGBP(up.totalPence)} all in.{' '}
+                        <Link href={`/hay-bales/buy/${o.listing_id}?${hayQueryString({ ...q, bales: up.bales })}&way=${o.fulfilment}`}>
+                          Buy {up.bales}
+                        </Link>
                       </p>
                     )}
                     {o.fulfilment === 'collect' && o.collect_notes && <p className={h.meta}>Collection: {o.collect_notes}</p>}

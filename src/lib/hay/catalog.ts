@@ -47,6 +47,37 @@ export const MAX_ORDER_BALES = 2000;
 
 export type DiscountTier = { min_bales: number; price_pence: number };
 
+/** Price breaks a listing can have: hay_valid_discounts allows 5. */
+export const MAX_PRICE_BREAKS = 5;
+
+/**
+ * The price break just above what the customer asked for, worth offering
+ * them: "buy 3 more and pay £X a bale". Only one in stock, under the order
+ * cap, actually cheaper than what they'd pay now, and not absurdly far off.
+ * At most doubling the order, or 10 more bales, whichever is more: a buyer
+ * of 20 isn't asked to take 500.
+ */
+export function nextPriceBreak(
+  tiers: DiscountTier[],
+  bales: number,
+  unitPricePence: number,
+  stock: number,
+): DiscountTier | null {
+  const reach = Math.max(10, bales);
+  return (
+    [...tiers]
+      .sort((a, b) => a.min_bales - b.min_bales)
+      .find(
+        (t) =>
+          t.min_bales > bales &&
+          t.price_pence < unitPricePence &&
+          t.min_bales <= stock &&
+          t.min_bales <= MAX_ORDER_BALES &&
+          t.min_bales - bales <= reach,
+      ) ?? null
+  );
+}
+
 /**
  * Discount tiers from the form's paired fields (tier_min_N / tier_price_N,
  * price in pounds). Blank pairs are skipped. Returns an error sentence for
@@ -56,7 +87,7 @@ export type DiscountTier = { min_bales: number; price_pence: number };
 export function parseTiers(
   form: FormData,
   basePence: number,
-  max = 3,
+  max = MAX_PRICE_BREAKS,
 ): { tiers: DiscountTier[] } | { error: string } {
   const tiers: DiscountTier[] = [];
   for (let i = 0; i < max; i++) {

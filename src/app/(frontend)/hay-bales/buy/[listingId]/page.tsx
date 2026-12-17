@@ -7,6 +7,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase } from '@/lib/hay/catalog';
 import { hayQueryString, readHayQuery } from '@/lib/hay/search.server';
+import { upsellFor } from '@/lib/hay/upsell.server';
 import { OrderForm } from './OrderForm';
 import f from '@/components/forms/forms.module.css';
 import a from '../../../auth.module.css';
@@ -72,13 +73,26 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
 
   const { data: listing } = await admin
     .from('hay_listings')
-    .select('description, contractor_id')
+    .select('description, contractor_id, discounts, stock_bales')
     .eq('id', listingId)
     .maybeSingle();
   const { data: supplier } = listing
     ? await admin.from('hay_suppliers').select('yard_place, collect_notes, repeat_offered').eq('contractor_id', listing.contractor_id).maybeSingle()
     : { data: null };
   const what = balesPhrase(q.bales, price.bale_size, price.forage);
+  const up = listing
+    ? await upsellFor(admin, {
+        listingId,
+        way,
+        lat: q.lat,
+        lng: q.lng,
+        bales: q.bales,
+        unitPricePence: price.unit_price_pence,
+        totalPence: price.total_pence,
+        discounts: listing.discounts,
+        stock: listing.stock_bales,
+      })
+    : null;
 
   return (
     <Shell back={back}>
@@ -132,6 +146,17 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
                 </tr>
               </tbody>
             </table>
+            {up && (
+              <p className={h.upsell}>
+                <strong>
+                  Buy {up.more} more and pay {formatGBP(up.eachPence)} a bale
+                </strong>{' '}
+                instead of {formatGBP(up.nowEachPence)}: {up.bales} bales for {formatGBP(up.totalPence)} all in.{' '}
+                <Link href={`/hay-bales/buy/${listingId}?${hayQueryString({ ...q, bales: up.bales })}&way=${way}`}>
+                  Make it {up.bales}
+                </Link>
+              </p>
+            )}
             {way === 'collect' && (
               <p className={h.small}>
                 {price.miles != null && <>About {Math.round(price.miles)} miles from {q.postcode}. </>}

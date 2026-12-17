@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
 import { emptyFormState } from '@/lib/form';
-import { BALE_SIZES, FORAGES, hayFeePerBale, penceToPounds, type DiscountTier } from '@/lib/hay/catalog';
+import { BALE_SIZES, FORAGES, MAX_PRICE_BREAKS, hayFeePerBale, penceToPounds, type DiscountTier } from '@/lib/hay/catalog';
 import { markHayFulfilledAction, saveHayListingAction, saveHaySupplierAction } from './actions';
 import f from '@/components/forms/forms.module.css';
 import h from '@/components/hay/hay.module.css';
@@ -111,6 +111,9 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
   const [size, setSize] = useState(initial?.bale_size ?? 'small');
   const fee = hayFeePerBale(size);
   const tiers = initial?.discounts ?? [];
+  // Rows shown: every saved break plus one empty, up to the limit; "Add a
+  // price break" opens another. An emptied row is simply dropped on save.
+  const [rows, setRows] = useState(Math.min(MAX_PRICE_BREAKS, Math.max(1, tiers.length + 1)));
   const pence = Math.round(Number(price) * 100);
   return (
     <form ref={kept.ref} action={kept.action} onSubmit={kept.onSubmit} className={h.form}>
@@ -164,13 +167,22 @@ export function ListingForm({ initial, onDone }: { initial?: ListingValues; onDo
       </div>
 
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className={f.label}>Bulk prices (optional)</legend>
+        <legend className={f.label}>Price breaks (optional)</legend>
         <div className={h.tiers}>
-          {[0, 1, 2].map((i) => (
+          {Array.from({ length: rows }, (_, i) => (
             <TierRow key={i} i={i} tier={tiers[i]} />
           ))}
         </div>
-        <span className={f.hint}>e.g. from 50 bales, £4.00 each. The customer gets the best price their number reaches.</span>
+        {rows < MAX_PRICE_BREAKS && (
+          <button type="button" className={f.linkButton} onClick={() => setRows((n) => Math.min(MAX_PRICE_BREAKS, n + 1))}>
+            + Add a price break
+          </button>
+        )}
+        <span className={f.hint}>
+          e.g. from 50 bales, £4.00 each. The customer gets the best price their number reaches, and someone
+          ordering just under a break is shown what they’d pay a bale if they bought up to it. Up to{' '}
+          {MAX_PRICE_BREAKS}; clear a row to remove it.
+        </span>
       </fieldset>
 
       <label className={f.field}>
