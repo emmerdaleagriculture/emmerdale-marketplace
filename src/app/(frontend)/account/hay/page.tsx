@@ -76,8 +76,9 @@ export default async function SellHayPage({ searchParams }: { searchParams: Prom
           </p>
           {welcome && !supplier ? (
             <div className={h.notice}>
-              <strong>Thanks for applying.</strong> You said you supply hay, straw or haylage, so set up your yard
-              and bales here now: it takes about five minutes.{' '}
+              {me.status === 'pending' && <strong>Thanks for applying. </strong>}
+              You said you supply hay, straw or haylage, so set up your yard and bales here now: it takes about
+              five minutes.{' '}
               {me.status === 'approved'
                 ? 'They go on sale as soon as you save them.'
                 : 'They go on sale the moment we approve your account, usually within a few hours on a working day.'}{' '}
