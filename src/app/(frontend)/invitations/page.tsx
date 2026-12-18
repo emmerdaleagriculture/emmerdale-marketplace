@@ -18,6 +18,7 @@ import s from './invitations.module.css';
 import { AppFold } from '@/components/app/AppFold';
 import { isAppRequest } from '@/lib/appMode.server';
 import { AppHero, Seg } from '@/components/app/AppKit';
+import { getContractorThreadSummaries, type ContractorThreadSummary } from '@/lib/sealedQuotes/messages';
 
 /** Unclassified jobs carry the customer's own words as the title — keep a card a card. */
 function clip(text: string, n: number) {
@@ -87,14 +88,27 @@ function deadline(inv: Invitation): { text: string; urgent: boolean } | null {
   return { text, urgent: true };
 }
 
+/**
+ * Where the conversation with the customer stands, for a job not priced yet:
+ * once the contractor has written to them it is no longer a new job, and the
+ * card says so instead of "New" / "Not priced yet".
+ */
+function threadLabel(t: ContractorThreadSummary): { text: string; reply: boolean } {
+  if (t.lastFrom === 'client') {
+    return { text: `${t.unread > 0 ? 'New reply from the customer' : 'Customer replied'} ${timeAgo(t.lastAt)}`, reply: t.unread > 0 };
+  }
+  return { text: `You messaged the customer ${timeAgo(t.lastAt)}`, reply: false };
+}
+
 function priceLabel(q: LiveQuote): string | null {
   if (q.quote_type === 'rate' && q.rate_value_pence) return formatRate(q.rate_value_pence, q.rate_minimum_pence);
   return q.contractor_price_pence != null ? formatGBP(q.contractor_price_pence) : null;
 }
 
 /** The app's card: what a contractor decides on, without opening it. */
-function AppCard({ inv, price }: { inv: Invitation; price: string | null }) {
+function AppCard({ inv, price, thread }: { inv: Invitation; price: string | null; thread?: ContractorThreadSummary }) {
   const priced = inv.status === 'priced';
+  const talk = !priced && thread ? threadLabel(thread) : null;
   const when = whenLine(inv);
   const gate = gateWidthLabel(inv.gate_width ?? null);
   const dl = deadline(inv);
@@ -117,6 +131,11 @@ function AppCard({ inv, price }: { inv: Invitation; price: string | null }) {
       </div>
       {(when || gate) && (
         <div className={s.meta}>{[when, gate ? `Access: ${gate.charAt(0).toLowerCase()}${gate.slice(1)}` : null].filter(Boolean).join(' · ')}</div>
+      )}
+      {talk && (
+        <div className={s.talkRow}>
+          <span className={talk.reply ? s.chipReply : s.chipTalk}>{talk.text}</span>
+        </div>
       )}
       <div className={s.appFoot}>
         <div className={s.appTimes}>
@@ -254,6 +273,12 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
   // contractor's own current price on the card (RLS: their quotes only).
   const toPrice = open.filter((i) => i.status !== 'priced');
   const priced = open.filter((i) => i.status === 'priced');
+  // A job they have already written to the customer about is still to price,
+  // but it is not new: it gets its own heading in the app and says where the
+  // conversation stands on the card, rather than "New" / "Not priced yet".
+  const threads = await getContractorThreadSummaries(toPrice.map((i) => i.id!).filter(Boolean));
+  const talking = toPrice.filter((i) => threads.has(i.id!));
+  const fresh = toPrice.filter((i) => !threads.has(i.id!));
   const prices = new Map<string, string | null>();
   if (inApp && priced.length > 0) {
     const { data: quotes } = await supabase
@@ -305,7 +330,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                 <Seg
                   label="Jobs"
                   items={[
-                    { href: '/invitations', label: `New · ${toPrice.length}`, current: view === 'new' },
+                    { href: '/invitations', label: `To price · ${toPrice.length}`, current: view === 'new' },
                     { href: '/invitations?v=priced', label: `Priced · ${priced.length}`, current: view === 'priced' },
                     { href: '/won', label: 'Won' },
                   ]}
@@ -320,12 +345,22 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                     </div>
                   ) : (
                     <>
-                      <FeaturedCard inv={toPrice[0]} />
-                      {toPrice.length > 1 && (
+                      {fresh.length > 0 && <FeaturedCard inv={fresh[0]} />}
+                      {talking.length > 0 && (
                         <>
-                          <h2 className={s.appSection}>Also new ({toPrice.length - 1})</h2>
+                          <h2 className={s.appSection}>You&rsquo;ve messaged the customer ({talking.length})</h2>
                           <div className={s.appList}>
-                            {toPrice.slice(1).map((inv) => (
+                            {talking.map((inv) => (
+                              <AppCard key={inv.id} inv={inv} price={null} thread={threads.get(inv.id!)} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                      {fresh.length > 1 && (
+                        <>
+                          <h2 className={s.appSection}>Also new ({fresh.length - 1})</h2>
+                          <div className={s.appList}>
+                            {fresh.slice(1).map((inv) => (
                               <AppCard key={inv.id} inv={inv} price={null} />
                             ))}
                           </div>
@@ -349,7 +384,10 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                 </div>
               ) : (
                 <div className={s.grid}>
-                  {open.map((inv) => (
+                  {open.map((inv) => {
+                    const thread = inv.status !== 'priced' ? threads.get(inv.id!) : undefined;
+                    const talk = thread ? threadLabel(thread) : null;
+                    return (
                     <Link
                       key={inv.id}
                       href={`/quote/${inv.token}`}
@@ -360,10 +398,13 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                         <span className={s.service}>{clip(inv.service ?? 'Land work', 70)}</span>
                         {inv.status === 'priced' ? (
                           <span className={s.pillPriced}>Priced</span>
+                        ) : talk ? (
+                          <span className={talk.reply ? s.pillReply : s.pillTalk}>{talk.reply ? 'New reply' : 'Messaged'}</span>
                         ) : (
                           <span className={s.pillOpen}>Not priced yet</span>
                         )}
                       </div>
+                      {talk && <div className={s.meta}>{talk.text}. Not priced yet.</div>}
                       {(inv.also_services?.length ?? 0) > 0 && (
                         <div className={s.meta}>Also wanted: {inv.also_services!.join(', ')}</div>
                       )}
@@ -398,7 +439,8 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                             : ''}
                       </div>
                     </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 

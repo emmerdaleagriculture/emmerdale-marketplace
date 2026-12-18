@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { fetchAll } from '@/lib/supabase/fetchAll';
 import { formatDateTime } from '@/lib/time';
 import type { MessageSender, ThreadState } from './messageText';
 import { signMessagePhotos } from './messagePhotos';
@@ -107,6 +108,48 @@ export async function getThreadMessages(
   const rows = (data ?? []).filter((m) => visibleTo(m, reader));
   const urls = await signAll(rows);
   return rows.map((m) => toMessage(m, urls));
+}
+
+/**
+ * Where a contractor's conversation stands on each of these invitations, for
+ * the "jobs to price" lists: a job they have already written to the customer
+ * about is not a new job, and should say so. Only the threads with at least
+ * one message the contractor can see are in the map. The customer's messages
+ * count once a moderator has let them through (visibleTo); the contractor's
+ * own count as sent, held or not.
+ */
+export type ContractorThreadSummary = {
+  /** Who wrote last, and when (ISO). */
+  lastFrom: MessageSender;
+  lastAt: string;
+  /** Customer messages the contractor has not opened yet. */
+  unread: number;
+};
+
+export async function getContractorThreadSummaries(
+  invitationIds: string[],
+): Promise<Map<string, ContractorThreadSummary>> {
+  const out = new Map<string, ContractorThreadSummary>();
+  if (invitationIds.length === 0) return out;
+  const admin = createServiceRoleClient();
+  const rows = await fetchAll<Pick<MessageRow, 'sender' | 'created_at' | 'read_at' | 'moderation'> & { id: string; invitation_id: string }>(
+    (from, to) =>
+      admin
+        .from('job_messages')
+        .select('id, invitation_id, sender, created_at, read_at, moderation')
+        .in('invitation_id', invitationIds)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    { max: 5000 },
+  );
+  for (const m of rows) {
+    if (!(m.moderation == null || m.moderation === 'approved' || m.sender === 'contractor')) continue;
+    const prev = out.get(m.invitation_id);
+    const unread = (prev?.unread ?? 0) + (m.sender === 'client' && m.read_at === null ? 1 : 0);
+    out.set(m.invitation_id, { lastFrom: m.sender as MessageSender, lastAt: m.created_at, unread });
+  }
+  return out;
 }
 
 /**
