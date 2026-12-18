@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, forageLabel, orderRef, penceToPounds, sizeLabel } from '@/lib/hay/catalog';
 import { PayoutForm, RefundForm, ResolveForm } from './HayAdminForms';
+import { SupplierMap, type MapSupplier } from './SupplierMap';
 import h from '@/components/hay/hay.module.css';
 
 export const metadata: Metadata = { title: 'Hay shop · Admin' };
@@ -53,6 +54,26 @@ export default async function AdminHayPage() {
   const sold = all.filter((o) => ['paid', 'fulfilled', 'confirmed', 'problem'].includes(o.status));
   const takings = sold.reduce((n, o) => n + o.total_pence, 0);
   const fees = sold.reduce((n, o) => n + o.fee_pence, 0);
+
+  const mapSuppliers: MapSupplier[] = (suppliers ?? []).map((s) => {
+    const open = (listings ?? []).filter((l) => l.contractor_id === s.contractor_id && !l.closed_at);
+    return {
+      id: s.contractor_id,
+      name: name.get(s.contractor_id) ?? s.contractor_id.slice(0, 8),
+      postcode: s.yard_postcode,
+      place: s.yard_place,
+      lat: Number(s.yard_lat),
+      lng: Number(s.yard_lng),
+      collect: s.collect,
+      deliveryMiles: s.delivers ? s.delivery_radius_miles : null,
+      live: !s.paused && ctStatus.get(s.contractor_id) === 'approved' && open.some((l) => l.active),
+      listings: open.map(
+        (l) =>
+          `${forageLabel(l.forage)}, ${sizeLabel(l.bale_size).toLowerCase()} · ${l.stock_bales} at ${formatGBP(l.price_pence)}` +
+          (l.active ? '' : ' (not for sale)'),
+      ),
+    };
+  });
 
   const supplierCell = (id: string) => (
     <Link href={`/admin/contractors/${id}`}>{name.get(id) ?? id.slice(0, 8)}</Link>
@@ -198,6 +219,11 @@ export default async function AdminHayPage() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section>
+        <h2>Where suppliers are</h2>
+        <SupplierMap suppliers={mapSuppliers} />
       </section>
 
       <section>
