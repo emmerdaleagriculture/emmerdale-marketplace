@@ -929,6 +929,8 @@ const NON_AREA_PRICED: ReadonlySet<string> = new Set([
   'Solar panel cleaning',
   'Forestry work',
   'Drone heavy lift',
+  // A building is one job, not acres.
+  'Shed & shelter building',
 ]);
 
 export function isAreaPriced(service: string | null): boolean {
