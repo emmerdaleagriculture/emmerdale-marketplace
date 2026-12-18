@@ -2002,3 +2002,35 @@
     margin-top: 0;
   }
 }
+
+/* ---------- Hay shop band (under the hero) ---------- */
+.hayBand {
+  background: var(--green-tint-2);
+  border-bottom: 1px solid var(--border);
+  padding: clamp(32px, 4vw, 48px) 0;
+}
+.hayGrid {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .hayGrid {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 40px;
+  }
+}
+.hayCopy {
+  color: var(--muted);
+  max-width: 58ch;
+  margin: 0;
+}
+.hayCta {
+  display: flex;
+  justify-content: center;
+}
+@media (min-width: 900px) {
+  .hayCta {
+    justify-content: flex-end;
+  }
+}

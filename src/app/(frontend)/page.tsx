@@ -9,7 +9,7 @@ import { StickyBar } from '@/components/home/StickyBar';
 import { DeferredImage } from '@/components/home/DeferredImage';
 import ServicesDrawer from '@/components/home/ServicesDrawer';
 import { ServiceCard } from '@/components/home/ServiceCard';
-import { TrackedLink } from '@/components/home/Track';
+import { CtaLink, TrackedLink } from '@/components/home/Track';
 import { CoverageSection } from '@/components/home/CoverageSection';
 import { JobsInProgress } from '@/components/home/JobsInProgress';
 import { RecentWork } from '@/components/home/RecentWork';
@@ -277,6 +277,31 @@ export default async function LandingPage() {
               </ul>
             </div>
             <QuoteWidget />
+          </div>
+        </section>
+
+        {/* The hay shop, straight under the hero: hay is bought from what
+            suppliers have listed rather than priced to order, so it gets its
+            own way in instead of hiding as one card on the service board. */}
+        <section className={s.hayBand} aria-labelledby="hay-band-h">
+          <div className={`${s.container} ${s.hayGrid}`}>
+            <div>
+              <p className={s.eyebrow}>Hay, straw &amp; haylage</p>
+              <h2 id="hay-band-h" className={s.sectionH}>
+                Buy bales from suppliers near you.
+              </h2>
+              <p className={s.hayCopy}>
+                Enter your postcode and how many bales you need. You&rsquo;ll see who
+                has them in stock, the price a bale, and whether they deliver or
+                you collect. Pay online, and the supplier is paid once you&rsquo;ve
+                had your bales.
+              </p>
+            </div>
+            <div className={s.hayCta}>
+              <CtaLink href="/hay-bales/buy" location="home_hay_band" className={`${s.btn} ${s.btnLg} ${s.btnYellow}`}>
+                Find hay near you
+              </CtaLink>
+            </div>
           </div>
         </section>
 
