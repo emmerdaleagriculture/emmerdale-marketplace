@@ -21,9 +21,9 @@ export const metadata: Metadata = {
  * page the header's "Services" link now points at.
  */
 export default function ServicesIndex() {
-  const items = HOME_SERVICES.map((c) => ({ ...c, href: servicePagePath(c.slug) })).filter(
-    (c): c is typeof c & { href: string } => c.href !== null,
-  );
+  const items = HOME_SERVICES.map((c) => ({ ...c, href: servicePagePath(c.slug) }))
+    .filter((c): c is typeof c & { href: string } => c.href !== null)
+    .sort((x, y) => x.name.localeCompare(y.name, 'en-GB', { sensitivity: 'base' }));
   return (
     <div className={a.wrap}>
       <SiteHeader />
