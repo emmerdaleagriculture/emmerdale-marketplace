@@ -15,7 +15,18 @@
   color: var(--ink-3);
 }
 
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
 .keyLive,
+.keyCollect,
 .keyOff {
   display: inline-block;
   width: 10px;
@@ -25,6 +36,11 @@
 }
 .keyLive {
   background: #17330d;
+}
+.keyCollect {
+  background: transparent;
+  border: 1.5px dotted #9a6b1f;
+  box-sizing: border-box;
 }
 .keyOff {
   background: #8a8f86;
