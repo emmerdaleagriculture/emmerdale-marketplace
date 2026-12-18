@@ -47,13 +47,23 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
   const back = `/hay-bales/buy?${hayQueryString(q)}`;
 
   const admin = createServiceRoleClient();
-  const { data } = await admin.rpc('hay_price', {
-    p_listing_id: listingId,
-    p_bales: q.bales,
-    p_fulfilment: way,
-    p_lat: q.lat,
-    p_lng: q.lng,
-  });
+  // The price and the listing (with its supplier, one query through the FK)
+  // don't depend on each other: asked together, the page waits for one round
+  // trip instead of three before the upsell's.
+  const [{ data }, { data: listing }] = await Promise.all([
+    admin.rpc('hay_price', {
+      p_listing_id: listingId,
+      p_bales: q.bales,
+      p_fulfilment: way,
+      p_lat: q.lat,
+      p_lng: q.lng,
+    }),
+    admin
+      .from('hay_listings')
+      .select('description, discounts, stock_bales, hay_suppliers(yard_place, collect_notes, repeat_offered)')
+      .eq('id', listingId)
+      .maybeSingle(),
+  ]);
   const price = data as
     | { ok: true; goods_pence: number; delivery_pence: number; fee_pence: number; total_pence: number; unit_price_pence: number; miles: number | null; forage: string; bale_size: string }
     | { ok: false; reason: string }
@@ -71,14 +81,9 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
     );
   }
 
-  const { data: listing } = await admin
-    .from('hay_listings')
-    .select('description, contractor_id, discounts, stock_bales')
-    .eq('id', listingId)
-    .maybeSingle();
-  const { data: supplier } = listing
-    ? await admin.from('hay_suppliers').select('yard_place, collect_notes, repeat_offered').eq('contractor_id', listing.contractor_id).maybeSingle()
-    : { data: null };
+  const supplier = (listing?.hay_suppliers ?? null) as
+    | { yard_place: string | null; collect_notes: string | null; repeat_offered: boolean }
+    | null;
   const what = balesPhrase(q.bales, price.bale_size, price.forage);
   const up = listing
     ? await upsellFor(admin, {
