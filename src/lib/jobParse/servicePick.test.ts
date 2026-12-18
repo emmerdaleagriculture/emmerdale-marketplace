@@ -138,4 +138,16 @@ describe('servicesMentioned', () => {
     expect(servicesMentioned('move a field shelter about 20 metres')).toEqual([]);
     expect(servicesMentioned('wedding at a barn near Romsey')).not.toContain('Shed & shelter building');
   });
+
+  it('offers weed wiping for a weed wiper, leading with it', () => {
+    expect(servicesMentioned('Weed wiping on 10 acres of rushes')[0]).toBe('Weed wiping');
+    expect(servicesMentioned('need someone with a weed wiper for thistles')).toContain('Weed wiping');
+    expect(servicesMentioned('rush wiping on the lower field')).toEqual(['Weed wiping']);
+    expect(servicesMentioned('wipe the rushes and docks in two paddocks')).toContain('Weed wiping');
+  });
+
+  it('does not offer it for any other wiping', () => {
+    expect(servicesMentioned('spray the docks and thistles')).not.toContain('Weed wiping');
+    expect(servicesMentioned('wipe down the trailer after')).toEqual([]);
+  });
 });

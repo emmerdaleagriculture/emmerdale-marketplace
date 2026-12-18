@@ -60,6 +60,7 @@ export const CANONICAL_SERVICES = [
   'Vineyard spraying',
   'Peatland restoration',
   'Shed & shelter building',
+  'Weed wiping',
 ] as const;
 
 export type CanonicalService = (typeof CANONICAL_SERVICES)[number];

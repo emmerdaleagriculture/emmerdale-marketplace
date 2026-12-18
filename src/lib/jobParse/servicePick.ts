@@ -57,6 +57,13 @@ export function choicesFromPick(slug: string | null | undefined): CanonicalServi
 const MENTIONS: [CanonicalService, RegExp][] = [
   ['Fencing', /\bfenc(?:e|es|ing)\b/i],
   ['Paddock topping', /\b(?:topp(?:ing|ed)|top the)\b/i],
+  // A weed wiper (18 Dec 2026). Not bare "wipe": only a wiper, or wiping
+  // the weeds it is used on. Ahead of Weed control so "weed wiping" leads
+  // with it (same position, and a tie keeps this order).
+  [
+    'Weed wiping',
+    /\b(?:(?:weed|rush|contact)[- ]?wip(?:e|es|er|ers|ing)|wip(?:e|ing) (?:off |out |down )?(?:the |our |my )?(?:rushes|thistles?|docks|weeds|nettles|bracken|ragwort))\b/i,
+  ],
   ['Weed control', /\b(?:weeds?|ragwort|thistles?|docks|nettles|bracken|buttercups?|horsetail)\b/i],
   ['Spraying', /\bspray(?:s|ed|ing)?\b/i],
   // Hay typed straight into /start had nothing to be offered, so it went out
