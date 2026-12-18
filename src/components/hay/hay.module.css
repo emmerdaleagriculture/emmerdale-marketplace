@@ -30,6 +30,23 @@
 .form textarea {
   font-size: 16px;
 }
+/* One row: the fields' own bottom margin would lift them above the button,
+   and inputs and selects differ in natural height, so the labels would sit at
+   two levels. Same height for all five, no margin. */
+.search > label {
+  margin-bottom: 0;
+}
+.search input,
+.search select,
+.search button {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+}
+.search button {
+  justify-content: center;
+  white-space: nowrap;
+}
 
 .offers {
   display: grid;
