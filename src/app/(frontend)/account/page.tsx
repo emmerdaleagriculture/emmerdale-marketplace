@@ -171,7 +171,10 @@ export default async function AccountPage({
   const threadNote = (id: string | null) => {
     const t = id ? threads.get(id) : undefined;
     if (!t) return null;
-    if (t.lastFrom === 'client') return `${t.unread > 0 ? 'New reply from the customer' : 'Customer replied'} ${timeAgo(t.lastAt)}`;
+    if (t.lastFrom === 'client') {
+      const what = !t.hasOwn ? 'The customer messaged you' : t.unread > 0 ? 'New reply from the customer' : 'Customer replied';
+      return `${what} ${timeAgo(t.lastAt)}`;
+    }
     return `You messaged the customer ${timeAgo(t.lastAt)}`;
   };
   const awaiting = open

@@ -124,7 +124,17 @@ export type ContractorThreadSummary = {
   lastAt: string;
   /** Customer messages the contractor has not opened yet. */
   unread: number;
+  /** The contractor has written at least once (not counting refused messages). */
+  hasOwn: boolean;
 };
+
+type SummaryRow = Pick<MessageRow, 'sender' | 'created_at' | 'read_at' | 'moderation'> & {
+  id: string;
+  invitation_id: string;
+};
+
+/** Ids per query: 100 UUIDs keep the `in.(…)` URL near 4 KB. */
+const SUMMARY_BATCH = 100;
 
 export async function getContractorThreadSummaries(
   invitationIds: string[],
@@ -132,22 +142,44 @@ export async function getContractorThreadSummaries(
   const out = new Map<string, ContractorThreadSummary>();
   if (invitationIds.length === 0) return out;
   const admin = createServiceRoleClient();
-  const rows = await fetchAll<Pick<MessageRow, 'sender' | 'created_at' | 'read_at' | 'moderation'> & { id: string; invitation_id: string }>(
-    (from, to) =>
-      admin
-        .from('job_messages')
-        .select('id, invitation_id, sender, created_at, read_at, moderation')
-        .in('invitation_id', invitationIds)
-        .order('created_at', { ascending: true })
-        .order('id', { ascending: true })
-        .range(from, to),
-    { max: 5000 },
-  );
+  let rows: SummaryRow[];
+  try {
+    const batches: string[][] = [];
+    for (let i = 0; i < invitationIds.length; i += SUMMARY_BATCH) batches.push(invitationIds.slice(i, i + SUMMARY_BATCH));
+    const pages = await Promise.all(
+      batches.map((ids) =>
+        fetchAll<SummaryRow>(
+          (from, to) =>
+            admin
+              .from('job_messages')
+              .select('id, invitation_id, sender, created_at, read_at, moderation')
+              .in('invitation_id', ids)
+              .order('created_at', { ascending: true })
+              .order('id', { ascending: true })
+              .range(from, to),
+          { max: 5000 },
+        ),
+      ),
+    );
+    rows = pages.flat().sort((x, y) => x.created_at.localeCompare(y.created_at));
+  } catch (err) {
+    // A label on a list: never worth failing the page over.
+    console.error('[sq] thread summaries failed:', err instanceof Error ? err.message : err);
+    return out;
+  }
   for (const m of rows) {
-    if (!(m.moderation == null || m.moderation === 'approved' || m.sender === 'contractor')) continue;
+    // A refused message never reached the customer, so it says nothing about
+    // the conversation; the customer's count once a moderator lets them through.
+    if (m.moderation === 'rejected') continue;
+    if (m.sender === 'client' && m.moderation === 'held') continue;
     const prev = out.get(m.invitation_id);
     const unread = (prev?.unread ?? 0) + (m.sender === 'client' && m.read_at === null ? 1 : 0);
-    out.set(m.invitation_id, { lastFrom: m.sender as MessageSender, lastAt: m.created_at, unread });
+    out.set(m.invitation_id, {
+      lastFrom: m.sender as MessageSender,
+      lastAt: m.created_at,
+      unread,
+      hasOwn: (prev?.hasOwn ?? false) || m.sender === 'contractor',
+    });
   }
   return out;
 }

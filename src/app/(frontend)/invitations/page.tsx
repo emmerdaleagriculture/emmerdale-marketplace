@@ -95,7 +95,8 @@ function deadline(inv: Invitation): { text: string; urgent: boolean } | null {
  */
 function threadLabel(t: ContractorThreadSummary): { text: string; reply: boolean } {
   if (t.lastFrom === 'client') {
-    return { text: `${t.unread > 0 ? 'New reply from the customer' : 'Customer replied'} ${timeAgo(t.lastAt)}`, reply: t.unread > 0 };
+    const what = !t.hasOwn ? 'The customer messaged you' : t.unread > 0 ? 'New reply from the customer' : 'Customer replied';
+    return { text: `${what} ${timeAgo(t.lastAt)}`, reply: t.unread > 0 };
   }
   return { text: `You messaged the customer ${timeAgo(t.lastAt)}`, reply: false };
 }
@@ -277,8 +278,8 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
   // but it is not new: it gets its own heading in the app and says where the
   // conversation stands on the card, rather than "New" / "Not priced yet".
   const threads = await getContractorThreadSummaries(toPrice.map((i) => i.id!).filter(Boolean));
-  const talking = toPrice.filter((i) => threads.has(i.id!));
-  const fresh = toPrice.filter((i) => !threads.has(i.id!));
+  const talking = toPrice.filter((i) => threads.get(i.id!)?.hasOwn);
+  const fresh = toPrice.filter((i) => !threads.get(i.id!)?.hasOwn);
   const prices = new Map<string, string | null>();
   if (inApp && priced.length > 0) {
     const { data: quotes } = await supabase
@@ -361,7 +362,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                           <h2 className={s.appSection}>Also new ({fresh.length - 1})</h2>
                           <div className={s.appList}>
                             {fresh.slice(1).map((inv) => (
-                              <AppCard key={inv.id} inv={inv} price={null} />
+                              <AppCard key={inv.id} inv={inv} price={null} thread={threads.get(inv.id!)} />
                             ))}
                           </div>
                         </>
@@ -399,7 +400,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                         {inv.status === 'priced' ? (
                           <span className={s.pillPriced}>Priced</span>
                         ) : talk ? (
-                          <span className={talk.reply ? s.pillReply : s.pillTalk}>{talk.reply ? 'New reply' : 'Messaged'}</span>
+                          <span className={talk.reply ? s.pillReply : s.pillTalk}>{talk.reply ? 'New reply' : thread?.hasOwn ? 'Messaged' : 'Customer wrote'}</span>
                         ) : (
                           <span className={s.pillOpen}>Not priced yet</span>
                         )}
