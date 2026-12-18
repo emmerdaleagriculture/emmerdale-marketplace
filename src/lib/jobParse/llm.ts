@@ -12,7 +12,7 @@ import { LlmParseSchema, RECORD_JOB_PARSE_TOOL, type LlmParse } from './schema';
  */
 
 export const MODEL_VERSION = 'claude-haiku-4-5';
-export const PROMPT_VERSION = 'v10'; // v10: Shed & shelter building; v9: Polytunnel cleaning & shading, Glasshouse cleaning & shading, Solar panel cleaning, Forestry work, Drone heavy lift, Vineyard spraying, Peatland restoration; v8: Pipe laying, Trenching, Mini digger work; v7: Paddock sweeping; v6: Muck spreading, Muck heap removal; v5: Stump grinding, Mobile log splitting; v4: Lime spreading, Tree felling & chipping, Sub-soiling, Scarifying; v3: Fencing, Ditch clearance, and seven machinery/forestry services; v2: Hedge cutting
+export const PROMPT_VERSION = 'v11'; // v11: Weed wiping; v10: Shed & shelter building; v9: Polytunnel cleaning & shading, Glasshouse cleaning & shading, Solar panel cleaning, Forestry work, Drone heavy lift, Vineyard spraying, Peatland restoration; v8: Pipe laying, Trenching, Mini digger work; v7: Paddock sweeping; v6: Muck spreading, Muck heap removal; v5: Stump grinding, Mobile log splitting; v4: Lime spreading, Tree felling & chipping, Sub-soiling, Scarifying; v3: Fencing, Ditch clearance, and seven machinery/forestry services; v2: Hedge cutting
 
 /** Hard latency ceiling on the parse call (spec §4 step 2). */
 // 15 s, up from 8: Haiku averages ~2.7 s here, but one live customer hit the
@@ -71,6 +71,7 @@ Services (choose exactly one, or "unmatched"):
 - Vineyard spraying — spraying or applying fertiliser or treatments to vines in a vineyard, by tractor or drone; measured by area
 - Peatland restoration — restoring peat bog or moorland: spreading heather brash, sphagnum, seed, lime or fertiliser over the bog, often by drone; measured by area
 - Shed & shelter building — building or putting up a new shed, barn, field shelter, stable block or other farm building, timber or steel framed, including the base if it comes with the build (levelling or repairing the floor of an existing shelter is not a build); priced by the job
+- Weed wiping — wiping weedkiller onto tall weeds such as rushes, thistles, docks or bracken with a weed wiper, so the grass beneath is untouched (blanket or boom spraying is Spraying); measured by area
 
 Rules:
 - "unmatched" is a legitimate, first-class answer. Prefer it over a poor fit — a wrong confident classification is worse than an honest unmatched.

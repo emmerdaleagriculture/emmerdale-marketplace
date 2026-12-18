@@ -152,6 +152,7 @@ const WEED_QUESTIONS: ConditionQuestion[] = [
       { value: 'bracken', label: 'Bracken' },
       { value: 'brambles', label: 'Brambles' },
       { value: 'horsetail', label: 'Horsetail' },
+      { value: 'rushes', label: 'Rushes' },
       { value: 'other', label: 'Something else' },
       { value: 'not_sure', label: 'Not sure' },
     ],
@@ -741,6 +742,7 @@ const MINI_DIGGER_QUESTIONS: ConditionQuestion[] = [
 export const CONDITION_QUESTIONS: Partial<Record<CanonicalService, ConditionQuestion[]>> = {
   'Weed control': WEED_QUESTIONS,
   Spraying: WEED_QUESTIONS,
+  'Weed wiping': WEED_QUESTIONS,
   'Hedge cutting': HEDGE_QUESTIONS,
   'Hay, straw & haylage': HAY_QUESTIONS,
   'Stump grinding': STUMP_QUESTIONS,
