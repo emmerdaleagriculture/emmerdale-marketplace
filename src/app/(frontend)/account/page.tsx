@@ -26,6 +26,7 @@ import { isAdminEmail, nonContractorPath } from '@/lib/auth';
 import { isAppRequest } from '@/lib/appMode.server';
 import { getCounties, getServices } from '@/lib/reference';
 import { formatGBP } from '@/lib/sealedQuotes/money';
+import { getContractorThreadSummaries } from '@/lib/sealedQuotes/messages';
 import { timeAgo, timeLeft } from '@/lib/time';
 import a from '../auth.module.css';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -164,6 +165,18 @@ export default async function AccountPage({
   const toPrice = open
     .filter((i) => i.status === 'sent' || i.status === 'viewed')
     .sort((x, y) => when(x.expires_at) - when(y.expires_at));
+  // Jobs they have already written to the customer about say so, rather than
+  // reading as brand new (same rule as /invitations).
+  const threads = await getContractorThreadSummaries(toPrice.slice(0, 5).map((i) => i.id!).filter(Boolean));
+  const threadNote = (id: string | null) => {
+    const t = id ? threads.get(id) : undefined;
+    if (!t) return null;
+    if (t.lastFrom === 'client') {
+      const what = !t.hasOwn ? 'The customer messaged you' : t.unread > 0 ? 'New reply from the customer' : 'Customer replied';
+      return `${what} ${timeAgo(t.lastAt)}`;
+    }
+    return `You messaged the customer ${timeAgo(t.lastAt)}`;
+  };
   const awaiting = open
     .filter((i) => i.status === 'priced')
     .sort((x, y) => when(x.expires_at) - when(y.expires_at));
@@ -217,6 +230,7 @@ export default async function AccountPage({
       token: i.token ?? undefined,
       title: clip(i.service ?? 'Job', 60),
       detail: [
+        threadNote(i.id),
         place(i),
         i.distance_miles != null ? `${i.distance_miles} miles` : null,
         i.expires_at ? timeLeft(i.expires_at) : null,

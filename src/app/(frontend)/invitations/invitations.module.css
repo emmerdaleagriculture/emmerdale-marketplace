@@ -336,3 +336,44 @@
   color: var(--ink);
   border: 1px solid var(--rule-strong);
 }
+
+/* A job to price that the contractor has already written to the customer
+   about: not new any more, so it says where the conversation stands. */
+.pillTalk,
+.pillReply {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.pillTalk {
+  background: color-mix(in srgb, #138a8f 14%, transparent);
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+.pillReply {
+  background: color-mix(in srgb, #3a8f30 16%, transparent);
+  border: 1px solid var(--rule);
+  color: var(--jd-green);
+}
+.talkRow {
+  display: flex;
+  margin: 6px 0 2px;
+}
+.chipTalk,
+.chipReply {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.chipTalk {
+  background: color-mix(in srgb, #138a8f 14%, transparent);
+  color: var(--ink-2);
+}
+.chipReply {
+  background: color-mix(in srgb, #3a8f30 16%, transparent);
+  color: var(--jd-green);
+}
