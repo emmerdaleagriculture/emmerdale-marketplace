@@ -32,11 +32,13 @@ const ORDER_STATUS: Record<string, string> = {
  */
 export default async function AdminHayPage() {
   const admin = createServiceRoleClient();
-  const [{ data: orders, error }, { data: listings }, { data: suppliers }, { count: regulars }] = await Promise.all([
+  const [{ data: orders, error }, { data: listings }, { data: suppliers }, { count: regulars }, { data: config }] = await Promise.all([
     admin.from('hay_orders').select('*').neq('status', 'void').order('created_at', { ascending: false }).limit(300),
     admin.from('hay_listings').select('*').order('updated_at', { ascending: false }).limit(500),
     admin.from('hay_suppliers').select('*'),
     admin.from('hay_schedules').select('id', { head: true, count: 'exact' }).eq('status', 'active'),
+    // The map draws reach the way the search measures it (hay_road_miles, hay_offers).
+    admin.from('app_config').select('key, value').in('key', ['hay_road_factor', 'hay_collect_max_miles']),
   ]);
   if (error) throw error;
 
@@ -55,6 +57,10 @@ export default async function AdminHayPage() {
   const takings = sold.reduce((n, o) => n + o.total_pence, 0);
   const fees = sold.reduce((n, o) => n + o.fee_pence, 0);
 
+  const configNum = (key: string, fallback: number) => {
+    const n = Number(config?.find((c) => c.key === key)?.value);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
   const mapSuppliers: MapSupplier[] = (suppliers ?? []).map((s) => {
     const open = (listings ?? []).filter((l) => l.contractor_id === s.contractor_id && !l.closed_at);
     return {
@@ -223,7 +229,11 @@ export default async function AdminHayPage() {
 
       <section>
         <h2>Where suppliers are</h2>
-        <SupplierMap suppliers={mapSuppliers} />
+        <SupplierMap
+          suppliers={mapSuppliers}
+          roadFactor={configNum('hay_road_factor', 1.2)}
+          collectMaxMiles={configNum('hay_collect_max_miles', 60)}
+        />
       </section>
 
       <section>

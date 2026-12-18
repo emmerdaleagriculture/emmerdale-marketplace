@@ -13,6 +13,7 @@ const UK_BOUNDS: [[number, number], [number, number]] = [
 ];
 const GREEN = '#367c2b';
 const GREY = '#8a8f86';
+const BROWN = '#9a6b1f';
 
 export type MapSupplier = {
   id: string;
@@ -22,7 +23,7 @@ export type MapSupplier = {
   lat: number;
   lng: number;
   collect: boolean;
-  /** Delivery radius in miles; null when they don't deliver. */
+  /** Delivery radius in miles, as the supplier set it (road miles); null when they don't deliver. */
   deliveryMiles: number | null;
   /** On sale now: approved, not paused, at least one active listing. */
   live: boolean;
@@ -33,14 +34,33 @@ export type MapSupplier = {
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /**
- * Every hay supplier's yard, with their delivery radius drawn round it.
- * Collect-only suppliers are a pin with no circle. Anyone not on sale
- * (paused, not approved, nothing listed) is grey, so the green is what a
- * customer searching today could actually buy from.
+ * Every hay supplier's yard, with what the search would actually reach
+ * round it. The shop measures distance as straight line × roadFactor
+ * (hay_road_miles) and compares that with the delivery radius, or with
+ * collectMaxMiles for collection, so a circle's true straight-line radius is
+ * the setting ÷ roadFactor. Anyone not on sale (paused, not approved,
+ * nothing listed) is grey, so the colour is what a customer searching today
+ * could actually buy from.
  */
-export function SupplierMap({ suppliers }: { suppliers: MapSupplier[] }) {
+export function SupplierMap({
+  suppliers,
+  roadFactor,
+  collectMaxMiles,
+}: {
+  suppliers: MapSupplier[];
+  roadFactor: number;
+  collectMaxMiles: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
+  const collectRef = useRef<{ map: Leaflet.Map; layer: Leaflet.FeatureGroup } | null>(null);
+  const [showCollect, setShowCollect] = useState(true);
+  const showCollectRef = useRef(showCollect);
+  showCollectRef.current = showCollect;
   const [failed, setFailed] = useState(false);
+
+  const factor = roadFactor > 0 ? roadFactor : 1;
+  const straight = (roadMiles: number) => roadMiles / factor;
+  const collectStraight = Math.round(straight(collectMaxMiles));
 
   useEffect(() => {
     if (!ref.current) return;
@@ -75,10 +95,27 @@ export function SupplierMap({ suppliers }: { suppliers: MapSupplier[] }) {
       tiles.addTo(map);
 
       const bounds = L.latLngBounds([]);
-      // Circles first so the pins sit on top and stay clickable.
+      // Collection reach goes on after the first fit (a layer group added
+      // before the map has a view throws in Leaflet's renderer) and is sent
+      // to the back. Not circle.getBounds() for the fit either: that also
+      // needs a view.
+      const collectLayer = L.featureGroup();
+      const collectMetres = straight(collectMaxMiles) * METRES_PER_MILE;
+      for (const s of suppliers) {
+        if (!s.collect) continue;
+        L.circle([s.lat, s.lng], {
+          radius: collectMetres,
+          color: s.live ? BROWN : GREY,
+          weight: 1,
+          dashArray: '2 5',
+          fillColor: s.live ? BROWN : GREY,
+          fillOpacity: s.live ? 0.04 : 0.02,
+          interactive: false,
+        }).addTo(collectLayer);
+      }
       for (const s of suppliers) {
         if (s.deliveryMiles == null) continue;
-        const metres = s.deliveryMiles * METRES_PER_MILE;
+        const metres = straight(s.deliveryMiles) * METRES_PER_MILE;
         L.circle([s.lat, s.lng], {
           radius: metres,
           color: s.live ? GREEN : GREY,
@@ -88,12 +125,13 @@ export function SupplierMap({ suppliers }: { suppliers: MapSupplier[] }) {
           fillOpacity: s.live ? 0.14 : 0.06,
           interactive: false,
         }).addTo(map);
-        // Not circle.getBounds(): that needs the map to have a view already.
         bounds.extend(L.latLng(s.lat, s.lng).toBounds(metres * 2));
       }
       for (const s of suppliers) {
         const routes = [
-          s.deliveryMiles != null ? `delivers ${s.deliveryMiles} mi` : null,
+          s.deliveryMiles != null
+            ? `delivers ${s.deliveryMiles} road mi (≈${Math.round(straight(s.deliveryMiles))} mi straight)`
+            : null,
           s.collect ? 'collect' : null,
         ]
           .filter(Boolean)
@@ -126,6 +164,8 @@ export function SupplierMap({ suppliers }: { suppliers: MapSupplier[] }) {
         else map.fitBounds(UK_BOUNDS);
       };
       fit();
+      if (showCollectRef.current) collectLayer.addTo(map).bringToBack();
+      collectRef.current = { map, layer: collectLayer };
       requestAnimationFrame(() => {
         if (!cancelled) fit();
       });
@@ -133,20 +173,34 @@ export function SupplierMap({ suppliers }: { suppliers: MapSupplier[] }) {
 
     return () => {
       cancelled = true;
+      collectRef.current = null;
       map?.remove();
     };
     // Server data for this page view: initialise once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const c = collectRef.current;
+    if (!c) return;
+    if (showCollect) c.layer.addTo(c.map).bringToBack();
+    else c.layer.remove();
+  }, [showCollect]);
+
   if (failed) return <div className={m.unavailable}>The map couldn&rsquo;t load (the map tiles failed).</div>;
   return (
     <div>
+      <label className={m.toggle}>
+        <input type="checkbox" checked={showCollect} onChange={(e) => setShowCollect(e.target.checked)} /> Show
+        collection reach
+      </label>
       <div ref={ref} className={m.map} />
       <p className={m.note}>
-        <span className={m.keyLive} /> on sale, circle = delivery radius ·{' '}
-        <span className={m.keyOff} /> not on sale (paused, not approved or nothing listed) · a pin with no
-        circle is collect only. Click a pin for the supplier.
+        <span className={m.keyLive} /> on sale, solid circle = delivery reach ·{' '}
+        <span className={m.keyCollect} /> dotted circle = collection reach, {collectMaxMiles} road miles for every
+        supplier · <span className={m.keyOff} /> not on sale (paused, not approved or nothing listed). The shop
+        counts road miles as straight line × {factor}, so each circle is drawn at its setting ÷ {factor} (
+        {collectMaxMiles} road miles ≈ {collectStraight} miles straight). Click a pin for the supplier.
       </p>
     </div>
   );
