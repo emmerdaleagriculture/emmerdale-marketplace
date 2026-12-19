@@ -8,34 +8,30 @@ import { baseLookupAction, submitApplicationAction, type LookupState } from './a
 import { CONDUCT_VERSION } from '@/lib/contractors/conduct';
 import { ServicePicker, type ServiceOption } from '@/components/forms/ServicePicker';
 import { RadiusMap } from './RadiusMap';
-import { nativeCamera, pickPhoto } from '@/lib/app/photos';
 import { emptyFormState } from '@/lib/form';
 import f from '@/components/forms/forms.module.css';
 import ui from '../app-ui.module.css';
 import s from './apply.module.css';
 
-type Step = 'business' | 'coverage' | 'checks' | 'review';
-const STEPS: Step[] = ['business', 'coverage', 'checks', 'review'];
+type Step = 'business' | 'coverage' | 'review';
+const STEPS: Step[] = ['business', 'coverage', 'review'];
 
 /**
- * Apply to join, from the app (PRD task 9). One form across four screens:
+ * Apply to join, from the app (PRD task 9). One form across three screens:
  * the earlier screens' inputs stay mounted (hidden) so a single submit
- * carries everything, files included.
+ * carries everything. No insurance certificate or bank details here: asking
+ * for them up front lost most app sign-ups (2026-12-19). Bank details are
+ * added from /account/bank before a first payout.
  */
 export function ApplyFlow({ services, contactName }: { services: ServiceOption[]; contactName: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>('business');
   const [looked, lookup, looking] = useActionState(baseLookupAction, {} as LookupState);
-  // Kept on a failed submit (success redirects): a reset would also empty the
-  // file inputs the insurance/certificate effects filled.
+  // Kept on a failed submit (success redirects), so typed fields survive.
   const [state, , submitting, mainForm] = useKeptForm(submitApplicationAction, emptyFormState);
   const [radius, setRadius] = useState(25);
   const [nationwide, setNationwide] = useState(false);
   const [postcode, setPostcode] = useState('');
-  const [insurance, setInsurance] = useState<File | null>(null);
-  const [certs, setCerts] = useState<File[]>([]);
-  const [bankOpen, setBankOpen] = useState(false);
-  const [bank, setBank] = useState({ account_name: '', sort_code: '', account_number: '' });
   const [agreed, setAgreed] = useState(false);
   const [stepError, setStepError] = useState('');
   // The postcode the last successful lookup placed, so a radius change can
@@ -47,8 +43,6 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
   }, [looked]);
   const formRef = mainForm.ref;
   const lookupForm = useRef<HTMLFormElement>(null);
-  const insuranceInput = useRef<HTMLInputElement>(null);
-  const certInput = useRef<HTMLInputElement>(null);
 
   const idx = STEPS.indexOf(step);
   const back = () => (idx === 0 ? router.back() : setStep(STEPS[idx - 1]));
@@ -61,33 +55,8 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [radius]);
 
-  // Files picked through the plugin or the input land in the real form via
-  // a DataTransfer, so the one submit carries them.
-  useEffect(() => {
-    if (!insuranceInput.current) return;
-    const dt = new DataTransfer();
-    if (insurance) dt.items.add(insurance);
-    insuranceInput.current.files = dt.files;
-  }, [insurance]);
-  useEffect(() => {
-    if (!certInput.current) return;
-    const dt = new DataTransfer();
-    certs.forEach((c) => dt.items.add(c));
-    certInput.current.files = dt.files;
-  }, [certs]);
-
-  async function snapInsurance() {
-    if (nativeCamera()) {
-      const file = await pickPhoto();
-      if (file) setInsurance(file);
-    } else {
-      document.getElementById('insurance-pick')?.click();
-    }
-  }
-
-  const bankDone = /^\d{2}-?\d{2}-?\d{2}$/.test(bank.sort_code) && /^\d{8}$/.test(bank.account_number) && bank.account_name.trim().length > 0;
-  const canSubmit = !!insurance && bankDone && agreed && !submitting;
-  const titles: Record<Step, string> = { business: 'Apply to join', coverage: 'Where you work', checks: 'Apply to join', review: 'Apply to join' };
+  const canSubmit = agreed && !submitting;
+  const titles: Record<Step, string> = { business: 'Apply to join', coverage: 'Where you work', review: 'Apply to join' };
 
   return (
     <main className={s.screen}>
@@ -116,8 +85,6 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
       <form {...mainForm}>
         <input type="hidden" name="radius" value={radius} />
         <input type="hidden" name="base_postcode" value={postcode} />
-        <input ref={insuranceInput} type="file" name="insurance" hidden tabIndex={-1} />
-        <input ref={certInput} type="file" name="certificates" multiple hidden tabIndex={-1} />
         {nationwide && <input type="hidden" name="nationwide" value="on" />}
 
         <div hidden={step !== 'business'}>
@@ -160,65 +127,18 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
           </label>
         </div>
 
-        <div hidden={step !== 'checks'}>
-          <h1 className={ui.title}>A few checks, then you&rsquo;re in</h1>
-          <p className={s.lede}>We vet every operator before they see a job. Snap the certificate with your camera, no scanner needed.</p>
-          <button type="button" className={`${s.check} ${insurance ? s.checkOn : ''}`} onClick={snapInsurance}>
-            <span className={s.checkIcon} aria-hidden="true">{insurance ? '✓' : <CameraIcon />}</span>
-            <span>
-              <b>Public liability insurance</b>
-              <span>{insurance ? insurance.name : 'Take a photo or choose a PDF'}</span>
-            </span>
-          </button>
-          <input id="insurance-pick" type="file" accept="image/*,application/pdf" hidden onChange={(e) => setInsurance(e.target.files?.[0] ?? null)} />
-          <button type="button" className={`${s.check} ${certs.length ? s.checkOn : ''}`} onClick={() => document.getElementById('cert-pick')?.click()}>
-            <span className={s.checkIcon} aria-hidden="true">{certs.length ? '✓' : <DocIcon />}</span>
-            <span>
-              <b>Certificates <small>(optional)</small></b>
-              <span>{certs.length ? `${certs.length} added` : 'NPTC, PA1, chainsaw tickets'}</span>
-            </span>
-          </button>
-          <input id="cert-pick" type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => setCerts([...(e.target.files ?? [])].slice(0, 5))} />
-          <button type="button" className={`${s.check} ${bankDone ? s.checkOn : ''}`} onClick={() => setBankOpen((v) => !v)}>
-            <span className={s.checkIcon} aria-hidden="true">{bankDone ? '✓' : '£'}</span>
-            <span>
-              <b>Where we pay you</b>
-              <span>{bankDone ? `••••${bank.account_number.slice(-4)}` : 'Your business bank account'}</span>
-            </span>
-          </button>
-          {bankOpen && (
-            <div className={s.bank}>
-              <input className={s.input} name="account_name" placeholder="Name on the account" value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} autoComplete="off" />
-              <div className={s.row2}>
-                <input className={s.input} name="sort_code" placeholder="Sort code" inputMode="numeric" value={bank.sort_code} onChange={(e) => setBank({ ...bank, sort_code: e.target.value })} autoComplete="off" />
-                <input className={s.input} name="account_number" placeholder="Account number" inputMode="numeric" value={bank.account_number} onChange={(e) => setBank({ ...bank, account_number: e.target.value })} autoComplete="off" />
-              </div>
-              <p className={s.hint}>Used only to pay you. Payouts go out once the customer has paid in full and your invoice is in.</p>
-            </div>
-          )}
-          {!bankOpen && (
-            <>
-              <input type="hidden" name="account_name" value={bank.account_name} />
-              <input type="hidden" name="sort_code" value={bank.sort_code} />
-              <input type="hidden" name="account_number" value={bank.account_number} />
-            </>
-          )}
+        <div hidden={step !== 'review'}>
+          <h1 className={ui.title}>Ready to send?</h1>
+          <p className={s.lede}>We check applications by hand, usually within a few hours. You&rsquo;ll get a notification and a text when you&rsquo;re approved.</p>
+          <ul className={ui.promises}>
+            <li className={ui.promise}><span className={ui.tick} aria-hidden="true">✓</span><span><strong>Covering</strong> {nationwide ? 'nationwide, for your services' : `${radius} miles around ${postcode.toUpperCase() || 'your base'}`}</span></li>
+          </ul>
           <label className={s.consent}>
             <input type="checkbox" name="conduct" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>
               I agree to the <Link href="/terms" target="_blank">contractor terms</Link> and Code of Conduct ({CONDUCT_VERSION}), including same-day before and after photos and never taking work off the platform.
             </span>
           </label>
-        </div>
-
-        <div hidden={step !== 'review'}>
-          <h1 className={ui.title}>Ready to send?</h1>
-          <p className={s.lede}>We check applications by hand, usually within a few hours. You&rsquo;ll get a notification and a text when you&rsquo;re approved.</p>
-          <ul className={ui.promises}>
-            <li className={ui.promise}><span className={ui.tick} aria-hidden="true">✓</span><span><strong>Covering</strong> {nationwide ? 'nationwide, for your services' : `${radius} miles around ${postcode.toUpperCase() || 'your base'}`}</span></li>
-            <li className={ui.promise}><span className={ui.tick} aria-hidden="true">✓</span><span><strong>Insurance</strong> {insurance ? 'attached' : 'missing'}</span></li>
-            <li className={ui.promise}><span className={ui.tick} aria-hidden="true">✓</span><span><strong>Bank details</strong> {bankDone ? `••••${bank.account_number.slice(-4)}` : 'missing'}</span></li>
-          </ul>
           {state.error && <p className={f.error} style={{ marginTop: 12 }}>{state.error}</p>}
         </div>
 
@@ -259,16 +179,5 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
         </div>
       </form>
     </main>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-  );
-}
-function DocIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h6" /></svg>
   );
 }

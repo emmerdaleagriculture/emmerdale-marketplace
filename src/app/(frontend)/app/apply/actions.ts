@@ -15,14 +15,6 @@ import { CONDUCT_VERSION } from '@/lib/contractors/conduct';
 
 export type LookupState = FormState & { lat?: number; lng?: number; county?: string; counties?: string[] };
 
-const DOC_TYPES: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'application/pdf': 'pdf',
-};
-const DOC_MAX = 8 * 1024 * 1024;
-
 /** The base postcode → a position and the counties a radius from it reaches. */
 export async function baseLookupAction(_prev: LookupState, formData: FormData): Promise<LookupState> {
   const postcode = String(formData.get('base_postcode') || '').trim();
@@ -51,33 +43,15 @@ const ApplySchema = z.object({
   radius: z.coerce.number().int().min(5).max(200).catch(25),
   nationwide: z.enum(['on']).optional(),
   service_ids: z.array(z.coerce.number().int()).min(1, 'Pick at least one service.'),
-  account_name: z.string().trim().min(1, 'The name on the account is required.'),
-  sort_code: z.string().trim().regex(/^\d{2}-?\d{2}-?\d{2}$/, 'Sort code looks wrong (six digits).'),
-  account_number: z.string().trim().regex(/^\d{8}$/, 'Account number is eight digits.'),
   conduct: z.literal('on', { message: 'Please agree to the terms and Code of Conduct.' }),
 });
 
-async function uploadDoc(userId: string, kind: string, file: unknown, index = 0): Promise<string | null> {
-  if (!(file instanceof File) || file.size === 0) return null;
-  if (file.size > DOC_MAX) return null;
-  const ext = DOC_TYPES[file.type];
-  if (!ext) return null;
-  const path = `${userId}/${kind}${index ? `-${index}` : ''}.${ext}`;
-  const { error } = await createServiceRoleClient()
-    .storage.from('contractor-documents')
-    .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: true });
-  if (error) {
-    console.error('[apply] document upload failed:', error.message);
-    return null;
-  }
-  return path;
-}
-
 /**
  * The app's application (PRD task 9): the same contractors row /onboarding
- * creates, plus the checks — insurance certificate, optional certificates,
- * bank details, the Code of Conduct version — and counties derived from a
- * travel radius (or nationwide for the services picked).
+ * creates, plus the Code of Conduct version and counties derived from a
+ * travel radius (or nationwide for the services picked). No insurance
+ * certificate or bank details at sign-up: they cost most app sign-ups their
+ * finish, and bank details are added from /account/bank before a payout.
  */
 export async function submitApplicationAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await getUser();
@@ -89,23 +63,10 @@ export async function submitApplicationAction(_prev: FormState, formData: FormDa
     radius: formData.get('radius'),
     nationwide: formData.get('nationwide') || undefined,
     service_ids: formData.getAll('service_ids'),
-    account_name: formData.get('account_name'),
-    sort_code: formData.get('sort_code'),
-    account_number: formData.get('account_number'),
     conduct: formData.get('conduct'),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Please check the form.' };
   const d = parsed.data;
-  const insuranceFile = formData.get('insurance');
-  if (!(insuranceFile instanceof File) || insuranceFile.size === 0) {
-    return { error: 'We need a photo or PDF of your public liability insurance certificate.' };
-  }
-  if (!DOC_TYPES[insuranceFile.type]) {
-    return { error: 'The insurance certificate needs to be a JPEG, PNG or WebP photo, or a PDF.' };
-  }
-  if (insuranceFile.size > DOC_MAX) {
-    return { error: 'That insurance file is over 8MB. A photo from the camera, or a smaller PDF, will do.' };
-  }
   // One application per account: an existing contractor (approved,
   // suspended or rejected) edits coverage and details from their account,
   // not by applying again.
@@ -150,29 +111,10 @@ export async function submitApplicationAction(_prev: FormState, formData: FormDa
   }
 
   const admin = createServiceRoleClient();
-  const [insurancePath, ...certPaths] = await Promise.all([
-    uploadDoc(user.id, 'insurance', insuranceFile),
-    ...formData.getAll('certificates').slice(0, 5).map((f, i) => uploadDoc(user.id, 'certificate', f, i + 1)),
-  ]);
-  await Promise.all([
-    admin.from('contractors').update({
-      insurance_path: insurancePath,
-      certificate_paths: certPaths.filter((p): p is string => !!p),
-    }).eq('id', user.id),
-    admin.from('contractor_counties').upsert(
-      countyIds.map((county_id) => ({ contractor_id: user.id, county_id })),
-      { onConflict: 'contractor_id,county_id', ignoreDuplicates: true },
-    ),
-    admin.from('contractor_bank_details').upsert({
-      contractor_id: user.id,
-      account_name: d.account_name,
-      sort_code: d.sort_code.replace(/-/g, '').replace(/(\d{2})(\d{2})(\d{2})/, '$1-$2-$3'),
-      account_number: d.account_number,
-      updated_at: new Date().toISOString(),
-      // Insert only: changing them later goes through /account/bank (a code
-      // and a payout hold), never through applying.
-    }, { onConflict: 'contractor_id', ignoreDuplicates: true }),
-  ]);
+  await admin.from('contractor_counties').upsert(
+    countyIds.map((county_id) => ({ contractor_id: user.id, county_id })),
+    { onConflict: 'contractor_id,county_id', ignoreDuplicates: true },
+  );
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   await notifyAdmins(
@@ -181,7 +123,6 @@ export async function submitApplicationAction(_prev: FormState, formData: FormDa
       `Business:  ${d.business_name}\nContact:   ${d.contact_name}\nEmail:     ${user.email ?? '—'}\n` +
       `Phone:     ${verifiedPhone ? `${verifiedPhone} (verified by text)` : '—'}\nPostcode:  ${d.base_postcode}\n` +
       `Covers:    ${nationwide ? 'nationwide, for their services only' : `${d.radius} miles (${countyIds.length} counties)`}\n` +
-      `Insurance: ${insurancePath ? 'uploaded' : 'MISSING'} · Certificates: ${certPaths.filter(Boolean).length} · Bank details: on file\n` +
       `Code of Conduct ${CONDUCT_VERSION} agreed.\n\nReview and approve: ${siteUrl}/admin/contractors`,
   );
 

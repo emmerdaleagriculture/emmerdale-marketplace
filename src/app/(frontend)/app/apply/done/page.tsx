@@ -35,7 +35,7 @@ export default async function ApplyDonePage() {
       <ul className={ui.promises} style={{ marginTop: 22 }}>
         <li className={ui.promise}>
           <span className={ui.tick} aria-hidden="true">✓</span>
-          <span><strong>Insurance checked.</strong> We confirm the certificate is current.</span>
+          <span><strong>Bank details any time.</strong> Add them from your account before your first payout.</span>
         </li>
         <li className={ui.promise}>
           <span className={ui.tick} aria-hidden="true">✓</span>

@@ -11,9 +11,9 @@ export const dynamic = 'force-dynamic';
 /**
  * The contractor application in the app (PRD task 9): business and
  * services, travel radius on a map (or nationwide for the services picked),
- * then the checks — insurance certificate, certificates, bank details, the
- * Code of Conduct — and "we're checking your details". The website's
- * /onboarding sends app visitors here.
+ * then the Code of Conduct and "we're checking your details". No insurance
+ * certificate or bank details at sign-up. The website's /onboarding sends
+ * app visitors here.
  */
 export default async function AppApplyPage() {
   const user = await getUser();
