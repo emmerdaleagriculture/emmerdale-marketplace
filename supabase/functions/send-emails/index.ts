@@ -483,6 +483,71 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
       };
     }
 
+    /**
+     * Someone made an account and never finished signing up: no contractors
+     * row, no customers row (queue_signup_chasers, migration
+     * 20261219120000_signup_chaser). One per account, ever, and it says so.
+     *
+     * intent 'contractor': a website contractor sign-up, so it asks them to
+     * finish applying. 'unknown': an app sign-in that never said which side
+     * it was on, so it offers both ways rather than guessing.
+     *
+     * The link is /login?next=/onboarding: a signed-in visitor goes straight
+     * through, the app claims /login* and its /onboarding sends app users to
+     * /app/apply. "No insurance certificate or bank details" is true of both
+     * forms since PR #484; change it if either form asks again.
+     */
+    case 'signup_chaser': {
+      const name = p.full_name ? String(p.full_name).split(/\s+/)[0] : null;
+      const hi = name ? `Hi ${name},` : 'Hello,';
+      const finish = `${SITE_URL}/login?next=/onboarding`;
+      const signIn =
+        p.provider === 'apple'
+          ? 'Sign in with Apple, as you did before.'
+          : p.provider === 'google'
+            ? 'Sign in with Google, as you did before.'
+            : 'Sign in with this email address.';
+      const close =
+        `If you'd rather talk it through, call me on ${PHONE_DISPLAY}.\n\n` +
+        `And if you've changed your mind, just ignore this. It's the only reminder we'll send.\n\n` +
+        `All the best,\nTom Oswald\nEmmerdale Agriculture\n${PHONE_DISPLAY}`;
+      if (p.intent === 'contractor') {
+        return {
+          subject: 'Finish joining Emmerdale Agriculture',
+          text:
+            `${hi}\n\n` +
+            `It's Tom here from Emmerdale Agriculture.\n\n` +
+            `You made an account with us but didn't quite get to the end of signing up, ` +
+            `so we can't send you any jobs yet.\n\n` +
+            `The rest takes a couple of minutes: your business name, the work you do and ` +
+            `the area you cover. We don't need your insurance certificate or bank details ` +
+            `to join, and it's free.\n\n` +
+            `Finish here: ${finish}\n${signIn}\n\n` +
+            `Once we've checked your details, jobs in your area for the work you do come ` +
+            `to you to price.\n\n` +
+            close,
+        };
+      }
+      return {
+        subject: 'You started signing up to Emmerdale Agriculture',
+        text:
+          `${hi}\n\n` +
+          `It's Tom here from Emmerdale Agriculture.\n\n` +
+          `You made an account with us but didn't get any further, so I wanted to check ` +
+          `you found what you were after.\n\n` +
+          `IF YOU RUN A CONTRACTING BUSINESS\n` +
+          `Finish applying and jobs in your area for the work you do come to you to ` +
+          `price. It takes a couple of minutes, it's free, and we don't need your ` +
+          `insurance certificate or bank details to join.\n` +
+          `${finish}\n${signIn}\n\n` +
+          `IF YOU NEED WORK DONE\n` +
+          `Tell us about the job and contractors who cover your area will price it. ` +
+          `There's no charge for asking, and no obligation to accept.\n` +
+          `${SITE_URL}/start\n\n` +
+          close,
+      };
+    }
+
     // ── /start funnel: customer-facing ───────────────────────────────────
 
     /**
