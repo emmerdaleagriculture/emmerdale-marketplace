@@ -127,7 +127,53 @@ async function pgCronChecks(): Promise<Check[]> {
   }));
 }
 
-/** A queue is healthy while nothing has sat unsent for longer than `stuckAfter` minutes. */
+/**
+ * Texts and non-urgent pushes go out 08:00–20:59 UK time only (FIRST_HOUR /
+ * LAST_HOUR in supabase/functions/send-emails/sms.ts and push.ts); anything
+ * queued outside that waits for 08:00 on purpose. Keep these in step.
+ */
+const QUIET_FROM = 21 * 60;
+const QUIET_UNTIL = 8 * 60;
+
+/** Minutes past midnight, UK time. */
+function londonMinute(now: Date): number {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(now)
+    .split(':')
+    .map(Number);
+  return h * 60 + m;
+}
+
+/**
+ * The newest created_at a held (quiet-hours) row may have and still count as
+ * stuck. In the day, plain `stuckAfter` minutes. From 21:00 until `stuckAfter`
+ * minutes after 08:00, only rows queued `stuckAfter` minutes before 21:00 —
+ * those should have gone out before the window closed; anything later is
+ * waiting for the morning by design. (Off by an hour on the two nights the
+ * clocks change; it errs towards quiet.)
+ */
+export function quietHoursCutoff(now: Date, stuckAfter: number): Date {
+  const minute = londonMinute(now);
+  const quiet = minute >= QUIET_FROM || minute < QUIET_UNTIL + stuckAfter;
+  if (!quiet) return new Date(now.getTime() - stuckAfter * 60_000);
+  const sinceWindowEnd = (((minute - (QUIET_FROM - stuckAfter)) % 1440) + 1440) % 1440;
+  return new Date(now.getTime() - sinceWindowEnd * 60_000);
+}
+
+/** Pushes that ignore quiet hours (the night-time filter in push.ts). */
+const URGENT_PUSH =
+  'kind.in.(sq_message_to_client,sq_message_to_contractor,sq_award_won),' +
+  'and(kind.eq.sq_invitation,payload->>premium.eq.true),' +
+  'and(kind.eq.sq_invitation,payload->>first_refusal.eq.true)';
+
+/**
+ * A queue is healthy while nothing has sat unsent for longer than `stuckAfter`
+ * minutes past the moment it was due. A row is not due while the sender is
+ * holding it on purpose: an email retry waits for `send_after`, a text for
+ * `hold_until` (its push gets a head start) and for quiet hours, a non-urgent
+ * push for quiet hours. Counting those as stuck raised a false alarm every
+ * night something was queued after 21:00.
+ */
 function queueCheck(name: string, table: 'pending_emails' | 'pending_sms' | 'pending_push', stuckAfter: number): Check {
   return {
     name,
@@ -135,9 +181,21 @@ function queueCheck(name: string, table: 'pending_emails' | 'pending_sms' | 'pen
       // pending_sms / pending_push are not in the generated types; the columns
       // read here (status, created_at) are common to all three queues.
       const admin = createServiceRoleClient() as unknown as SupabaseClient;
-      const cutoff = new Date(Date.now() - stuckAfter * 60_000).toISOString();
+      const now = new Date();
+      const cutoff = new Date(now.getTime() - stuckAfter * 60_000).toISOString();
+      const quietCutoff = quietHoursCutoff(now, stuckAfter).toISOString();
+      let stuckQuery = admin
+        .from(table)
+        .select('created_at', { count: 'exact' })
+        .eq('status', 'pending')
+        .lt('created_at', cutoff);
+      if (table === 'pending_emails') stuckQuery = stuckQuery.or(`send_after.is.null,send_after.lt.${cutoff}`);
+      if (table === 'pending_sms') {
+        stuckQuery = stuckQuery.lt('created_at', quietCutoff).or(`hold_until.is.null,hold_until.lt.${cutoff}`);
+      }
+      if (table === 'pending_push') stuckQuery = stuckQuery.or(`created_at.lt.${quietCutoff},${URGENT_PUSH}`);
       const [stuck, failed] = await Promise.all([
-        admin.from(table).select('created_at', { count: 'exact' }).eq('status', 'pending').lt('created_at', cutoff).order('created_at').limit(1),
+        stuckQuery.order('created_at').limit(1),
         admin.from(table).select('id', { count: 'exact', head: true }).eq('status', 'failed').gt('created_at', new Date(Date.now() - 3600_000).toISOString()),
       ]);
       if (stuck.error) return { ok: false, detail: stuck.error.message };
