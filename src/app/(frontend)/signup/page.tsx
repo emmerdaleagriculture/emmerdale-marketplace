@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -139,6 +140,24 @@ export default async function SignupPage({
                   <span>
                     Location, acreage, access, gateway width and photos, checked before it
                     reaches you, so you can price it without a site visit or a phone call.
+                  </span>
+                </div>
+              </li>
+              {/* The Info tab (src/lib/info/topics.ts). Spray diary and coverage
+                  map need only an account; photo weed ID and saved budgets are
+                  Pro and Premium. Keep this in step if either changes. */}
+              <li>
+                <div>
+                  <strong>Free farm tools in our app</strong>
+                  <span>
+                    The Info tab in our iPhone and Android app: spraying and spreading
+                    windows for your postcode, hour by hour, a field area map, spray,
+                    fertiliser and seed rate calculators, a coverage map that fills in as
+                    you spray, and the spray diary the law asks you to keep. With Pro or
+                    Premium, photograph a weed and have it named.{' '}
+                    <Link href="/info" target="_blank">
+                      See the tools
+                    </Link>
                   </span>
                 </div>
               </li>
