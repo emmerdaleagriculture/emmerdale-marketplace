@@ -300,6 +300,12 @@ export function SiteNav({ viewer: known, defaultOpen = false }: { viewer?: Viewe
       // Where they stand with us, and the way up if they are on the free
       // plan. Its own page: join, change tier, billing.
       groups.push({ label: 'Membership', items: [membershipItem(viewer.membership)], membership: true });
+      // From a job landing to the money in their bank, drawn out: the
+      // question new contractors ask most, answered in one place.
+      groups.push({
+        label: 'How does it work?',
+        items: [{ href: '/how-it-works', label: 'How it works', icon: 'how', hint: 'From a new job to getting paid' }],
+      });
     }
     const customerItems: Item[] = [];
     if (isCustomer) customerItems.push({ href: '/my', label: 'My jobs', icon: 'myjobs' });
@@ -349,7 +355,9 @@ export function SiteNav({ viewer: known, defaultOpen = false }: { viewer?: Viewe
               key={item.href}
               href={item.href}
               onClick={close}
-              className={item.upgrade ? styles.menuUpgrade : styles.menuRow}
+              className={[item.upgrade ? styles.menuUpgrade : styles.menuRow, item.hint && styles.menuTwoLine]
+                .filter(Boolean)
+                .join(' ')}
             >
               <Icon name={item.icon} />
               <span className={styles.menuText}>

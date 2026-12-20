@@ -237,11 +237,26 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* The phone home page centres everything (.page); a menu row never is. */
+  text-align: left;
 }
 .menuTitle {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 22px;
+}
+/* A row with a second line: the icon sits level with the title, not halfway
+   between the two lines. The title line is 22px and the icon 20px, so 1px
+   down centres it on that line; the chevron stays centred on the row. */
+.menuTwoLine {
+  align-items: flex-start;
+}
+.menuTwoLine .menuIcon {
+  margin-top: 1px;
+}
+.menuTwoLine .menuChevron {
+  align-self: center;
 }
 .menuHint {
   font-size: 12.5px;
@@ -300,6 +315,10 @@
 }
 .menuUpgrade .menuChevron {
   color: var(--jd-green-deep);
+}
+/* Its title is 16px, a line of 24: the icon comes down one more pixel. */
+.menuUpgrade.menuTwoLine .menuIcon {
+  margin-top: 2px;
 }
 
 /* Log out, or join: the last thing, on its own, with a rule above. */
