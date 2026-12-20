@@ -291,7 +291,7 @@ const CHECKLIST: { title: string; body: ReactNode }[] = [
 
 const DONTS: string[] = [
   'Invoice the customer or ask them for money: the balance is ours to collect.',
-  'Put phone numbers, emails or prices in messages before the job is yours.',
+  'Ask for the customer’s phone number, email or address, or give them yours, before the job is yours. The same goes for prices in messages.',
   'Agree extra work on the day: propose it from Won jobs so it’s booked, insured and paid.',
 ];
 
@@ -388,6 +388,15 @@ export default function HowItWorksPage() {
                   <li key={d}>{d}</li>
                 ))}
               </ul>
+              {/* The paid-only rule (contractor_paid_only): a second refused
+                  contact attempt stops a free account pricing or messaging
+                  until it holds a paid membership. Jobs still arrive. */}
+              <p className={h.dontsRule}>
+                <strong>Asking for a customer&rsquo;s details costs you your free account.</strong> Do it twice and
+                you can no longer price or message on a free account: you&rsquo;ll still see jobs come in, but you&rsquo;ll
+                need a paid membership to use the platform. Advertising is expensive, and it&rsquo;s what brings
+                you the work.
+              </p>
             </div>
           </section>
 
