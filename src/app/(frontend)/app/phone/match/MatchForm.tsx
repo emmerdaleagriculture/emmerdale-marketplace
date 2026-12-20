@@ -74,7 +74,7 @@ export function MatchForm({
     <div className={s.form}>
       <h1 className={ui.title}>Is this you?</h1>
       <p className={s.lede}>
-        This number is already verified on {kind === 'contractor' ? 'a contractor account' : 'an account'} with the
+        This number is already on {kind === 'contractor' ? 'a contractor account' : 'an account'} with the
         email <strong>{emailMasked}</strong>. If that&rsquo;s yours, we&rsquo;ll sign you in there so you keep your{' '}
         {kind === 'contractor' ? 'business profile and jobs' : 'jobs'} rather than starting again.
       </p>

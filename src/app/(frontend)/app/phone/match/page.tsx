@@ -10,8 +10,9 @@ export const metadata: Metadata = { title: 'Is this you?', robots: { index: fals
 
 /**
  * Shown once, straight after a phone is verified, when that number is
- * already verified on another account (the Apple "Hide My Email" case,
- * PRD task 3). The person decides; nothing is merged without them.
+ * already on another account (the Apple "Hide My Email" case, PRD task 3;
+ * since 2026-12-20 also a number typed on the website, never verified).
+ * The person decides; nothing is merged without them.
  */
 export default async function PhoneMatchPage({
   searchParams,

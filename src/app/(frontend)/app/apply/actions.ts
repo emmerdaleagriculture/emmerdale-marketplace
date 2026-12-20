@@ -11,6 +11,7 @@ import { countiesWithinMiles } from '@/lib/radiusCoverage';
 import { cleanSignupSource } from '@/lib/signupSource';
 import type { FormState } from '@/lib/form';
 import { CONDUCT_VERSION } from '@/lib/contractors/conduct';
+import { duplicateNote, phoneOwners } from '@/lib/app/phone';
 
 
 export type LookupState = FormState & { lat?: number; lng?: number; county?: string; counties?: string[] };
@@ -116,14 +117,17 @@ export async function submitApplicationAction(_prev: FormState, formData: FormDa
     { onConflict: 'contractor_id,county_id', ignoreDuplicates: true },
   );
 
+  // Someone who said "No, keep this account" on the match screen still gets
+  // in, but whoever approves them should know.
+  const dup = verifiedPhone ? duplicateNote(await phoneOwners(verifiedPhone, user.id)) : '';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   await notifyAdmins(
-    `New contractor application (app): ${d.business_name}`,
+    `New contractor application (app): ${d.business_name}${dup ? ' (possible duplicate)' : ''}`,
     `A contractor applied through the app and is awaiting approval.\n\n` +
       `Business:  ${d.business_name}\nContact:   ${d.contact_name}\nEmail:     ${user.email ?? '—'}\n` +
       `Phone:     ${verifiedPhone ? `${verifiedPhone} (verified by text)` : '—'}\nPostcode:  ${d.base_postcode}\n` +
       `Covers:    ${nationwide ? 'nationwide, for their services only' : `${d.radius} miles (${countyIds.length} counties)`}\n` +
-      `Code of Conduct ${CONDUCT_VERSION} agreed.\n\nReview and approve: ${siteUrl}/admin/contractors`,
+      `Code of Conduct ${CONDUCT_VERSION} agreed.${dup}\n\nReview and approve: ${siteUrl}/admin/contractors`,
   );
 
   // Welcome email: the plans and where to buy one. The app sells no

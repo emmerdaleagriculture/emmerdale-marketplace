@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
-import { completeOnboardingAction } from './actions';
+import { completeOnboardingAction, type OnboardingState } from './actions';
 import { emptyFormState } from '@/lib/form';
 import { CountyPicker, type CountyOption } from '@/components/forms/CountyPicker';
 import { ServicePicker, type ServiceOption } from '@/components/forms/ServicePicker';
@@ -23,7 +23,7 @@ export function OnboardingForm({
   verifiedPhone?: string | null;
 }) {
   // A server-side refusal keeps what was typed (success redirects).
-  const [state, , pending, kept] = useKeptForm(completeOnboardingAction, emptyFormState);
+  const [state, , pending, kept] = useKeptForm(completeOnboardingAction, emptyFormState as OnboardingState);
   const [membership, setMembership] = useState<Choice>('free');
   /** Services start unticked and counties too, and a checkbox group can't be
    *  `required`, so the form checks both here rather than sending the
@@ -85,7 +85,7 @@ export function OnboardingForm({
         setNoCounties(none(e.currentTarget, 'county_ids'));
       }}
     >
-      {state.error && <p className={f.error}>{state.error}</p>}
+      {state.error && !state.duplicate && <p className={f.error}>{state.error}</p>}
 
       <div className={a.groupTitle}>Your business</div>
       <div className={a.row2}>
@@ -178,6 +178,35 @@ export function OnboardingForm({
           you in full. Cancel any time after that; see{' '}
           <a href="/terms" target="_blank" style={{ textDecoration: 'underline' }}>clause 12 of the contractor terms</a>.
         </p>
+      )}
+
+      {/* The number is already on another contractor account: almost always
+          this business signing up again under a second email. Said here, by
+          the button they just pressed, not at the top of a long page. */}
+      {state.duplicate && (
+        <div className={o.dup} role="alert">
+          <p>
+            <strong>You may already have an account.</strong> That phone number is already on another
+            contractor account, under a different email. If it&rsquo;s yours, sign in with that email
+            instead. Forgotten the password? Reset it from the sign-in page.
+          </p>
+          <p>
+            <button
+              type="button"
+              className={f.btnGhost}
+              onClick={async () => {
+                await fetch('/auth/signout', { method: 'POST' }).catch(() => undefined);
+                window.location.assign('/login');
+              }}
+            >
+              Sign in with my other email
+            </button>
+          </p>
+          <label className={o.dupCheck}>
+            <input type="checkbox" name="separate_business" />
+            <span>It&rsquo;s a different business that shares this number. Submit my application anyway.</span>
+          </label>
+        </div>
       )}
 
       <div className={`${a.actions} ${o.submit}`}>

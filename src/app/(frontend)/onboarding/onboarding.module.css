@@ -31,3 +31,28 @@
 .submit {
   justify-content: center;
 }
+
+/* "You may already have an account": the number is on another contractor. */
+.dup {
+  border: 1px solid var(--error);
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.dup p {
+  margin: 0 0 12px;
+}
+.dupCheck {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.dupCheck input {
+  margin-top: 4px;
+  flex: 0 0 auto;
+  accent-color: var(--jd-green-dark);
+}

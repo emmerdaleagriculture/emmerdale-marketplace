@@ -124,8 +124,9 @@ export async function verifyPhoneCodeAction(_prev: PhoneState, formData: FormDat
 
   await recordVerifiedPhone(user.id, phone);
 
-  // The number verified here and also verified on another account with no
-  // auth phone of its own (a stamp from before the app): ask, as above.
+  // The number verified here is also on another account with no auth phone
+  // of its own (a stamp from before the app, or a number typed on the
+  // website and never verified): ask, as above.
   const match = await findPhoneMatch(user.id, phone);
   if (match && (await isEmptyAccount(user.id))) {
     await setVerification(user.id, { match_user_id: match.userId });

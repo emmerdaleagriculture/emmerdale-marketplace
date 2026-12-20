@@ -10,6 +10,10 @@ import type { FormState } from '@/lib/form';
 import { cleanSignupSource } from '@/lib/signupSource';
 import { premiumCheckoutUrl, type MembershipTier, type PremiumPlan } from '@/lib/stripe';
 import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
+import { duplicateNote, phoneOwners } from '@/lib/app/phone';
+
+/** `duplicate`: the number is already on another contractor account (see below). */
+export type OnboardingState = FormState & { duplicate?: boolean };
 
 const OnboardingSchema = z.object({
   business_name: z.string().trim().min(1, 'Business name is required.'),
@@ -22,9 +26,9 @@ const OnboardingSchema = z.object({
 });
 
 export async function completeOnboardingAction(
-  _prev: FormState,
+  _prev: OnboardingState,
   formData: FormData,
-): Promise<FormState> {
+): Promise<OnboardingState> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -55,6 +59,22 @@ export async function completeOnboardingAction(
   // the form shows it read-only, but a form is only a form.
   const verifiedPhone =
     user.phone && user.phone_confirmed_at ? `+${user.phone.replace(/^\+/, '')}` : null;
+
+  // The same number already on another contractor account is nearly always
+  // the same business signing up twice under a second email (nine pairs by
+  // 2026-12-20). Stop once and say so; a
+  // separate business sharing the number ticks the box and carries on, and
+  // whoever approves it is told either way. The other account's email is not
+  // shown: nothing here proves the number is theirs.
+  const owners = (await phoneOwners(verifiedPhone ?? d.phone, user.id)).filter((o) => o.kind === 'contractor');
+  if (owners.length > 0 && formData.get('separate_business') !== 'on') {
+    return {
+      duplicate: true,
+      error:
+        'That phone number is already on another contractor account, under a different email. ' +
+        'If it’s yours, log out and sign in with that email instead.',
+    };
+  }
   const { error: profErr } = await supabase.from('contractors').insert({
     id: user.id,
     business_name: d.business_name,
@@ -97,9 +117,10 @@ export async function completeOnboardingAction(
     .filter((c) => d.county_ids.includes(c.id))
     .map((c) => c.name)
     .join(', ');
+  const dup = duplicateNote(owners);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   await notifyAdmins(
-    `New contractor signup: ${d.business_name}`,
+    `New contractor signup: ${d.business_name}${dup ? ' (possible duplicate)' : ''}`,
     `A new contractor has completed onboarding and is awaiting approval.\n\n` +
       `Business:  ${d.business_name}\n` +
       `Contact:   ${d.contact_name}\n` +
@@ -107,7 +128,8 @@ export async function completeOnboardingAction(
       `Phone:     ${d.phone}\n` +
       `Postcode:  ${d.base_postcode}\n` +
       `Counties:  ${countyNames || d.county_ids.length}\n` +
-      `Plan:      ${d.membership === 'free' ? 'Free' : `${membershipTier === 'open' ? 'Premium' : 'Pro'} (${membershipPlan}), sent to Stripe to pay; refunded automatically if rejected`}\n\n` +
+      `Plan:      ${d.membership === 'free' ? 'Free' : `${membershipTier === 'open' ? 'Premium' : 'Pro'} (${membershipPlan}), sent to Stripe to pay; refunded automatically if rejected`}` +
+      `${dup}\n\n` +
       `Review and approve: ${siteUrl}/admin/contractors`,
   );
 
