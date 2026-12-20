@@ -1,0 +1,528 @@
+/* /how-it-works: the contractor journey drawn out. Colours are the site
+   tokens, so the app's dark mode follows without rules of its own. Three
+   hues say whose move a step is: yellow for you (the steps that get you
+   paid), green for us, grey for the customer. */
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* Who-does-what chips, in the legend and on each step. */
+.legend {
+  list-style: none;
+  margin: -8px 0 24px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.chip_you {
+  background: var(--jd-yellow);
+  color: var(--on-yellow);
+}
+.chip_us {
+  background: var(--fill-green);
+  color: var(--on-fill);
+}
+.chip_customer {
+  background: var(--grey-pale);
+  color: var(--ink-2);
+}
+
+/* The journey: three phases, each a card holding its steps. */
+.phases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  counter-reset: none;
+}
+.phase {
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--white);
+  padding: 18px 18px 8px;
+}
+.phaseHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.phaseNum {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--fill-green-deep);
+  color: var(--on-fill);
+  font-family: var(--font-display-stack);
+  font-size: 18px;
+}
+.phaseName {
+  font-family: var(--font-display-stack);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--jd-green-deep);
+  margin: 0;
+}
+.phaseTag {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+/* Steps hang off a rail down the left: the icon is the stop. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.step {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 12px 0 14px;
+}
+.step + .step {
+  border-top: 1px dashed var(--rule);
+}
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 58px;
+  bottom: -12px;
+  width: 2px;
+  background: var(--rule);
+  z-index: 0;
+}
+.stepIcon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--grey-pale);
+  color: var(--ink-2);
+}
+.step_you .stepIcon {
+  background: var(--jd-yellow);
+  color: var(--on-yellow);
+  box-shadow: 0 6px 14px -8px rgba(232, 200, 0, 0.9);
+}
+.step_us .stepIcon {
+  background: var(--jd-green-pale);
+  color: var(--jd-green-deep);
+}
+.stepText {
+  min-width: 0;
+  flex: 1;
+}
+.stepTitle {
+  margin: 6px 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.stepBody {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Desktop: a phase's three steps side by side, the rail running across. */
+@media (min-width: 760px) {
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .step {
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 0 14px;
+  }
+  .step + .step {
+    border-top: 0;
+  }
+  .step:not(:last-child)::before {
+    left: 52px;
+    right: -18px;
+    top: 31px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+}
+
+/* Sections below the journey. */
+.section {
+  margin-top: 44px;
+}
+.sectionH {
+  font-family: var(--font-display-stack);
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 30px);
+  line-height: 1.15;
+  color: var(--jd-green-deep);
+  margin: 0 0 6px;
+}
+.sectionSub {
+  margin: 0 0 18px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* Where the money goes. */
+.money {
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  background: var(--white);
+  padding: 20px;
+}
+.moneyRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.moneyLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.moneyTotal {
+  font-family: var(--font-display-stack);
+  font-weight: 400;
+  font-size: 30px;
+  color: var(--jd-green-deep);
+}
+.bar {
+  display: flex;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  gap: 3px;
+}
+.barYours {
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  background: var(--jd-yellow);
+  color: var(--on-yellow);
+}
+.barText {
+  font-weight: 700;
+  font-size: 16px;
+}
+.barOurs {
+  background: var(--fill-green);
+}
+.barCard {
+  background: var(--rule-strong);
+}
+.key {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.key li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.key strong {
+  color: var(--ink);
+}
+.key i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 4px;
+}
+.keyYours {
+  background: var(--jd-yellow);
+}
+.keyOurs {
+  background: var(--fill-green);
+}
+.keyCard {
+  background: var(--rule-strong);
+}
+.split {
+  display: flex;
+  gap: 3px;
+  margin-top: 20px;
+}
+.splitPart {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--green-wash-strong);
+}
+.splitPart:first-child {
+  min-width: 96px;
+}
+.splitName {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+}
+.splitWhen {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.caption {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* When you're paid: stops on a line, down on a phone, across on desktop. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 20px 34px;
+}
+.stop::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 6px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--fill-green);
+}
+.stop:last-child::before {
+  display: none;
+}
+.stopDot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 3px solid var(--fill-green);
+}
+.stopMine .stopDot {
+  background: var(--jd-yellow);
+  border-color: var(--jd-yellow-dark);
+}
+.stop:last-child .stopDot {
+  background: var(--fill-green);
+}
+.stopWhen {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jd-green);
+}
+.stopWhat {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+@media (min-width: 760px) {
+  .timeline {
+    flex-direction: row;
+  }
+  .stop {
+    flex: 1;
+    padding: 34px 12px 0 0;
+  }
+  .stop::before {
+    left: 10px;
+    right: -10px;
+    top: 9px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+}
+.premium {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--member-line);
+  border-radius: 14px;
+  background: var(--member-bg);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.premium a,
+.checkBody a,
+.fine a {
+  color: var(--jd-green);
+  font-weight: 600;
+}
+
+/* Your part: a numbered checklist, then the don'ts. */
+.checklist {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+.checkItem {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--white);
+}
+.checkNum {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--jd-yellow);
+  color: var(--on-yellow);
+  font-weight: 700;
+}
+.checkTitle {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.checkBody {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.donts {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--danger-line);
+  border-radius: 14px;
+  background: var(--danger-bg);
+  color: var(--ink);
+}
+.dontsH {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--danger-ink);
+}
+.donts ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+/* What we do. */
+.ours {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+.ours li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--jd-green-pale);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.ours svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--jd-green);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 40px;
+}
+.ctaMain,
+.ctaGhost {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ctaMain {
+  background: var(--fill-green);
+  color: var(--on-fill);
+}
+.ctaGhost {
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+}
+.ctaGhost:hover {
+  border-color: var(--jd-green);
+}
+.fine {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
