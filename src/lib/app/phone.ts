@@ -78,21 +78,71 @@ export async function recordVerifiedPhone(userId: string, phone: string): Promis
 
 export type PhoneMatch = { userId: string; emailMasked: string; kind: 'customer' | 'contractor' };
 
+export type PhoneOwner = {
+  id: string;
+  email: string;
+  kind: 'customer' | 'contractor';
+  business_name: string | null;
+  verified: boolean;
+  created_at: string;
+};
+
 /**
- * Another account that has verified the same number — the Apple "Hide My
- * Email" case, where the relay address matched nothing at sign-in and the
- * phone is the only thing that can. Only ever offered, never acted on
- * without the person saying yes (match screen).
+ * Every other contractor or customer holding this number, compared in one
+ * national form ("+44 7700…" = "07700 …"), verified ones first. Website
+ * numbers are stored as typed and never verified, so both matter
+ * (a contractor, 2026-12-20: website account, then an Apple one).
+ * Empty on any error: a lookup failure must never block a sign-up.
  */
-export async function findPhoneMatch(userId: string, phone: string): Promise<PhoneMatch | null> {
-  const admin = createServiceRoleClient();
-  const [c, k] = await Promise.all([
-    admin.from('customers').select('id, email').eq('phone', phone).not('phone_verified_at', 'is', null).neq('id', userId).limit(1).maybeSingle(),
-    admin.from('contractors').select('id, email').eq('phone', phone).not('phone_verified_at', 'is', null).neq('id', userId).limit(1).maybeSingle(),
-  ]);
-  const hit = k.data ? { ...k.data, kind: 'contractor' as const } : c.data ? { ...c.data, kind: 'customer' as const } : null;
+export async function phoneOwners(phone: string, excludeUserId: string | null): Promise<PhoneOwner[]> {
+  if (!phone.trim()) return [];
+  const { data, error } = await createServiceRoleClient().rpc('phone_owners', {
+    p_phone: phone,
+    p_exclude: excludeUserId,
+  });
+  if (error) {
+    console.error('[phone] phone_owners failed:', error.message);
+    return [];
+  }
+  return (data ?? []) as PhoneOwner[];
+}
+
+/**
+ * Another account with the same number: the Apple case, where the address
+ * Apple gave us (a relay, or just a different one) matched nothing at sign-in
+ * and the phone is the only thing that can. The person has just proved the
+ * number is theirs by text, so the other account's masked email may be shown.
+ * Only ever offered, never acted on without the person saying yes and
+ * proving the other account's email (match screen).
+ *
+ * Which owners count: a verified number on anyone, or a number a contractor
+ * typed as their own business phone at sign-up. Not an unverified customer
+ * number: those can come from a job's contact phone, typed by someone else,
+ * and would offer a stranger's account. `verifiedOnly` is for when Supabase
+ * has refused the number as already registered: then only a verified owner
+ * can be the account that holds it.
+ */
+export async function findPhoneMatch(
+  userId: string,
+  phone: string,
+  { verifiedOnly = false }: { verifiedOnly?: boolean } = {},
+): Promise<PhoneMatch | null> {
+  const hit = (await phoneOwners(phone, userId)).find(
+    (o) => o.email && (o.verified || (!verifiedOnly && o.kind === 'contractor')),
+  );
   if (!hit) return null;
   return { userId: hit.id, emailMasked: maskEmail(hit.email), kind: hit.kind };
+}
+
+/** A line for the admin email when a new application shares a number. */
+export function duplicateNote(owners: PhoneOwner[]): string {
+  const contractors = owners.filter((o) => o.kind === 'contractor');
+  if (contractors.length === 0) return '';
+  return (
+    `\n\nPOSSIBLE DUPLICATE: the same phone number is already on ` +
+    contractors.map((o) => `${o.business_name || 'a contractor'} (${o.email})`).join(', ') +
+    `. Check before approving.`
+  );
 }
 
 /**

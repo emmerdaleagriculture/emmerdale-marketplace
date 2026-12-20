@@ -5966,6 +5966,17 @@ export type Database = {
         Args: { p_county_id: number; p_lat?: number | null; p_lng?: number | null; p_service_name?: string | null }
         Returns: number
       }
+      phone_owners: {
+        Args: { p_phone: string; p_exclude?: string | null }
+        Returns: {
+          id: string
+          email: string
+          kind: string
+          business_name: string | null
+          verified: boolean
+          created_at: string
+        }[]
+      }
       sq_is_internal_email: {
         Args: { p_email: string }
         Returns: boolean
