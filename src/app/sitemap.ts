@@ -37,6 +37,8 @@ const DATES = {
   directory: new Date('2026-10-21'),
   /** Info: the hub, work windows and the calendar, first published. */
   info: new Date('2026-11-27'),
+  /** How it works for contractors, first published. */
+  howItWorks: new Date('2026-12-20'),
 } as const;
 
 // Refresh daily so covered-county entries track the network as it grows.
@@ -162,6 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The supply side: the argument page, then the form it feeds.
     { url: `${SITE}/agriculturalcontractors`, lastModified: DATES.contractors, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${SITE}/signup`, lastModified: DATES.contractors, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${SITE}/how-it-works`, lastModified: DATES.howItWorks, changeFrequency: 'monthly', priority: 0.7 },
     // No honest date for these: listed without one.
     { url: `${SITE}/contact`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
