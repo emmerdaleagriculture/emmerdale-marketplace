@@ -10,7 +10,8 @@
 -- returns email addresses, so no anon/authenticated grant (see
 -- 20260922130000_revoke_anon_execute_on_definer_functions).
 
--- "+44 (0)7700 900123" / "0044 7700900123" / "07700900123" → "07700900123";
+-- "+44 (0)7700 900123" / "0044 7700900123" / "+44 07700 900123" (a common
+-- slip) / "07700900123" → "07700900123";
 -- null for anything that isn't a 10- or 11-digit UK number.
 create or replace function public.phone_key(p text)
 returns text
@@ -26,7 +27,7 @@ as $$
                  regexp_replace(coalesce(p, ''), '\(0\)', '', 'g'),
                '[^0-9+]', '', 'g'),
              '^00', '+'),
-           '^\+?44', '0') as d
+           '^\+?440?', '0') as d
   ) x
 $$;
 

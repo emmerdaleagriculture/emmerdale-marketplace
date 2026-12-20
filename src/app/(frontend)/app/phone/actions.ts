@@ -68,7 +68,7 @@ export async function sendPhoneCodeAction(_prev: PhoneState, formData: FormData)
   const { error } = await supabase.auth.updateUser({ phone });
   if (error) {
     if (/already|registered|exists/i.test(error.message)) {
-      const match = await findPhoneMatch(user.id, phone);
+      const match = await findPhoneMatch(user.id, phone, { verifiedOnly: true });
       if (match && (await isEmptyAccount(user.id))) {
         await setVerification(user.id, { phone, match_user_id: match.userId });
         redirect(`/app/phone/match${phoneStepQuery(formData)}`);

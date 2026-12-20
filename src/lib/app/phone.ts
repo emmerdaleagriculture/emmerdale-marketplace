@@ -114,9 +114,22 @@ export async function phoneOwners(phone: string, excludeUserId: string | null): 
  * number is theirs by text, so the other account's masked email may be shown.
  * Only ever offered, never acted on without the person saying yes and
  * proving the other account's email (match screen).
+ *
+ * Which owners count: a verified number on anyone, or a number a contractor
+ * typed as their own business phone at sign-up. Not an unverified customer
+ * number: those can come from a job's contact phone, typed by someone else,
+ * and would offer a stranger's account. `verifiedOnly` is for when Supabase
+ * has refused the number as already registered: then only a verified owner
+ * can be the account that holds it.
  */
-export async function findPhoneMatch(userId: string, phone: string): Promise<PhoneMatch | null> {
-  const hit = (await phoneOwners(phone, userId)).find((o) => o.email);
+export async function findPhoneMatch(
+  userId: string,
+  phone: string,
+  { verifiedOnly = false }: { verifiedOnly?: boolean } = {},
+): Promise<PhoneMatch | null> {
+  const hit = (await phoneOwners(phone, userId)).find(
+    (o) => o.email && (o.verified || (!verifiedOnly && o.kind === 'contractor')),
+  );
   if (!hit) return null;
   return { userId: hit.id, emailMasked: maskEmail(hit.email), kind: hit.kind };
 }
