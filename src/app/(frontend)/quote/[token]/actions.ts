@@ -14,7 +14,7 @@ import { messageRefusal, MONTHLY_LIMIT_PRICE, normaliseMessage, postRefusal, PAI
 import { readMessagePhotos, removeMessagePhotos, uploadMessagePhotos } from '@/lib/sealedQuotes/messagePhotos';
 import { flagOffPlatform, holdAfterContactAttempt, recordRefusal } from '@/lib/sealedQuotes/offPlatformAlert';
 import { runVisitOp } from '@/lib/sealedQuotes/visits';
-import { ownNameIn, ownNameRefusal } from '@/lib/sealedQuotes/ownName';
+import { ownNameAcross, ownNameRefusal } from '@/lib/sealedQuotes/ownName';
 
 export type QuoteActionState = FormState & { closed?: boolean };
 
@@ -23,7 +23,11 @@ export type QuoteActionState = FormState & { closed?: boolean };
  * (ownName.ts): the refusal to show, or null. Not for an Open member, who
  * deals with the customer directly anyway. No flag either way.
  */
-async function ownNameProblem(contractorId: string, text: string, open?: boolean): Promise<string | null> {
+async function ownNameProblem(
+  contractorId: string,
+  text: string,
+  { open, recent = [] }: { open?: boolean; recent?: string[] } = {},
+): Promise<string | null> {
   if (!text.trim()) return null;
   const admin = createServiceRoleClient();
   const [{ data: c }, isOpen] = await Promise.all([
@@ -31,7 +35,7 @@ async function ownNameProblem(contractorId: string, text: string, open?: boolean
     open ?? admin.rpc('contractor_is_open', { p_contractor_id: contractorId }).then(({ data }) => data === true),
   ]);
   if (!c || isOpen) return null;
-  const found = ownNameIn(text, { businessName: c.business_name, contactName: c.contact_name });
+  const found = ownNameAcross(text, recent, { businessName: c.business_name, contactName: c.contact_name });
   return found ? ownNameRefusal(found) : null;
 }
 
@@ -316,7 +320,7 @@ export async function sendContractorMessageAction(
     return { error: refusal.text, body };
   }
   if (state === 'pre_award') {
-    const named = await ownNameProblem(invitation.contractor_id, body, openMember === true);
+    const named = await ownNameProblem(invitation.contractor_id, body, { open: openMember === true, recent });
     if (named) return { error: named, body };
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownNameIn, ownNameRefusal } from './ownName';
+import { ownNameAcross, ownNameIn, ownNameRefusal } from './ownName';
 
 describe('ownNameIn', () => {
   it('finds a business name in a sign-off (21 Dec 2026)', () => {
@@ -43,6 +43,28 @@ describe('ownNameIn', () => {
     expect(ownNameIn('Is the gate wide enough for a tractor? Thanks, Jo', who)).toBeNull();
     expect(ownNameIn('anything', { businessName: null, contactName: null })).toBeNull();
     expect(ownNameIn('B', { businessName: 'B' })).toBeNull();
+  });
+
+  it('needs the first letter of the contact’s first name before a surname, and no sentence break', () => {
+    const who = { contactName: 'Mark Clear' };
+    expect(ownNameIn('Fine. Clear access is needed for the tractor', who)).toBeNull();
+    expect(ownNameIn('Thanks, M. Clear', who)).toBe('M. Clear');
+    expect(ownNameIn('Many thanks, Robbie Ashcombe', { contactName: 'Robert Ashcombe' })).toBe('Robbie Ashcombe');
+  });
+
+  it('leaves a business name made only of trade words, and a one-word name not written as a name', () => {
+    expect(ownNameIn('How tall are the hedges?', { businessName: 'Hedges Ltd' })).toBeNull();
+    expect(ownNameIn('Price includes paddock care', { businessName: 'Paddock Care Ltd' })).toBeNull();
+    expect(ownNameIn('Mowing is best done dry', { businessName: 'Mowing Ltd' })).toBeNull();
+    expect(ownNameIn('a zento job', { businessName: 'Zento' })).toBeNull();
+    expect(ownNameIn('Thanks, Zento', { businessName: 'Zento' })).toBe('Zento');
+    expect(ownNameIn('Thanks, Bryn', { businessName: 'Bryn', contactName: 'Bryn Tallow' })).toBeNull();
+  });
+
+  it('finds a name sent in two messages, but not one that was only in an older message', () => {
+    const who = { businessName: 'Hollowfield Country Services', contactName: 'Jo Pennick' };
+    expect(ownNameAcross('Country Services)', ['Many thanks, Jo (Hollowfield'], who)).toBeTruthy();
+    expect(ownNameAcross('What time suits?', ['Thanks, Hollowfield Country Services'], who)).toBeNull();
   });
 
   it('names the words it found', () => {

@@ -17,6 +17,21 @@
 /** Words that say what a business is, not which one. Dropped from the end of a business name. */
 const LEGAL = new Set(['ltd', 'limited', 'limted', 'llp', 'plc', 'co', 'company', 'son', 'sons', 'and']);
 
+/**
+ * The trade, not the trader. A business name made only of these ("Paddock
+ * Care Ltd", "Mowing Ltd") is not looked for: the contractor needs
+ * those words to describe the job.
+ */
+const GENERIC = new Set([
+  'the', 'and', 'of', 'agri', 'agricultural', 'agriculture', 'contracting', 'contractor', 'contractors',
+  'contracts', 'services', 'service', 'paddock', 'paddocks', 'care', 'maintenance', 'landscaping',
+  'landscapes', 'groundworks', 'groundwork', 'groundcare', 'grounds', 'hedge', 'hedges', 'hedging',
+  'fencing', 'tree', 'trees', 'treecare', 'forestry', 'plant', 'hire', 'farm', 'farms', 'farming',
+  'haulage', 'hydroseeding', 'mowing', 'topping', 'country', 'land', 'estate', 'estates', 'garden',
+  'gardens', 'gardening', 'environmental', 'amenity', 'field', 'fields', 'machinery', 'equine', 'hay',
+  'straw', 'bales', 'baling', 'logistics',
+]);
+
 /** Lower case, "&" as "and", punctuation as spaces, single-spaced, padded so a phrase matches whole words. */
 function fold(text: string): string {
   return foldKeepCase(text).toLowerCase();
@@ -41,9 +56,10 @@ function businessCore(name: string): string | null {
 }
 
 /**
- * The surname, as it would be signed: after a capitalised first name or
- * initial ("Rob Treverton", "D. Treverton"). Case matters on purpose: "Mark
- * Clear" is a sign-off, "clear the paddock" is not.
+ * The surname, as it would be signed: after a first name or initial with
+ * the contact's first letter ("Rob Treverton", "R. Treverton", "Robbie" for
+ * Robert). Case matters on purpose: "Mark Clear" is a sign-off, "clear the
+ * paddock" is not, and "Fine. Clear access" is a new sentence.
  */
 function surnamePattern(contactName: string): RegExp | null {
   const words = contactName.normalize('NFKC').trim().split(/\s+/);
@@ -55,7 +71,10 @@ function surnamePattern(contactName: string): RegExp | null {
     .map((ch) => (ch.toLowerCase() !== ch.toUpperCase() ? `[${ch.toLowerCase()}${ch.toUpperCase()}]` : `[${ch}]`))
     .join('');
   const surname = `${last[0].toUpperCase()}${rest}`;
-  return new RegExp(`(?:^|[^\\p{L}])\\p{Lu}[\\p{L}'’-]*\\.?\\s+${surname}(?![\\p{L}])`, 'u');
+  const initial = words[0].normalize('NFKC').charAt(0).toUpperCase();
+  if (!/\p{Lu}/u.test(initial)) return null;
+  // A full stop only after a lone initial: "R. Treverton", never "Fine. Clear".
+  return new RegExp(`(?:^|[^\\p{L}])${initial}(?:\\.|[\\p{L}'’-]+)?\\s+${surname}(?![\\p{L}])`, 'u');
 }
 
 /**
@@ -69,12 +88,21 @@ export function ownNameIn(
 ): string | null {
   const folded = fold(text);
   const core = who.businessName ? businessCore(who.businessName) : null;
-  if (core && folded.includes(` ${core} `)) return who.businessName!.trim();
+  const firstName = fold(who.contactName ?? '').trim().split(' ')[0];
+  const coreWords = core?.split(' ') ?? [];
+  const distinctive = coreWords.some((w) => !GENERIC.has(w) && !LEGAL.has(w));
+  if (core && distinctive && folded.includes(` ${core} `)) {
+    if (coreWords.length > 1) return who.businessName!.trim();
+    // One word ("Zento"): only written as a name, and not when
+    // it is just the contact's first name ("Bryn").
+    const hit = foldKeepCase(text).split(' ').find((w) => w.toLowerCase() === core && /^\p{Lu}/u.test(w));
+    if (hit && core !== firstName) return who.businessName!.trim();
+  }
   // The first two words, written as a name: "Brackley Agri Contarcts" for
   // Brackley Agri Contracts, misspelt. Capitalised, so "a little
   // tractor" is not Little Tractor Paddock Care.
-  const words = core?.split(' ') ?? [];
-  if (words.length >= 3 && words[0].length >= 3) {
+  const words = coreWords;
+  if (words.length >= 3 && words[0].length >= 3 && !(GENERIC.has(words[0]) && GENERIC.has(words[1]))) {
     const prefix = ` ${words[0]} ${words[1]} `;
     const cased = foldKeepCase(text);
     for (let at = cased.toLowerCase().indexOf(prefix); at >= 0; at = cased.toLowerCase().indexOf(prefix, at + 1)) {
@@ -91,6 +119,23 @@ export function ownNameIn(
     if (m) return m[0].replace(/^[^\p{L}]+/u, '').trim();
   }
   return null;
+}
+
+/**
+ * A name sent in pieces: "Many thanks, Jo (Hollowfield" then "Country
+ * Services)". Found only when it spans into the new message, so a name in
+ * an older message (sent before this check) does not block every reply.
+ */
+export function ownNameAcross(
+  text: string,
+  recent: string[],
+  who: { businessName?: string | null; contactName?: string | null },
+): string | null {
+  const alone = ownNameIn(text, who);
+  if (alone || recent.length === 0) return alone;
+  const before = recent.join(' ');
+  if (ownNameIn(before, who)) return null;
+  return ownNameIn(`${before} ${text}`, who);
 }
 
 /** The sentence for a message or price note before award that names the contractor. */
