@@ -14,8 +14,30 @@ import { messageRefusal, MONTHLY_LIMIT_PRICE, normaliseMessage, postRefusal, PAI
 import { readMessagePhotos, removeMessagePhotos, uploadMessagePhotos } from '@/lib/sealedQuotes/messagePhotos';
 import { flagOffPlatform, holdAfterContactAttempt, recordRefusal } from '@/lib/sealedQuotes/offPlatformAlert';
 import { runVisitOp } from '@/lib/sealedQuotes/visits';
+import { ownNameAcross, ownNameRefusal } from '@/lib/sealedQuotes/ownName';
 
 export type QuoteActionState = FormState & { closed?: boolean };
+
+/**
+ * The contractor's own name in words the customer reads before award
+ * (ownName.ts): the refusal to show, or null. Not for an Open member, who
+ * deals with the customer directly anyway. No flag either way.
+ */
+async function ownNameProblem(
+  contractorId: string,
+  text: string,
+  { open, recent = [] }: { open?: boolean; recent?: string[] } = {},
+): Promise<string | null> {
+  if (!text.trim()) return null;
+  const admin = createServiceRoleClient();
+  const [{ data: c }, isOpen] = await Promise.all([
+    admin.from('contractors').select('business_name, contact_name').eq('id', contractorId).maybeSingle(),
+    open ?? admin.rpc('contractor_is_open', { p_contractor_id: contractorId }).then(({ data }) => data === true),
+  ]);
+  if (!c || isOpen) return null;
+  const found = ownNameAcross(text, recent, { businessName: c.business_name, contactName: c.contact_name });
+  return found ? ownNameRefusal(found) : null;
+}
 
 const QuoteSchema = z.object({
   token: z.string(),
@@ -87,6 +109,12 @@ export async function submitQuoteAction(
     // "£40 per hour" is told to price the job, not only to drop the figure;
     // a phone number, a link or a payment offer is still the one named.
     return { error: (hourly && (!noteProblem || noteProblem === MONEY_REFUSAL) ? hourly : noteProblem) ?? undefined };
+  }
+  // Their name in the note: the customer sees a letter until they accept.
+  if (note.trim()) {
+    const invitation = await getInvitationByToken(d.token);
+    const named = invitation ? await ownNameProblem(invitation.contractor_id, note) : null;
+    if (named) return { error: named };
   }
   const noteToClient = (d.note_to_client ?? '').trim().slice(0, CLIENT_NOTE_MAX);
 
@@ -290,6 +318,10 @@ export async function sendContractorMessageAction(
       };
     }
     return { error: refusal.text, body };
+  }
+  if (state === 'pre_award') {
+    const named = await ownNameProblem(invitation.contractor_id, body, { open: openMember === true, recent });
+    if (named) return { error: named, body };
   }
 
   const submissionId = invitation.submission?.id;
