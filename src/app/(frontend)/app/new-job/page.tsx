@@ -6,6 +6,7 @@ import { listSites } from '@/lib/customers/sites';
 import { getCounties, getCountyCoverage } from '@/lib/reference';
 import { HOME_SERVICES, HOME_SERVICES_AZ } from '@/lib/home/services';
 import { NewJobFlow, type FlowSite } from './NewJobFlow';
+import { HAY_CARD_SLUG, hayShopHref } from '@/lib/hay/handoff';
 
 export const metadata: Metadata = { title: 'Get prices', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,9 @@ export default async function AppNewJobPage({
     listSites(user.id),
   ]);
   if (!customer) redirect('/app/role');
+  // Hay is bought from the shop, not priced as a job: the shop offers the
+  // enquiry itself when nothing is for sale in reach.
+  if (sp.service === HAY_CARD_SLUG) redirect(hayShopHref({ postcode: sites[0]?.postcode }));
 
   // Coverage for each site from its stored county: no geocoding on the way in.
   const [counties, coverage] = await Promise.all([getCounties(), getCountyCoverage()]);

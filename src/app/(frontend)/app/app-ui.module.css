@@ -139,6 +139,27 @@
   padding: 14px 16px;
   color: inherit;
 }
+/* Home tab: the hay shop card, under the job card. */
+.hayCard {
+  display: block;
+  margin-top: 12px;
+  border-left: 4px solid var(--jd-yellow);
+}
+.hayRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.hayIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--chip-yellow-bg);
+  color: var(--jd-green-deep);
+}
 .cardRow {
   display: grid;
   grid-template-columns: 1fr auto;
