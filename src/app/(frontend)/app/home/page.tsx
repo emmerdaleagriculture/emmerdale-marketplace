@@ -10,6 +10,8 @@ import { jobAcres } from '@/lib/jobParse/geometry';
 import { CUSTOMER_LIVE_STATUSES, CUSTOMER_STATUS_LABEL, greeting } from '@/lib/customers/statusLabels';
 import { ServiceTileIcon, POPULAR_SERVICES } from './popular';
 import { listSites } from '@/lib/customers/sites';
+import { hayShopHref } from '@/lib/hay/handoff';
+import { ServiceIcon } from '@/components/home/ServiceIcons';
 import ui from '../app-ui.module.css';
 
 export const metadata: Metadata = { title: 'Home', robots: { index: false, follow: false } };
@@ -97,6 +99,25 @@ export default async function AppHomePage() {
         <span className={ui.ctaGo}>
           Start <span aria-hidden="true">›</span>
         </span>
+      </Link>
+
+      {/* The hay shop: bales bought outright, not a job to price. It opens on
+          the search, filled in with their first place's postcode. */}
+      <Link href={hayShopHref({ postcode: site?.postcode })} className={`${ui.card} ${ui.hayCard}`}>
+        <div className={ui.hayRow}>
+          <span className={ui.hayIcon} aria-hidden="true">
+            <ServiceIcon icon="hay" size={30} />
+          </span>
+          <div>
+            <div className={ui.cardTitle}>Buy hay, straw or haylage</div>
+            <div className={ui.cardSub}>
+              Bales from yards near {site ? site.postcode.split(' ')[0] : 'you'}, delivered or collected
+            </div>
+          </div>
+          <span className={ui.chevron} aria-hidden="true">
+            ›
+          </span>
+        </div>
       </Link>
 
       {(jobs ?? []).length > 0 && (

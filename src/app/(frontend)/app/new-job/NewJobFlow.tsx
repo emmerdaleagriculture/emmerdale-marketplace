@@ -10,6 +10,7 @@ import { choicesFromPick, serviceFromPick } from '@/lib/jobParse/servicePick';
 import { readFirstTouch } from '@/lib/firstTouch';
 import { filesToPhotos, nativeCamera, pickPhoto } from '@/lib/app/photos';
 import { Turnstile } from '@/components/forms/Turnstile';
+import { HAY_CARD_SLUG, hayShopHref } from '@/lib/hay/handoff';
 import { ServiceTileIcon, type TileIcon } from '../home/popular';
 import f from '@/components/forms/forms.module.css';
 import ui from '../app-ui.module.css';
@@ -121,6 +122,14 @@ export function NewJobFlow({
     setAskedFor(null);
     setDraftId(null);
   }, [slug, chosenService]);
+
+  // Hay is bought from the shop, as on the website's /start: the search,
+  // filled in with their first place's postcode. It offers the enquiry
+  // when nothing is for sale in reach.
+  const pick = (next: string) => {
+    if (next === HAY_CARD_SLUG) router.push(hayShopHref({ postcode: sites[0]?.postcode }));
+    else setSlug(next);
+  };
 
   const idx = STEPS.indexOf(step);
   const back = () => {
@@ -263,7 +272,7 @@ export function NewJobFlow({
           <p className={s.lede}>Pick one. You can add more detail next.</p>
           <div className={s.tiles}>
             {services.map((c) => (
-              <button key={c.slug} type="button" className={`${s.tile} ${slug === c.slug ? s.tileOn : ''}`} onClick={() => setSlug(c.slug)}>
+              <button key={c.slug} type="button" className={`${s.tile} ${slug === c.slug ? s.tileOn : ''}`} onClick={() => pick(c.slug)}>
                 <span>
                   {TILE_ICON[c.slug] && <ServiceTileIcon name={TILE_ICON[c.slug]} />}
                   {c.name}
