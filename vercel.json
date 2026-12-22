@@ -39,6 +39,10 @@
     {
       "path": "/api/cron/hay-orders",
       "schedule": "10 * * * *"
+    },
+    {
+      "path": "/api/cron/backlink-snapshot",
+      "schedule": "0 5 * * 1"
     }
   ]
 }

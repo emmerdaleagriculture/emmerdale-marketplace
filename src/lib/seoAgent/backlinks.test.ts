@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { anchorsFor, backlinkTargets, corePhrases, ctrAt, fits, NO_LINKS, nextAnchor, placeOf, titleAnchor } from './backlinks';
+import {
+  anchorsFor,
+  backlinkTargets,
+  corePhrases,
+  ctrAt,
+  fits,
+  leadRater,
+  NO_LINKS,
+  nextAnchor,
+  normalisePath,
+  pagePositions,
+  pageType,
+  placeOf,
+  reachAt,
+  titleAnchor,
+} from './backlinks';
 
 const row = (page: string, query: string, impressions: number, position: number, clicks = 0) => ({
   page: `https://www.emmerdaleagriculture.com${page}`,
@@ -74,6 +89,25 @@ describe('backlinkTargets', () => {
     expect(t.map((x) => x.path)).toEqual(['/paddock-maintenance/aberdeen-city', '/services/subsoiling']);
     expect(t[0].gain).toBeGreaterThan(t[1].gain);
   });
+  it('puts a page close to the top ahead of a bigger one buried deep', () => {
+    const rows = [
+      // ≈96 clicks at position 3, but from 30: likely ≈8.
+      row('/services/subsoiling', 'subsoiling contractors', 1000, 30),
+      // ≈18 clicks at position 3, from 6: likely ≈16.
+      row('/tractor-hire/kent', 'tractor hire kent', 300, 6),
+    ];
+    const t = backlinkTargets(rows, { siteHost: 'www.emmerdaleagriculture.com' });
+    expect(t[1].gain).toBeGreaterThan(t[0].gain);
+    expect(t.map((x) => x.path)).toEqual(['/tractor-hire/kent', '/services/subsoiling']);
+    expect(t[0].likely).toBeGreaterThan(t[1].likely);
+  });
+  it('falls with distance from the top three', () => {
+    expect(reachAt(3)).toBe(1);
+    expect(reachAt(6)).toBeGreaterThan(0.85);
+    expect(reachAt(11)).toBeCloseTo(0.5);
+    expect(reachAt(20)).toBeLessThan(0.2);
+    expect(reachAt(40)).toBeLessThan(0.05);
+  });
   it('values page two less than page one', () => {
     expect(ctrAt(8)).toBeGreaterThan(ctrAt(15));
     expect(ctrAt(15)).toBeGreaterThan(ctrAt(35));
@@ -106,5 +140,66 @@ describe('nextAnchor', () => {
     expect(nextAnchor({ brand: 6, url: 2, partial: 1, exact: 0 }, [...kinds])).toBe('partial');
     expect(nextAnchor({ brand: 6, url: 2, partial: 2, exact: 0 }, [...kinds])).toBe('url');
     expect(nextAnchor({ brand: 6, url: 4, partial: 3, exact: 0 }, [...kinds])).toBe('brand');
+  });
+});
+
+describe('lead rates', () => {
+  const stats = [
+    { path: '/paddock-maintenance/kent', sessions: 40, leads: 6 },
+    { path: '/paddock-maintenance/suffolk/', sessions: 10, leads: 2 },
+    { path: '/paddock-maintenance/essex', sessions: 100, leads: 4 },
+    { path: '/notes/hedge-cutting-cost', sessions: 120, leads: 0 },
+    { path: '/', sessions: 500, leads: 10 },
+  ];
+  const rate = leadRater(stats);
+  it('types pages and tidies GA paths', () => {
+    expect(pageType('/paddock-maintenance/kent')).toBe('paddock-county');
+    expect(pageType('/paddock-maintenance')).toBe('other');
+    expect(pageType('/notes/x')).toBe('notes');
+    expect(pageType('/services/subsoiling')).toBe('services');
+    expect(normalisePath('/paddock-maintenance/suffolk/?utm=1')).toBe('/paddock-maintenance/suffolk');
+    expect(normalisePath('/')).toBe('/');
+  });
+  it('gives a page with few visits its type’s rate, and one with many its own', () => {
+    const unseen = rate('/paddock-maintenance/cornwall');
+    expect(unseen.basis).toBe('type');
+    expect(unseen.rate).toBeGreaterThan(0.05);
+    const essex = rate('/paddock-maintenance/essex');
+    expect(essex.basis).toBe('page');
+    expect(essex.rate).toBeLessThan(unseen.rate);
+    expect(rate('/paddock-maintenance/suffolk').sessions).toBe(10);
+  });
+  it('keeps a type with no leads above zero but well below one that converts', () => {
+    const note = rate('/notes/another-article');
+    expect(note.rate).toBeGreaterThan(0);
+    expect(note.rate).toBeLessThan(rate('/paddock-maintenance/cornwall').rate / 5);
+  });
+  it('ranks on likely leads when rates are given', () => {
+    const rows = [
+      // Far more clicks to win, but an article.
+      row('/notes/hedge-cutting-cost', 'hedge cutting cost', 800, 9),
+      row('/paddock-maintenance/kent', 'paddock maintenance kent', 200, 8),
+    ];
+    const byClicks = backlinkTargets(rows, { siteHost: 'h' });
+    expect(byClicks[0].path).toBe('/notes/hedge-cutting-cost');
+    expect(byClicks[0].leads).toBeNull();
+    const byLeads = backlinkTargets(rows, { siteHost: 'h', leadRateOf: rate });
+    expect(byLeads.map((t) => t.path)).toEqual(['/paddock-maintenance/kent', '/notes/hedge-cutting-cost']);
+    expect(byLeads[0].leads).toBeCloseTo(byLeads[0].likely * rate('/paddock-maintenance/kent').rate);
+  });
+});
+
+describe('pagePositions', () => {
+  it('totals non-brand searches per path, merging hosts', () => {
+    const rows = [
+      row('/services/subsoiling', 'subsoiling', 30, 10, 1),
+      { ...row('/services/subsoiling', 'subsoiling contractors', 10, 20), page: 'https://emmerdaleagriculture.com/services/subsoiling' },
+      row('/services/subsoiling', 'emmerdale agriculture', 100, 1, 50),
+      row('/services/rolling', 'rolling', 5, 4),
+    ];
+    const p = pagePositions(rows);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ path: '/services/subsoiling', impressions: 40, clicks: 1, position: 12.5 });
+    expect(p[0].queries.map((q) => q.query)).toEqual(['subsoiling', 'subsoiling contractors']);
   });
 });

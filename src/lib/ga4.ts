@@ -23,6 +23,8 @@ export type Ga4ReportArgs = {
   metrics: string[];
   rowLimit?: number;
   orderBy?: { metric: string; desc?: boolean };
+  /** A GA4 Data API FilterExpression, passed through as is. */
+  dimensionFilter?: Record<string, unknown>;
 };
 
 export function isGa4Configured(): boolean {
@@ -76,6 +78,7 @@ export async function runGa4Report(args: Ga4ReportArgs): Promise<Ga4Row[]> {
     metrics: args.metrics.map((name) => ({ name })),
     limit: String(args.rowLimit ?? 100),
   };
+  if (args.dimensionFilter) body.dimensionFilter = args.dimensionFilter;
   if (args.orderBy) {
     body.orderBys = [
       { metric: { metricName: args.orderBy.metric }, desc: args.orderBy.desc ?? true },

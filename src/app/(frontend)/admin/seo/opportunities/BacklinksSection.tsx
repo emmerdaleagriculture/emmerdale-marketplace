@@ -1,7 +1,7 @@
 import { loadBacklinkTargets, BACKLINK_DAYS } from '@/lib/seoAgent/backlinks.server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { markBacklinkDoneAction, saveBacklinkCountsAction, undoBacklinkDoneAction } from './actions';
-import { fits, nextAnchor, NO_LINKS, type Anchor, type AnchorKind, type LinkCounts } from '@/lib/seoAgent/backlinks';
+import { fits, nextAnchor, NO_LINKS, PAGE_TYPE_LABEL, type Anchor, type AnchorKind, type BacklinkTarget, type LinkCounts } from '@/lib/seoAgent/backlinks';
 import s from '../../admin.module.css';
 import styles from '../seo.module.css';
 
@@ -27,12 +27,25 @@ function ordinal(n: number): string {
   return ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
 }
 
+const fmtLeads = (n: number) => (n < 0.05 ? 'under 0.1' : n.toFixed(1));
+const fmtRate = (r: number) => `${(100 * r).toFixed(r < 0.01 ? 1 : 0)}%`;
+
+/** Where a card's lead rate came from, in a few words. */
+function leadBasis(t: BacklinkTarget): string {
+  if (!t.lead) return '';
+  return t.lead.basis === 'page'
+    ? `this page: ${t.lead.leads} from ${t.lead.sessions} search visits`
+    : `rate for ${PAGE_TYPE_LABEL[t.lead.type]}${t.lead.sessions > 0 ? `; this page has ${t.lead.leads} from ${t.lead.sessions} visits so far` : ''}`;
+}
+
 const fmtDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
 
 /**
  * Cheatcode › Backlinks: the pages a link campaign should point at, ranked by
- * the clicks they would gain at position 3, each with its anchors. Built
+ * the leads they are likely to win (clicks at position 3, weighted by the
+ * chance of getting there, times the page's lead rate from GA4), each with
+ * its anchors. Built
  * from Search Console (src/lib/seoAgent/backlinks.ts); nothing is stored.
  */
 export async function BacklinksSection() {
@@ -47,7 +60,13 @@ export async function BacklinksSection() {
       </section>
     );
   }
-  const { from, to } = data;
+  const { from, to, leads } = data;
+  const leadsOk = 'sessions' in leads;
+  const snapWeek = (ascending: boolean) =>
+    createServiceRoleClient().from('seo_backlink_snapshots').select('week').order('week', { ascending }).limit(1).maybeSingle();
+  const [{ data: firstSnap }, { data: lastSnap }] = await Promise.all([snapWeek(true), snapWeek(false)]);
+  const snapWeeks =
+    firstSnap && lastSnap ? Math.round((Date.parse(lastSnap.week) - Date.parse(firstSnap.week)) / (7 * 86400000)) + 1 : 0;
   const { data: doneRows } = await createServiceRoleClient()
     .from('seo_backlinks_done')
     .select('path, note, done_at')
@@ -76,15 +95,37 @@ export async function BacklinksSection() {
         <h2 style={{ marginTop: 0, fontSize: 17 }}>How to read this</h2>
         <p style={{ margin: '4px 0' }}>
           Pages that already rank for real searches but sit below the clicks (positions 3–40), from the last {BACKLINK_DAYS}{' '}
-          days of Search Console ({fmtDate(from)} – {fmtDate(to)}), brand searches left out. They are ranked by the extra
-          clicks each would have had at position 3: a link to a page stuck on page two of a search people make is worth more
-          than one to a page nobody sees.
+          days of Search Console ({fmtDate(from)} – {fmtDate(to)}), brand searches left out. They are ranked by the{' '}
+          {leadsOk ? 'enquiries' : 'clicks'} links are most likely to win. For each search, the extra clicks the page would
+          have had at position 3 are weighted by the chance of getting there from where it sits now (about 9 in 10 from
+          position 6, a coin toss from 11, 1 in 5 from 20, 1 in 20 from 40), so a page a few places off the top of a search
+          comes before a bigger one buried on page three.
+          {leadsOk && (
+            <>
+              {' '}
+              Those clicks are then multiplied by how often search visitors landing on that page go on to send a job (Google
+              Analytics, same days: {leads.leads} leads from {leads.sessions} search visits). Until a page has about 30 visits
+              of its own it uses the rate for its kind of page, so a county paddock page that turns one visit in ten into a
+              job comes before an article that has never produced one.
+            </>
+          )}{' '}
+          The order follows Search Console and Analytics, so it shifts as positions and leads move.
         </p>
         <p style={{ margin: '4px 0' }}>
           <strong>Anchor mix.</strong> Across the campaign, most links should say the brand or the bare address, about one in
           four the descriptive anchor, and no more than one in ten the exact search phrase. A profile full of exact-match
           anchors is what Google’s link-spam systems look for, and it can sink the page instead of lifting it. Vary the wording
           around the link too.
+        </p>
+        {!leadsOk && (
+          <p style={{ margin: '4px 0', color: '#a35b00' }}>
+            ⚠ Ranked on clicks, not enquiries: Google Analytics couldn’t be read ({leads.error}).
+          </p>
+        )}
+        <p className={styles.dim} style={{ margin: '4px 0' }}>
+          {snapWeeks > 0
+            ? `Positions and link counts recorded weekly since ${fmtDate(firstSnap!.week)} (${snapWeeks} ${snapWeeks === 1 ? 'week' : 'weeks'}), to measure what links actually do and replace the guessed odds above.`
+            : 'Positions and link counts are recorded every Monday from now on, to measure what links actually do and replace the guessed odds above.'}
         </p>
         <p className={styles.dim} style={{ margin: '4px 0' }}>
           Only links a person chose to give help: no paid links, link swaps or directory blasts. Refreshed every six hours.
@@ -110,8 +151,24 @@ export async function BacklinksSection() {
             {i + 1}. <a href={t.page}>{t.path}</a>
           </h2>
           <p className={styles.dim} style={{ margin: '4px 0' }}>
-            pos {t.position.toFixed(1)} · {t.impressions} impr · {t.clicks} {t.clicks === 1 ? 'click' : 'clicks'} · ≈{Math.round(t.gain)} more clicks at
-            position 3 over the {BACKLINK_DAYS} days
+            pos {t.position.toFixed(1)} · {t.impressions} impr · {t.clicks} {t.clicks === 1 ? 'click' : 'clicks'} over the {BACKLINK_DAYS} days
+          </p>
+          <p style={{ margin: '4px 0' }}>
+            {t.leads !== null && t.lead ? (
+              <>
+                <strong>Likely ≈{fmtLeads(t.leads)} more {t.leads >= 0.95 && t.leads < 1.05 ? 'lead' : 'leads'}</strong> a quarter
+                from ≈{Math.round(t.likely)} more clicks{' '}
+                <span className={styles.dim}>
+                  (≈{Math.round(t.gain)} if every search reached position 3) · {fmtRate(t.lead.rate)} of search visits become a lead
+                  ({leadBasis(t)})
+                </span>
+              </>
+            ) : (
+              <>
+                <strong>Likely ≈{Math.round(t.likely)} more clicks</strong> a quarter{' '}
+                <span className={styles.dim}>(≈{Math.round(t.gain)} if every search reached position 3)</span>
+              </>
+            )}
           </p>
           <CountsForm path={t.path} anchors={t.anchors} counts={countsOf(t.path)} />
           <p style={{ margin: '4px 0' }}>

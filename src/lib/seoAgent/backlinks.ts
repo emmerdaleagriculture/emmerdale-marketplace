@@ -3,10 +3,15 @@
  * and with what anchor text, from Search Console alone.
  *
  * A link helps most where a page already ranks for something but sits below
- * the clicks: positions 3–40. Pages are ranked by the clicks a quarter they
- * would gain at position 3 (impressions × the CTR difference), so a page
- * with real search volume stuck on page two outranks a page already near
- * the top. Brand searches are left out: links don't change those.
+ * the clicks: positions 3–40. Each search's gain is the clicks a quarter it
+ * would add at position 3 (impressions × the CTR difference), and pages are
+ * weighted by the chance links get it there (reachAt): a search at 8 is a
+ * few links from the top three, one at 35 is a campaign. Where Google
+ * Analytics can be read, those likely clicks are turned into likely leads
+ * with the lead rate of searchers landing on that page (leadRater), and pages
+ * are ranked on leads: a county paddock page that turns one visit in ten into
+ * a job beats an article that has never produced one. Brand searches are left
+ * out: links don't change those.
  *
  * Anchors follow the usual safe mix: mostly brand and bare URL, some partial
  * match, and the exact phrase rarely, because a profile of exact-match
@@ -16,6 +21,17 @@
 import { isBrandQuery } from './triage';
 
 export type QueryPageRow = { page: string; query: string; impressions: number; clicks: number; position: number };
+
+/** Search Console rows queried by ['page', 'query'], as QueryPageRows. */
+export function gscPageQueryRows(
+  rows: { keys?: string[]; impressions: number; clicks: number; position: number }[],
+): QueryPageRow[] {
+  return rows.flatMap((r) =>
+    r.keys && r.keys.length === 2
+      ? [{ page: r.keys[0], query: r.keys[1], impressions: r.impressions, clicks: r.clicks, position: r.position }]
+      : [],
+  );
+}
 
 export type AnchorKind = 'exact' | 'partial' | 'brand' | 'url';
 export type Anchor = { kind: AnchorKind; text: string; share: string };
@@ -28,6 +44,11 @@ export type BacklinkTarget = {
   position: number;
   /** Extra clicks over the period if the page averaged position 3. */
   gain: number;
+  /** The gain weighted by the chance of getting there. */
+  likely: number;
+  /** Leads from those likely clicks, when lead rates are known: what the ranking uses then. */
+  leads: number | null;
+  lead: LeadRate | null;
   topQueries: { query: string; impressions: number; position: number }[];
   anchors: Anchor[];
   whoLinks: string;
@@ -47,6 +68,17 @@ const TARGET_POSITION = 3;
 const MIN_POSITION = 3;
 const MAX_POSITION = 40;
 const MIN_IMPRESSIONS = 20;
+
+/**
+ * Rough chance that a modest run of earned links lifts a search from this
+ * position into the top three: nearly 9 in 10 up to 6, a coin toss at 11,
+ * under 1 in 5 at 20, 1 in 20 at 40. A judgement, not a fit: it
+ * only has to order pages sensibly.
+ */
+export function reachAt(position: number): number {
+  const d = Math.max(0, position - TARGET_POSITION) / 8;
+  return 1 / (1 + d * d);
+}
 
 // Words a phrase must not start or end on, so "for paddock topping" and
 // "paddock topping near" collapse to "paddock topping".
@@ -177,18 +209,156 @@ export function anchorsFor(path: string, phrases: string[], siteHost: string, ti
   return out;
 }
 
+/** Kinds of page that share a lead rate until a page has visits of its own. */
+export type PageType = 'home' | 'paddock-county' | 'tractor-county' | 'hay-county' | 'services' | 'notes' | 'other';
+
+export const PAGE_TYPE_LABEL: Record<PageType, string> = {
+  home: 'the home page',
+  'paddock-county': 'county paddock maintenance pages',
+  'tractor-county': 'county tractor hire pages',
+  'hay-county': 'county hay pages',
+  services: 'service pages',
+  notes: 'articles',
+  other: 'other pages',
+};
+
+export function pageType(path: string): PageType {
+  if (path === '/') return 'home';
+  if (path.startsWith('/notes/')) return 'notes';
+  if (/^\/paddock-maintenance\/[a-z-]+$/.test(path)) return 'paddock-county';
+  if (/^\/tractor-hire\/[a-z-]+$/.test(path)) return 'tractor-county';
+  if (/^\/hay-bales\/[a-z-]+$/.test(path)) return 'hay-county';
+  if (path === '/services' || path.startsWith('/services/')) return 'services';
+  return 'other';
+}
+
+/** Search visits that landed on a page, and the leads those visits made. */
+export type LandingStat = { path: string; sessions: number; leads: number };
+
+export type LeadRate = {
+  rate: number;
+  /** 'page' once the page's own visits outweigh its type's rate, else 'type'. */
+  basis: 'page' | 'type';
+  type: PageType;
+  sessions: number;
+  leads: number;
+};
+
+// Pseudo-visits each rate borrows from the level above it: a type from the
+// site's overall rate, a page from its type's. With few leads (tens a
+// quarter) a page's own 0 of 12 says little, so it starts at its type's rate
+// and earns its own as visits come in; a type with no leads yet still gets a
+// small rate rather than none.
+const TYPE_PRIOR_SESSIONS = 50;
+const PAGE_PRIOR_SESSIONS = 30;
+
+/** A landing path as GA4 gives it, made comparable with a Search Console path. */
+export function normalisePath(p: string): string {
+  const path = p.split(/[?#]/)[0] || '/';
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
+/**
+ * Lead rate per page from search landings (GA4, organic sessions and the
+ * leads made in them), shrunk towards the page's type and the type towards
+ * the whole site. Pure.
+ */
+export function leadRater(stats: LandingStat[]): (path: string) => LeadRate {
+  const byPath = new Map<string, { sessions: number; leads: number }>();
+  for (const s of stats) {
+    const p = normalisePath(s.path);
+    const cur = byPath.get(p) ?? { sessions: 0, leads: 0 };
+    byPath.set(p, { sessions: cur.sessions + s.sessions, leads: cur.leads + s.leads });
+  }
+  const byType = new Map<PageType, { sessions: number; leads: number }>();
+  let sessions = 0;
+  let leads = 0;
+  for (const [p, v] of byPath) {
+    const t = pageType(p);
+    const cur = byType.get(t) ?? { sessions: 0, leads: 0 };
+    byType.set(t, { sessions: cur.sessions + v.sessions, leads: cur.leads + v.leads });
+    sessions += v.sessions;
+    leads += v.leads;
+  }
+  const overall = sessions > 0 ? leads / sessions : 0;
+  const typeRate = (t: PageType) => {
+    const v = byType.get(t) ?? { sessions: 0, leads: 0 };
+    return (v.leads + TYPE_PRIOR_SESSIONS * overall) / (v.sessions + TYPE_PRIOR_SESSIONS);
+  };
+  return (path) => {
+    const p = normalisePath(path);
+    const type = pageType(p);
+    const own = byPath.get(p) ?? { sessions: 0, leads: 0 };
+    const rate = (own.leads + PAGE_PRIOR_SESSIONS * typeRate(type)) / (own.sessions + PAGE_PRIOR_SESSIONS);
+    return { rate, basis: own.sessions >= PAGE_PRIOR_SESSIONS ? 'page' : 'type', type, sessions: own.sessions, leads: own.leads };
+  };
+}
+
+/** Non-brand Search Console rows grouped by page path. */
+function byPagePath(rows: QueryPageRow[]): Map<string, { page: string; list: QueryPageRow[] }> {
+  const out = new Map<string, { page: string; list: QueryPageRow[] }>();
+  for (const r of rows) {
+    if (isBrandQuery(r.query)) continue;
+    let path: string;
+    try {
+      path = new URL(r.page).pathname;
+    } catch {
+      continue;
+    }
+    const cur = out.get(path) ?? { page: r.page, list: [] };
+    cur.list.push(r);
+    out.set(path, cur);
+  }
+  return out;
+}
+
+export type PagePosition = {
+  path: string;
+  impressions: number;
+  clicks: number;
+  /** Impression-weighted over the page's non-brand searches. */
+  position: number;
+  queries: { query: string; impressions: number; clicks: number; position: number }[];
+};
+
+/** Every page's non-brand totals and position, for the weekly snapshot. Pure. */
+export function pagePositions(rows: QueryPageRow[], { minImpressions = 10, topQueries = 10 } = {}): PagePosition[] {
+  const out: PagePosition[] = [];
+  for (const [path, { list }] of byPagePath(rows)) {
+    const impressions = list.reduce((n, r) => n + r.impressions, 0);
+    if (impressions < minImpressions) continue;
+    out.push({
+      path,
+      impressions,
+      clicks: list.reduce((n, r) => n + r.clicks, 0),
+      position: list.reduce((n, r) => n + r.position * r.impressions, 0) / impressions,
+      queries: [...list]
+        .sort((a, b) => b.impressions - a.impressions)
+        .slice(0, topQueries)
+        .map((r) => ({ query: r.query, impressions: r.impressions, clicks: r.clicks, position: Math.round(r.position * 10) / 10 })),
+    });
+  }
+  return out.sort((a, b) => b.impressions - a.impressions);
+}
+
 /** Rank the pages worth building links to. Pure: GSC rows in, targets out. */
 export function backlinkTargets(
   rows: QueryPageRow[],
-  { siteHost, limit = 15, titleOf }: { siteHost: string; limit?: number; titleOf?: (path: string) => string | undefined },
+  {
+    siteHost,
+    limit = 15,
+    titleOf,
+    leadRateOf,
+  }: {
+    siteHost: string;
+    limit?: number;
+    titleOf?: (path: string) => string | undefined;
+    /** From leadRater; without it pages are ranked on likely clicks. */
+    leadRateOf?: (path: string) => LeadRate;
+  },
 ): BacklinkTarget[] {
   const byPage = new Map<string, QueryPageRow[]>();
-  for (const r of rows) {
-    if (isBrandQuery(r.query)) continue;
-    const list = byPage.get(r.page) ?? [];
-    list.push(r);
-    byPage.set(r.page, list);
-  }
+  for (const { page, list } of byPagePath(rows).values()) byPage.set(page, list);
   const targets: BacklinkTarget[] = [];
   for (const [page, list] of byPage) {
     let path: string;
@@ -205,10 +375,13 @@ export function backlinkTargets(
     if (position < MIN_POSITION || position > MAX_POSITION) continue;
     // Gain per search, so one page's long tail at position 30 does not look
     // as close as a head term at 8.
-    const gain = list.reduce((n, r) => n + r.impressions * Math.max(0, ctrAt(TARGET_POSITION) - ctrAt(r.position)), 0);
+    const gainOf = (r: QueryPageRow) => r.impressions * Math.max(0, ctrAt(TARGET_POSITION) - ctrAt(r.position));
+    const gain = list.reduce((n, r) => n + gainOf(r), 0);
+    const likely = list.reduce((n, r) => n + gainOf(r) * reachAt(r.position), 0);
     const sorted = [...list].sort((a, b) => b.impressions - a.impressions);
     const place = placeOf(path);
     const phrases = corePhrases(sorted, 2, place ? [place, ...place.split(' ').filter((w) => w.length > 3)] : []);
+    const lead = leadRateOf?.(path) ?? null;
     targets.push({
       page,
       path,
@@ -216,12 +389,15 @@ export function backlinkTargets(
       clicks,
       position,
       gain,
+      likely,
+      leads: lead ? likely * lead.rate : null,
+      lead,
       topQueries: sorted.slice(0, 4).map((r) => ({ query: r.query, impressions: r.impressions, position: r.position })),
       anchors: anchorsFor(path, phrases, siteHost, titleOf?.(path)),
       whoLinks: whoLinks(path),
     });
   }
-  return targets.sort((a, b) => b.gain - a.gain).slice(0, limit);
+  return targets.sort((a, b) => (b.leads ?? 0) - (a.leads ?? 0) || b.likely - a.likely || b.gain - a.gain).slice(0, limit);
 }
 
 export type LinkCounts = Record<AnchorKind, number>;
