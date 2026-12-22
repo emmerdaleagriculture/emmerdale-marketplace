@@ -14,7 +14,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleClient } from '@/lib/supabase/server';
-import { HTTP_CRONS, isLate } from '@/lib/cron/registry';
+import { HTTP_CRONS, isLate, neverSeen } from '@/lib/cron/registry';
 import { getStripe, stripeConfigured } from '@/lib/stripe';
 import { siteUrl } from '@/lib/site';
 import { PACK_KIND } from '@/lib/books/askTokens';
@@ -94,7 +94,7 @@ function httpCronChecks(): Check[] {
         .limit(1)
         .maybeSingle();
       if (error) return { ok: false, detail: `could not read cron_runs: ${error.message}` };
-      if (!data) return { ok: false, detail: 'never seen: check it is registered in Vercel' };
+      if (!data) return neverSeen(job);
       if (data.ok === false) return { ok: false, detail: `last run failed ${ago(data.started_at)}: ${data.error ?? 'no message'}` };
       if (!data.finished_at && (minutesAgo(data.started_at) ?? 0) > 30) return { ok: false, detail: `started ${ago(data.started_at)} and never finished` };
       if (isLate(job, data.started_at)) return { ok: false, detail: `no run since ${ago(data.started_at)}` };
