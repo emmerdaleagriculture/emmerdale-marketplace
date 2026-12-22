@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { missedPinnedDate, pinnedDate } from '@/lib/heartbeat/checks';
 import { createServiceRoleClient } from '@/lib/supabase/server';
-import { HTTP_CRONS, isLate } from '@/lib/cron/registry';
+import { HTTP_CRONS, isLate, neverSeen } from '@/lib/cron/registry';
 import s from '../admin.module.css';
 import { AdminTable, Tile, Tiles, ago } from '../ui';
 
@@ -68,11 +68,9 @@ export default async function CronsPage() {
     const mine = byName.get(job.name) ?? [];
     const last = mine[0] ?? null;
     const failures = mine.filter((r) => r.ok === false).length;
-    const verdict: Verdict = !last
-      ? {
-          label: 'never seen: check it is registered in Vercel',
-          bad: true,
-        }
+    const unseen = last ? null : neverSeen(job);
+    const verdict: Verdict = unseen
+      ? { label: unseen.detail, bad: !unseen.ok }
       : last.ok === false
         ? { label: 'last run failed', bad: true }
         : last.finished_at === null
@@ -193,10 +191,9 @@ export default async function CronsPage() {
       </AdminTable>
 
       <p className={s.sub}>
-        A Vercel job reading <em>never seen</em> has not called in since this page
-        started recording, which is either a job added in the last few minutes or one
-        that is not registered at all. Check Settings → Cron Jobs in Vercel. pg_cron
-        jobs are read live from the database, so that list is always the truth about
+        A Vercel job reading <em>never seen</em> has passed the time its first run was
+        due without calling in, which usually means it is not registered. Check
+        Settings → Cron Jobs in Vercel. pg_cron jobs are read live from the database, so that list is always the truth about
         what is scheduled there.
       </p>
     </div>
