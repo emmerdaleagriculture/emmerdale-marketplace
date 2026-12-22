@@ -80,6 +80,13 @@ const DECLARED: CronJob[] = [
     what: 'Pulls council land contracts from Contracts Finder and Find a Tender into the pool Premium members see on Council tenders.',
   },
   {
+    name: 'backlink-snapshot',
+    path: '/api/cron/backlink-snapshot',
+    schedule: '0 5 * * 1',
+    everyMinutes: 7 * 24 * 60,
+    what: 'Records each page’s Search Console position beside the links built to it (Cheatcode › Backlinks), to measure what links do.',
+  },
+  {
     name: 'seo-agent',
     path: '/api/cron/seo-agent',
     schedule: '0 7 1 * *',

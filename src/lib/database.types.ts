@@ -4463,6 +4463,51 @@ export type Database = {
         }
         Relationships: []
       }
+      seo_backlink_snapshots: {
+        Row: {
+          clicks: number
+          done_at: string | null
+          impressions: number
+          links_brand: number
+          links_exact: number
+          links_partial: number
+          links_url: number
+          path: string
+          position: number | null
+          queries: Json
+          taken_at: string
+          week: string
+        }
+        Insert: {
+          clicks?: number
+          done_at?: string | null
+          impressions?: number
+          links_brand?: number
+          links_exact?: number
+          links_partial?: number
+          links_url?: number
+          path: string
+          position?: number | null
+          queries?: Json
+          taken_at?: string
+          week: string
+        }
+        Update: {
+          clicks?: number
+          done_at?: string | null
+          impressions?: number
+          links_brand?: number
+          links_exact?: number
+          links_partial?: number
+          links_url?: number
+          path?: string
+          position?: number | null
+          queries?: Json
+          taken_at?: string
+          week?: string
+        }
+        Relationships: []
+      }
       seo_backlinks_done: {
         Row: {
           done_at: string
