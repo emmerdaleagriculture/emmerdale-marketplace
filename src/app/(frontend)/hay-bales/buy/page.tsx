@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
 import { HaySearch } from '@/components/hay/HaySearch';
+import { PageTracker, TrackStep } from '@/components/PageTracker';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
@@ -35,6 +36,7 @@ export default async function HayBuyPage({ searchParams }: Props) {
       <Shell>
         <h1 className={a.title}>Hay, straw &amp; haylage near you</h1>
         {read.error && <p className={f.error}>{read.error}</p>}
+        {read.error && <TrackStep label="search:bad_postcode" />}
         <HaySearch {...read.partial} />
       </Shell>
     );
@@ -69,6 +71,10 @@ export default async function HayBuyPage({ searchParams }: Props) {
   );
   const what = balesPhrase(q.bales, q.size, q.forage.toLowerCase());
   const qs = hayQueryString(q);
+  // What was asked for and how it went, by postcode DISTRICT only — enough to
+  // see where people want bales nobody lists, nothing that finds a house.
+  const district = q.postcode.split(' ')[0];
+  const asked = `${district} ${q.forage} ${q.size} ${q.bales}`;
 
   return (
     <Shell>
@@ -88,6 +94,8 @@ export default async function HayBuyPage({ searchParams }: Props) {
       </h1>
 
       <HaySearch postcode={q.postcode} forage={q.forage} size={q.size} bales={q.bales} cta="Search again" />
+      <TrackStep label={list.length > 0 ? 'search:offers' : 'search:none'} />
+      <TrackStep label={`asked ${asked} = ${list.length}`} />
 
       {list.length > 0 ? (
         <>
@@ -214,6 +222,7 @@ function EnquiryFallback({ q }: { q: { postcode: string; forage: string; size: s
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className={a.wrap}>
+      <PageTracker path="/hay-bales/buy" />
       <SiteHeader />
       <main className={a.main}>
         <div className={a.wide}>

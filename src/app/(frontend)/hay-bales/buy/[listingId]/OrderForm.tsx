@@ -6,6 +6,7 @@ import { useKeptForm } from '@/lib/keptForm';
 import { isNativeApp } from '@/lib/app/isApp';
 import { openInAppBrowser } from '@/lib/app/browser';
 import { EmailField } from '@/components/forms/EmailField';
+import { trackStep } from '@/components/PageTracker';
 import { placeHayOrderAction, type OrderState } from '../../actions';
 import f from '@/components/forms/forms.module.css';
 import h from '@/components/hay/hay.module.css';
@@ -37,6 +38,14 @@ export function OrderForm({
   const router = useRouter();
   const [native, setNative] = useState(false);
   useEffect(() => setNative(isNativeApp()), []);
+  useEffect(() => {
+    // How far the order got. The error's text is ours, not theirs, but it is
+    // still kept out: the kind of failure is the statistic.
+    // A moved price comes back as an error too; it is told apart by its total.
+    if (state.url) trackStep('checkout:to_stripe');
+    else if (state.total) trackStep('checkout:price_moved');
+    else if (state.error) trackStep('checkout:error');
+  }, [state]);
   useEffect(() => {
     if (state.url) openInAppBrowser(state.url).then((how) => how === 'closed' && router.refresh());
   }, [state, router]);

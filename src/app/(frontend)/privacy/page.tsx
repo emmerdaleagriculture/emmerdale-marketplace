@@ -239,10 +239,12 @@ export default function PrivacyPage() {
               pages.
             </li>
             <li>
-              <strong>Our own page measurement</strong> on the home page and job form records
-              how far people scroll, what they click and which step they reach, without cookies
-              or IP addresses. It is switched off if your browser sends Do Not Track or Global
-              Privacy Control.
+              <strong>Our own page measurement</strong> on the home page, job form and hay shop
+              records how far people scroll, what they click and which step they reach, without
+              cookies or IP addresses. In the hay shop it also records what was searched for and
+              the first half of the postcode (the district, such as SO51), never the full
+              postcode. It is switched off if your browser sends Do Not Track or Global Privacy
+              Control.
             </li>
           </ul>
           <p>
