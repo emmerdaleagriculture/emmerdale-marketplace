@@ -142,7 +142,7 @@ export function renderSms(
     // The hay shop (migration 20261217120000_hay_shop).
     case 'hay_order_new': {
       const n = Number(p.bales) || 0;
-      const what = gsm(`${n} ${String(p.bale_size ?? '').replace('large_square', 'large square')} bales of ${p.forage ?? 'hay'}`, 50);
+      const what = gsm(`${n} ${String(p.bale_size ?? '').replace('large_square', 'large square')} bales of ${String(p.forage || 'hay').replace(/_/g, ' ')}`, 50);
       return `Emmerdale Agriculture: new paid order, ${what}, ` +
         `${p.fulfilment === 'delivery' ? `deliver to ${gsm(p.postcode, 10)}` : 'for collection'}. ` +
         `Customer ${gsm(p.customer_name, 25)} ${gsm(p.customer_phone, 15)}. ${link(`${site}/account/hay`)}`;
@@ -151,9 +151,9 @@ export function renderSms(
       if (!p.schedule_token) return null;
       const url = link(`${site}/hay-bales/regular/${p.schedule_token}`);
       return p.available
-        ? `Emmerdale Agriculture: your regular ${gsm(p.forage || 'hay', 10)} (${Number(p.bales) || ''} bales) is due soon. ` +
+        ? `Emmerdale Agriculture: your regular ${gsm(String(p.forage || 'hay').replace(/_/g, ' '), 16)} (${Number(p.bales) || ''} bales) is due soon. ` +
           `Pay to confirm it: ${url}`
-        : `Emmerdale Agriculture: your regular ${gsm(p.forage || 'hay', 10)} order can't be filled this time. See options: ${url}`;
+        : `Emmerdale Agriculture: your regular ${gsm(String(p.forage || 'hay').replace(/_/g, ' '), 16)} order can't be filled this time. See options: ${url}`;
     }
     case 'hay_fulfil_reminder':
       return `Emmerdale Agriculture: ${gsm(p.customer_name || 'your customer', 25)} is waiting for their bales ` +

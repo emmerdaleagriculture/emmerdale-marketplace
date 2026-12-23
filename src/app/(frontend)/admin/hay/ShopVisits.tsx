@@ -1,6 +1,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { HAY_SHOP_PATHS } from '@/lib/landingPaths';
+import { forageLabel } from '@/lib/hay/catalog';
 import h from '@/components/hay/hay.module.css';
 
 const DAYS = 30;
@@ -100,7 +101,7 @@ export async function ShopVisits({ paidOrders }: { paidOrders: number }) {
                   <td>{when(a.at)}</td>
                   <td>{a.district}</td>
                   <td>
-                    {a.bales} {a.size.replace('_', ' ')} {a.forage}
+                    {a.bales} {a.size.replace('_', ' ')} {forageLabel(a.forage).toLowerCase()}
                   </td>
                   <td>{a.offers === 0 ? <strong>None</strong> : a.offers}</td>
                 </tr>

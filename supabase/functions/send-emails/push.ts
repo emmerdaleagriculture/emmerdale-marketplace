@@ -130,7 +130,7 @@ export function renderPush(kind: string, p: Record<string, unknown>, site: strin
       const n = Number(p.bales) || 0;
       const size = String(p.bale_size ?? '').replace('large_square', 'large square');
       return {
-        title: `New order: ${n} ${size} bale${n === 1 ? '' : 's'} of ${clip(p.forage || 'hay', 10)}`,
+        title: `New order: ${n} ${size} bale${n === 1 ? '' : 's'} of ${clip(String(p.forage || 'hay').replace(/_/g, ' '), 16)}`,
         body: `${p.fulfilment === 'delivery' ? `Deliver to ${clip(p.postcode, 10)}` : 'For collection'}. Paid. Tap for the customer’s details.`,
         url: `${site}/account/hay`,
       };

@@ -10,6 +10,9 @@ export const FORAGES = [
   { value: 'hay', label: 'Hay' },
   { value: 'straw', label: 'Straw' },
   { value: 'haylage', label: 'Haylage' },
+  // A product of its own, beside Haylage: suppliers list it separately and
+  // customers search for it by name (user, 2026-12-23).
+  { value: 'wrapped_haylage', label: 'Wrapped haylage' },
 ] as const;
 
 export const BALE_SIZES = [
@@ -28,10 +31,12 @@ export const isBaleSize = (v: unknown): v is BaleSize => BALE_SIZES.some((b) => 
 export const forageLabel = (v: string) => FORAGES.find((f) => f.value === v)?.label ?? v;
 export const sizeLabel = (v: string) => BALE_SIZES.find((b) => b.value === v)?.label ?? v;
 
-/** "25 small bales of hay" / "1 round bale of haylage". */
+/** "25 small bales of hay" / "1 round bale of wrapped haylage". */
 export function balesPhrase(bales: number, size: string, forage: string): string {
   const s = BALE_SIZES.find((b) => b.value === size)?.short ?? size;
-  return `${bales} ${s} bale${bales === 1 ? '' : 's'} of ${forage}`;
+  // The label, not the stored value: "wrapped_haylage" is not a phrase.
+  const what = (FORAGES.find((f) => f.value === forage.toLowerCase())?.label ?? forage).toLowerCase();
+  return `${bales} ${s} bale${bales === 1 ? '' : 's'} of ${what}`;
 }
 
 /**
