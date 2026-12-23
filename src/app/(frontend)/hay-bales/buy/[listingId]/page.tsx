@@ -1,3 +1,4 @@
+import { PageTracker, TrackStep } from '@/components/PageTracker';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -37,6 +38,7 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
     return (
       <Shell back="/hay-bales">
         <h1 className={a.title}>Those bales can’t be found</h1>
+        <TrackStep label="checkout:not_found" />
         <p className={a.sub}>
           <Link href="/hay-bales">Start a new search</Link>.
         </p>
@@ -73,6 +75,7 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
     return (
       <Shell back={back}>
         <h1 className={a.title}>Those bales aren’t available any more</h1>
+        <TrackStep label="checkout:unavailable" />
         <p className={a.sub}>
           They may have just sold, or the supplier has changed their listing.{' '}
           <Link href={back}>See what else is available</Link>.
@@ -101,6 +104,7 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
 
   return (
     <Shell back={back}>
+      <TrackStep label={`checkout:${way}`} />
       <div className={a.eyebrow}>{way === 'delivery' ? 'Delivered' : 'You collect'}</div>
       <h1 className={a.title}>
         {what[0].toUpperCase() + what.slice(1)}
@@ -195,6 +199,7 @@ export default async function HayCheckoutPage({ params, searchParams }: Props) {
 function Shell({ children, back }: { children: React.ReactNode; back: string }) {
   return (
     <div className={a.wrap}>
+      <PageTracker path="/hay-bales/buy/checkout" />
       <SiteHeader />
       <main className={a.main}>
         <div className={a.wide}>

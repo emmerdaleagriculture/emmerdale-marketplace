@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
-import { LANDING_FLOW_PATHS } from '@/lib/landingPaths';
+import { HAY_SHOP_PATHS, LANDING_FLOW_PATHS } from '@/lib/landingPaths';
 import { countryFromHeader } from '@/lib/requestGeo';
 
 /**
@@ -15,7 +15,9 @@ import { countryFromHeader } from '@/lib/requestGeo';
 
 const MAX_EVENTS = 40;
 // /paddock-care is the contractor recruitment page: clicks and depth only.
-const PATHS = new Set<string>(['/', ...LANDING_FLOW_PATHS, '/paddock-care']);
+// The hay shop's two customer pages are recorded under fixed paths, never the
+// listing URL, so a search is a step label and not a path of its own.
+const PATHS = new Set<string>(['/', ...LANDING_FLOW_PATHS, '/paddock-care', ...HAY_SHOP_PATHS]);
 
 type Incoming = {
   path?: unknown;

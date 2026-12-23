@@ -5,6 +5,7 @@ import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, forageLabel, orderRef, penceToPounds, sizeLabel } from '@/lib/hay/catalog';
 import { PayoutForm, RefundForm, ResolveForm } from './HayAdminForms';
 import { SupplierMap, type MapSupplier } from './SupplierMap';
+import { ShopVisits } from './ShopVisits';
 import h from '@/components/hay/hay.module.css';
 
 export const metadata: Metadata = { title: 'Hay shop · Admin' };
@@ -171,6 +172,8 @@ export default async function AdminHayPage() {
           </table>
         )}
       </section>
+
+      <ShopVisits paidOrders={sold.length} />
 
       <section>
         <h2>All orders</h2>

@@ -84,7 +84,9 @@ function labelFor(el: Element | null): string | undefined {
   if (!node) return undefined;
   const aria = node.getAttribute('aria-label');
   if (aria) return aria.trim().slice(0, 80);
-  const href = node.getAttribute('href');
+  // The path only: a query string can carry what the visitor typed (the hay
+  // shop's links hold their postcode), and that must never reach this table.
+  const href = node.getAttribute('href')?.split(/[?#]/)[0];
   if (href) return `${node.tagName.toLowerCase()} ${href}`.slice(0, 80);
   const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
   return (text ? `${node.tagName.toLowerCase()} ${text}` : node.tagName.toLowerCase()).slice(0, 80);
@@ -215,5 +217,18 @@ export function PageTracker({ path }: { path: string }) {
     };
   }, [path]);
 
+  return null;
+}
+
+/**
+ * A milestone reported from a server-rendered page: mount it after the
+ * <PageTracker> (sibling effects run in order, so the buffer exists by then).
+ * A new label on a re-render — "Search again" on the same page — is a new
+ * milestone; the same label twice in a visit is still one.
+ */
+export function TrackStep({ label }: { label: string }) {
+  useEffect(() => {
+    trackStep(label);
+  }, [label]);
   return null;
 }
