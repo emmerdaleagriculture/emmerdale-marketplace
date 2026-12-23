@@ -167,9 +167,13 @@ const RECEIPT_FOOTER =
  * hay" — mirrors balesPhrase() in src/lib/hay/catalog.ts.
  */
 const HAY_SIZE: Record<string, string> = { small: 'small', round: 'round', large_square: 'large square' };
+/** "wrapped_haylage" → "wrapped haylage": stored values are words joined by _. */
+function hayForage(p: Record<string, unknown>): string {
+  return String(p.forage || 'hay').replace(/_/g, ' ');
+}
 function hayBales(p: Record<string, unknown>): string {
   const n = Number(p.bales) || 0;
-  return `${n} ${HAY_SIZE[String(p.bale_size)] ?? String(p.bale_size ?? '')} bale${n === 1 ? '' : 's'} of ${p.forage ?? 'hay'}`;
+  return `${n} ${HAY_SIZE[String(p.bale_size)] ?? String(p.bale_size ?? '')} bale${n === 1 ? '' : 's'} of ${hayForage(p)}`;
 }
 function hayLines(p: Record<string, unknown>): string {
   return (
@@ -1422,14 +1426,14 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
         : 'soon';
       return p.available
         ? {
-            subject: `Your regular ${p.forage ?? 'hay'}: pay for ${due}’s ${p.fulfilment === 'delivery' ? 'delivery' : 'collection'}`,
+            subject: `Your regular ${hayForage(p)}: pay for ${due}’s ${p.fulfilment === 'delivery' ? 'delivery' : 'collection'}`,
             text:
               `Hi ${name},\n\nYour next ${hayBales(p)} is due around ${due}. It’s ${gbp(p.total_pence)} this time, ` +
               `delivery and our service charge included.\n\nPay for it here and the supplier gets the order straight away:\n${link}\n\n` +
               `Nothing is taken until you pay. Don’t need this one? Just leave it; you can pause or stop the regular order on the same page.`,
           }
         : {
-            subject: `Your regular ${p.forage ?? 'hay'} can’t be filled this time`,
+            subject: `Your regular ${hayForage(p)} can’t be filled this time`,
             text:
               `Hi ${name},\n\nYour next ${hayBales(p)} is due around ${due}, but the supplier can’t fill it at the moment` +
               `${p.reason === 'stock' ? ' (not enough in stock)' : ''}. Nothing has been charged.\n\n` +

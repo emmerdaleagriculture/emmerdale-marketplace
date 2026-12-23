@@ -109,7 +109,7 @@ export default async function HayBuyPage({ searchParams }: Props) {
                       <span className={`${h.tag} ${o.fulfilment === 'collect' ? h.tagCollect : ''}`}>
                         {o.fulfilment === 'delivery' ? 'Delivered' : 'You collect'}
                       </span>
-                      {sizeLabel(q.size)} {q.forage}
+                      {sizeLabel(q.size)} {forageLabel(q.forage).toLowerCase()}
                       {o.yard_place ? ` from near ${o.yard_place}` : ''}
                     </p>
                     {o.description && <p style={{ margin: '6px 0 0' }}>{o.description}</p>}
