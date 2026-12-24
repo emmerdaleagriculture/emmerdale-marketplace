@@ -15,7 +15,7 @@ export type CardTier = MembershipTier | 'free';
 export const gbp = (n: number) => `£${n}`;
 
 export const PREMIUM_BENEFITS: ReactNode[] = [
-  <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them.</>,
+  <><b>First refusal on new jobs</b> in your area, for up to 7 days before the rest of the market sees them (not hay, straw and haylage, which go to every supplier at once).</>,
   <><b>Price as many jobs as you like.</b> No monthly limit.</>,
   <><b>Customer pays 5% commission</b> capped at £100 + card fees.</>,
   <><b>Hay, straw and haylage:</b> customer pays £2 a bale + card fees.</>,
