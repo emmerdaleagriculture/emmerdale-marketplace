@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { TendersEntry } from './TendersEntry';
 import { nonContractorPath } from '@/lib/auth';
+import { hayJobTitle } from '@/lib/hay/catalog';
 import { jobAcres } from '@/lib/jobParse/geometry';
 import { ContactUsButton } from '@/components/ContactUsButton';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -27,6 +28,8 @@ function clip(text: string, n: number) {
 }
 
 type Invitation = NonNullable<Awaited<ReturnType<typeof loadInvitations>>>[number];
+/** The card's title: what a hay job is for, otherwise the service. */
+const jobTitle = (inv: Invitation) => hayJobTitle(inv.service_attributes) ?? inv.service ?? 'Land work';
 type LiveQuote = {
   quote_type: string | null;
   contractor_price_pence: number | null;
@@ -117,7 +120,7 @@ function AppCard({ inv, price, thread }: { inv: Invitation; price: string | null
   return (
     <Link href={`/quote/${inv.token}`} prefetch={false} className={`${s.card} ${s.appCard}`}>
       <div className={s.appHead}>
-        <span className={s.appService}>{clip(inv.service ?? 'Land work', 70)}</span>
+        <span className={s.appService}>{clip(jobTitle(inv), 70)}</span>
         <svg className={s.chevron} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -183,7 +186,7 @@ function FeaturedCard({ inv }: { inv: Invitation }) {
         <span className={s.chipNew}>New</span>
         {dl && <span className={dl.urgent ? s.chipSoon : s.chipQuiet}>{dl.text}</span>}
       </div>
-      <h2 className={s.featTitle}>{clip(inv.service ?? 'Land work', 70)}</h2>
+      <h2 className={s.featTitle}>{clip(jobTitle(inv), 70)}</h2>
       {(inv.also_services?.length ?? 0) > 0 && <div className={s.meta}>Also wanted: {inv.also_services!.join(', ')}</div>}
       <div className={s.meta}>
         {[place, inv.distance_miles != null ? `${Math.round(Number(inv.distance_miles))} mi away` : null, inv.sent_at ? `sent ${timeAgo(inv.sent_at)}` : null]
@@ -396,7 +399,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                       className={s.card}
                     >
                       <div className={s.cardHead}>
-                        <span className={s.service}>{clip(inv.service ?? 'Land work', 70)}</span>
+                        <span className={s.service}>{clip(jobTitle(inv), 70)}</span>
                         {inv.status === 'priced' ? (
                           <span className={s.pillPriced}>Priced</span>
                         ) : talk ? (
@@ -450,7 +453,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
                   <div className={s.historyList}>
                     {history.map((inv) => (
                       <div key={inv.id} className={s.historyRow}>
-                        <span>{clip(inv.service ?? 'Land work', 50)}</span>
+                        <span>{clip(jobTitle(inv), 70)}</span>
                         <span className={s.meta}>
                           {[inv.postcode_district, inv.county].filter(Boolean).join(', ')}
                         </span>
