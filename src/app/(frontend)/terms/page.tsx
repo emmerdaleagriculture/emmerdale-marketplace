@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.22, 9 December 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.23, 24 December 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -270,7 +270,8 @@ export default function TermsPage() {
             follow up to <strong>12 hours</strong> later, or sooner if every Premium member has
             priced or passed; the 24 hours above still run from the start of the hold. Where another contractor already has first refusal in an
             area by separate agreement, that comes first and membership follows it. Repeat
-            jobs a customer has asked a named contractor for are not included. The
+            jobs a customer has asked a named contractor for are not included, and nor are
+            hay, straw and haylage jobs, which go to every supplier in reach at once. The
             customer can accept any price at any time, including during the window.
           </p>
           <p>

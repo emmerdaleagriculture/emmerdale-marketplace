@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -8,7 +9,7 @@ import { HaySearch } from '@/components/hay/HaySearch';
 import { PageTracker, TrackStep } from '@/components/PageTracker';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
-import { balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
+import { BALE_SIZES, balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
 import { upsellFor } from '@/lib/hay/upsell.server';
 import { hayQueryString, readHayQuery, type HayQuery } from '@/lib/hay/search.server';
 import f from '@/components/forms/forms.module.css';
@@ -25,8 +26,11 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 /**
  * The shop's results: what can be delivered to, or collected near, the
- * customer's postcode, cheapest first. With nothing to buy, the customer
- * falls through to the enquiry, pre-filled, which is the old hay route.
+ * customer's postcode. The size they asked for comes first, cheapest first;
+ * then the same forage in every other size in reach, so a customer who
+ * picked the wrong size (or wasn't sure) still sees what they could buy
+ * (user, 2026-12-24). With nothing to buy in any size, the customer falls
+ * through to the enquiry, pre-filled, which is the old hay route.
  */
 export default async function HayBuyPage({ searchParams }: Props) {
   const read = await readHayQuery(await searchParams);
@@ -44,15 +48,25 @@ export default async function HayBuyPage({ searchParams }: Props) {
 
   const q = read.q;
   const admin = createServiceRoleClient();
-  const { data: offers, error } = await admin.rpc('hay_offers', {
-    p_lat: q.lat,
-    p_lng: q.lng,
-    p_forage: q.forage,
-    p_bale_size: q.size,
-    p_bales: q.bales,
-  });
-  if (error) console.error('[hay] hay_offers failed:', error);
-  const list = offers ?? [];
+  // One search per size, together: the asked-for size first, the rest in
+  // the catalogue's order. Each offer carries its size, for its label and
+  // its Buy link.
+  const sizes = [q.size, ...BALE_SIZES.map((b) => b.value).filter((v) => v !== q.size)];
+  const bySize = await Promise.all(
+    sizes.map(async (size) => {
+      const { data, error } = await admin.rpc('hay_offers', {
+        p_lat: q.lat,
+        p_lng: q.lng,
+        p_forage: q.forage,
+        p_bale_size: size,
+        p_bales: q.bales,
+      });
+      if (error) console.error('[hay] hay_offers failed:', size, error);
+      return (data ?? []).map((o) => ({ ...o, size }));
+    }),
+  );
+  const list = bySize.flat();
+  const exact = bySize[0].length;
   // The price break just above their number, per offer, priced all in.
   const upsells = await Promise.all(
     list.map((o) =>
@@ -70,11 +84,11 @@ export default async function HayBuyPage({ searchParams }: Props) {
     ),
   );
   const what = balesPhrase(q.bales, q.size, q.forage.toLowerCase());
-  const qs = hayQueryString(q);
   // What was asked for and how it went, by postcode DISTRICT only — enough to
   // see where people want bales nobody lists, nothing that finds a house.
   const district = q.postcode.split(' ')[0];
   const asked = `${district} ${q.forage} ${q.size} ${q.bales}`;
+  const forage = forageLabel(q.forage).toLowerCase();
 
   return (
     <Shell>
@@ -82,9 +96,13 @@ export default async function HayBuyPage({ searchParams }: Props) {
         {forageLabel(q.forage)} · {sizeLabel(q.size)} · {q.postcode}
       </div>
       <h1 className={a.title}>
-        {list.length > 0 ? (
+        {exact > 0 ? (
           <>
-            {list.length} way{list.length === 1 ? '' : 's'} to get {what}
+            {exact} way{exact === 1 ? '' : 's'} to get {what}
+          </>
+        ) : list.length > 0 ? (
+          <>
+            No {sizeLabel(q.size).toLowerCase()} bales listed near {q.postcode}, but other {forage} is
           </>
         ) : (
           // Not "nobody near has": the notice below sends the order to the
@@ -94,22 +112,32 @@ export default async function HayBuyPage({ searchParams }: Props) {
       </h1>
 
       <HaySearch postcode={q.postcode} forage={q.forage} size={q.size} bales={q.bales} cta="Search again" />
+      {/* search:offers = something to buy, in any size; `asked … = n` counts
+          the size asked for only, so the misses on /admin/hay stay misses. */}
       <TrackStep label={list.length > 0 ? 'search:offers' : 'search:none'} />
-      <TrackStep label={`asked ${asked} = ${list.length}`} />
+      {list.length > 0 && exact === 0 && <TrackStep label="search:other_sizes_only" />}
+      <TrackStep label={`asked ${asked} = ${exact}`} />
 
       {list.length > 0 ? (
         <>
           <div className={h.offers}>
             {list.map((o, i) => {
               const up = upsells[i];
+              const oq = { ...q, size: o.size };
               return (
-                <div key={`${o.listing_id}-${o.fulfilment}`} className={h.offer}>
+                <Fragment key={`${o.listing_id}-${o.fulfilment}`}>
+                {o.size !== q.size && (i === 0 || list[i - 1].size !== o.size) && (
+                  <div className={a.groupTitle} style={{ marginTop: i === 0 ? 0 : 24 }}>
+                    {i === 0 ? 'Available near you' : 'Also near you'}: {sizeLabel(o.size)} bales
+                  </div>
+                )}
+                <div className={h.offer}>
                   <div>
                     <p className={h.offerHead}>
                       <span className={`${h.tag} ${o.fulfilment === 'collect' ? h.tagCollect : ''}`}>
                         {o.fulfilment === 'delivery' ? 'Delivered' : 'You collect'}
                       </span>
-                      {sizeLabel(q.size)} {forageLabel(q.forage).toLowerCase()}
+                      {sizeLabel(o.size)} {forage}
                       {o.yard_place ? ` from near ${o.yard_place}` : ''}
                     </p>
                     {o.description && <p style={{ margin: '6px 0 0' }}>{o.description}</p>}
@@ -128,7 +156,7 @@ export default async function HayBuyPage({ searchParams }: Props) {
                           Buy {up.more} more and pay {formatGBP(up.eachPence)} a bale
                         </strong>{' '}
                         instead of {formatGBP(up.nowEachPence)}: {up.bales} bales for {formatGBP(up.totalPence)} all in.{' '}
-                        <Link href={`/hay-bales/buy/${o.listing_id}?${hayQueryString({ ...q, bales: up.bales })}&way=${o.fulfilment}`}>
+                        <Link href={`/hay-bales/buy/${o.listing_id}?${hayQueryString({ ...oq, bales: up.bales })}&way=${o.fulfilment}`}>
                           Buy {up.bales}
                         </Link>
                       </p>
@@ -144,12 +172,13 @@ export default async function HayBuyPage({ searchParams }: Props) {
                     </div>
                     <Link
                       className={f.btnYellow}
-                      href={`/hay-bales/buy/${o.listing_id}?${qs}&way=${o.fulfilment}`}
+                      href={`/hay-bales/buy/${o.listing_id}?${hayQueryString(oq)}&way=${o.fulfilment}`}
                     >
                       Buy now
                     </Link>
                   </div>
                 </div>
+                </Fragment>
               );
             })}
           </div>
