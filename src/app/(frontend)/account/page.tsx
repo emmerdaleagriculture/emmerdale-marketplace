@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
+import { HAY_SERVICE_ID, hayJobTitle } from '@/lib/hay/catalog';
 import { booksAllowed } from '@/lib/books/access';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -132,7 +132,7 @@ export default async function AccountPage({
     supabase.from('contractor_counties').select('county_id').eq('contractor_id', user.id),
     supabase
       .from('my_sq_invitations')
-      .select('id, token, status, service, postcode_district, county, distance_miles, expires_at, job_state, submission_id')
+      .select('id, token, status, service, postcode_district, county, distance_miles, expires_at, job_state, submission_id, service_attributes')
       .limit(200),
     supabase
       .from('my_sq_won_jobs')
@@ -228,7 +228,7 @@ export default async function AccountPage({
       key: `price-${i.id}`,
       href: `/quote/${i.token}`,
       token: i.token ?? undefined,
-      title: clip(i.service ?? 'Job', 60),
+      title: clip(hayJobTitle(i.service_attributes) ?? i.service ?? 'Job', 60),
       detail: [
         threadNote(i.id),
         place(i),
@@ -483,7 +483,7 @@ export default async function AccountPage({
                         <li key={i.id}>
                           <Link href={`/quote/${i.token}`} prefetch={false} className={`${ac.action} ${ac.actionQuiet}`}>
                             <span className={ac.actionText}>
-                              <span className={ac.actionTitle}>{clip(i.service ?? 'Job', 60)}</span>
+                              <span className={ac.actionTitle}>{clip(hayJobTitle(i.service_attributes) ?? i.service ?? 'Job', 60)}</span>
                               <span className={ac.actionDetail}>
                                 {[
                                   place(i),

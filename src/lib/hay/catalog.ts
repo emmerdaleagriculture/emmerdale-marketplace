@@ -48,6 +48,33 @@ export function balesPhrase(bales: number, size: string, forage: string): string
 }
 
 /**
+ * A hay enquiry as a contractor's job card should title it: "20 bales of hay,
+ * customer collects" / "6 round bales of hay/straw, delivered". Read from the
+ * job's service_attributes; null for any other job, or a hay job without a
+ * bale count and forage, so the caller falls back to the service name.
+ */
+export function hayJobTitle(attrs: unknown): string | null {
+  if (!attrs || typeof attrs !== 'object' || Array.isArray(attrs)) return null;
+  const a = attrs as Record<string, unknown>;
+  const count = String(a.bale_count ?? '');
+  // Several can be ticked: "hay,straw".
+  const forages = String(a.forage ?? '').split(',').filter(isForage);
+  if (!/^[1-9]\d{0,5}$/.test(count) || forages.length === 0) return null;
+  // "not_sure" is no size, so nothing is said about it here.
+  const size = BALE_SIZES.find((b) => b.value === a.bale_size)?.short;
+  const what = forages.map((f) => forageLabel(f).toLowerCase()).join('/');
+  const how =
+    a.delivery === 'collect'
+      ? ', customer collects'
+      : a.delivery === 'delivered'
+        ? ', delivered'
+        : a.delivery === 'either'
+          ? ', delivery or collection'
+          : '';
+  return `${count} ${size ? `${size} ` : ''}bale${count === '1' ? '' : 's'} of ${what}${how}`;
+}
+
+/**
  * Our fee per bale, on top of the supplier's price: 50p a small bale, £2 a
  * round or large square one (app_config hay_fee_small_bale_pence /
  * hay_fee_per_bale_pence; hay_price in SQL is what charges it).
