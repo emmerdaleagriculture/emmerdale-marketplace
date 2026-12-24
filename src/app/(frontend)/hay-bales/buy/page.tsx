@@ -11,6 +11,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { BALE_SIZES, FORAGE_SUBSTITUTES, balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
 import { upsellFor } from '@/lib/hay/upsell.server';
+import { loadSplit, type SplitOffer } from '@/lib/hay/split.server';
 import { hayQueryString, readHayQuery, type HayQuery } from '@/lib/hay/search.server';
 import f from '@/components/forms/forms.module.css';
 import a from '../../auth.module.css';
@@ -79,7 +80,15 @@ export default async function HayBuyPage({ searchParams }: Props) {
   const sameForage = list.filter((o) => o.forage === q.forage).length;
   // Their own size may be in reach but short of stock or under a delivery
   // minimum: say so above the alternatives rather than imply there is none.
-  const hint = exact === 0 && !askedFailed ? await nearMissHint(q) : null;
+  // Nobody in reach has the lot: can two to four of them make it up, in one
+  // order (user, 2026-12-24)?
+  const short = exact === 0 && !askedFailed;
+  const [hint, ...mixes] = await Promise.all([
+    short ? nearMissHint(q) : null,
+    short ? loadSplit(admin, q, 'delivery') : null,
+    short ? loadSplit(admin, q, 'collect') : null,
+  ]);
+  const splits = mixes.filter((m): m is SplitOffer => m != null);
   // The price break just above their number, per offer, priced all in.
   const upsells = await Promise.all(
     list.map((o) =>
@@ -113,6 +122,8 @@ export default async function HayBuyPage({ searchParams }: Props) {
           <>
             {exact} way{exact === 1 ? '' : 's'} to get {what}
           </>
+        ) : splits.length > 0 ? (
+          <>We can get you {what} from more than one supplier</>
         ) : list.length > 0 && askedFailed ? (
           <>What’s for sale near {q.postcode}</>
         ) : list.length > 0 ? (
@@ -131,15 +142,29 @@ export default async function HayBuyPage({ searchParams }: Props) {
       <HaySearch postcode={q.postcode} forage={q.forage} size={q.size} bales={q.bales} cta="Search again" />
       {/* search:offers = something to buy, in any size; `asked … = n` counts
           the size asked for only, so the misses on /admin/hay stay misses. */}
-      <TrackStep label={list.length > 0 ? 'search:offers' : 'search:none'} />
+      <TrackStep label={list.length > 0 || splits.length > 0 ? 'search:offers' : 'search:none'} />
+      {splits.length > 0 && <TrackStep label="search:split" />}
       {/* A failed lookup is not a miss: none of these when it was ours. */}
       {!askedFailed && exact === 0 && sameForage > 0 && <TrackStep label="search:other_sizes_only" />}
       {!askedFailed && sameForage === 0 && list.length > 0 && <TrackStep label="search:substitute_only" />}
       {!askedFailed && <TrackStep label={`asked ${asked} = ${exact}`} />}
 
-      {list.length > 0 ? (
+      {splits.length > 0 && (
         <>
-          {hint && <div className={h.notice}>{hint}</div>}
+          <div className={h.notice}>
+            No single supplier in reach has {q.bales}, so we’ll make up your order from several. You pay once, and we
+            pass each supplier their part.
+          </div>
+          <div className={h.offers}>
+            {splits.map((s) => (
+              <SplitCard key={s.way} q={q} split={s} />
+            ))}
+          </div>
+        </>
+      )}
+      {list.length > 0 || splits.length > 0 ? (
+        <>
+          {splits.length === 0 && hint && <div className={h.notice}>{hint}</div>}
           {list.length > exact && (
             <p className={h.small}>
               Every price below is for {q.bales} bale{q.bales === 1 ? '' : 's'}, whatever the size. A round or large
@@ -228,6 +253,42 @@ export default async function HayBuyPage({ searchParams }: Props) {
         <NothingNear q={q} hint={hint} />
       )}
     </Shell>
+  );
+}
+
+/** The whole order, made up from several suppliers. */
+function SplitCard({ q, split }: { q: HayQuery; split: SplitOffer }) {
+  const n = split.shares.length;
+  return (
+    <div className={h.offer}>
+      <div>
+        <p className={h.offerHead}>
+          <span className={`${h.tag} ${split.way === 'collect' ? h.tagCollect : ''}`}>
+            {split.way === 'delivery' ? 'Delivered' : 'You collect'}
+          </span>
+          All {q.bales} in one order, from {n} suppliers
+        </p>
+        {split.shares.map((s) => (
+          <p key={s.listingId} className={h.meta}>
+            {s.bales} {s.yardPlace ? `from near ${s.yardPlace}` : 'from a supplier in reach'}
+            {s.miles != null && <>, about {Math.round(Number(s.miles))} miles away</>} · {formatGBP(s.unitPricePence)} a bale
+            {split.way === 'delivery' && <> · {s.deliveryPence ? `delivery ${formatGBP(s.deliveryPence)}` : 'free delivery'}</>}
+          </p>
+        ))}
+        <p className={h.meta}>
+          {split.way === 'delivery' ? `${n} separate deliveries.` : `You collect from ${n} yards.`}
+        </p>
+      </div>
+      <div className={h.priceCol}>
+        <div>
+          <div className={h.total}>{formatGBP(split.totalPence)}</div>
+          <div className={h.each}>all in · {formatGBP(Math.round(split.totalPence / q.bales))} a bale</div>
+        </div>
+        <Link className={f.btnYellow} href={`/hay-bales/buy/split?${hayQueryString(q)}&way=${split.way}`}>
+          Buy all {q.bales}
+        </Link>
+      </div>
+    </div>
   );
 }
 

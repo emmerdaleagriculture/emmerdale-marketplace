@@ -7,7 +7,7 @@ import { isNativeApp } from '@/lib/app/isApp';
 import { openInAppBrowser } from '@/lib/app/browser';
 import { EmailField } from '@/components/forms/EmailField';
 import { trackStep } from '@/components/PageTracker';
-import { placeHayOrderAction, type OrderState } from '../../actions';
+import { placeHayOrderAction, placeSplitOrderAction, type OrderState } from '../../actions';
 import f from '@/components/forms/forms.module.css';
 import h from '@/components/hay/hay.module.css';
 
@@ -22,9 +22,12 @@ export function OrderForm({
   size,
   totalPence,
   totalLabel,
-  repeatOffered,
+  repeatOffered = false,
+  splitKey,
 }: {
-  listingId: string;
+  /** The one listing being bought, or `splitKey` for a mix of suppliers. */
+  listingId?: string;
+  splitKey?: string;
   way: 'delivery' | 'collect';
   bales: number;
   postcode: string;
@@ -32,9 +35,9 @@ export function OrderForm({
   size: string;
   totalPence: number;
   totalLabel: string;
-  repeatOffered: boolean;
+  repeatOffered?: boolean;
 }) {
-  const [state, , pending, kept] = useKeptForm(placeHayOrderAction, EMPTY);
+  const [state, , pending, kept] = useKeptForm(splitKey ? placeSplitOrderAction : placeHayOrderAction, EMPTY);
   const router = useRouter();
   const [native, setNative] = useState(false);
   useEffect(() => setNative(isNativeApp()), []);
@@ -56,7 +59,8 @@ export function OrderForm({
   return (
     <form ref={kept.ref} action={kept.action} onSubmit={kept.onSubmit} className={h.form}>
       {state.error && <p className={f.error}>{state.error}</p>}
-      <input type="hidden" name="listing_id" value={listingId} />
+      {listingId && <input type="hidden" name="listing_id" value={listingId} />}
+      {splitKey && <input type="hidden" name="split_key" value={splitKey} />}
       <input type="hidden" name="way" value={way} />
       <input type="hidden" name="bales" value={bales} />
       <input type="hidden" name="pc" value={postcode} />
@@ -80,7 +84,7 @@ export function OrderForm({
         <span className={f.label}>Phone</span>
         <input className={f.input} type="tel" name="phone" required autoComplete="tel" />
         <span className={f.hint}>
-          The supplier rings this to arrange {way === 'delivery' ? 'delivery' : 'collection'}.
+          {splitKey ? 'Each supplier' : 'The supplier'} rings this to arrange {way === 'delivery' ? 'delivery' : 'collection'}.
         </span>
       </label>
       {way === 'delivery' && (

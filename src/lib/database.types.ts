@@ -1904,6 +1904,12 @@ export type Database = {
         }
         Relationships: []
       }
+      hay_order_groups: {
+        Row: { bales: number; created_at: string; id: string; stripe_session_id: string | null; token: string; total_pence: number }
+        Insert: { bales: number; created_at?: string; id?: string; stripe_session_id?: string | null; token?: string; total_pence: number }
+        Update: { bales?: number; created_at?: string; id?: string; stripe_session_id?: string | null; token?: string; total_pence?: number }
+        Relationships: []
+      }
       hay_orders: {
         Row: {
           address: string | null
@@ -1922,6 +1928,7 @@ export type Database = {
           forage: string
           fulfilled_at: string | null
           fulfilment: string
+          group_id: string | null
           goods_pence: number
           id: string
           lat: number | null
@@ -1966,6 +1973,7 @@ export type Database = {
           forage: string
           fulfilled_at?: string | null
           fulfilment: string
+          group_id?: string | null
           goods_pence: number
           id?: string
           lat?: number | null
@@ -2010,6 +2018,7 @@ export type Database = {
           forage?: string
           fulfilled_at?: string | null
           fulfilment?: string
+          group_id?: string | null
           goods_pence?: number
           id?: string
           lat?: number | null
@@ -2037,7 +2046,22 @@ export type Database = {
           total_pence?: number
           unit_price_pence?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hay_orders_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hay_orders_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "hay_order_groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hay_schedules: {
         Row: {
@@ -5866,6 +5890,35 @@ export type Database = {
         }
         Returns: Json
       }
+      hay_place_split: {
+        Args: {
+          p_address: string
+          p_email: string
+          p_expected_total: number
+          p_fulfilment: string
+          p_lat: number
+          p_lng: number
+          p_name: string
+          p_notes: string
+          p_parts: Json
+          p_phone: string
+          p_postcode: string
+        }
+        Returns: Json
+      }
+      hay_split_candidates: {
+        Args: { p_bale_size: string; p_forage: string; p_fulfilment: string; p_lat: number; p_lng: number }
+        Returns: {
+          delivery_pence: number
+          discounts: Json
+          listing_id: string
+          min_bales: number
+          price_pence: number
+          stock_bales: number
+          yard_place: string | null
+        }[]
+      }
+      hay_void_group: { Args: { p_group_id: string }; Returns: number }
       hay_price: {
         Args: { p_bales: number; p_fulfilment: string; p_lat: number; p_listing_id: string; p_lng: number }
         Returns: Json

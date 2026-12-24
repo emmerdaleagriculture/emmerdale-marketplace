@@ -1335,6 +1335,39 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
       };
     }
 
+    // One payment, several suppliers (migration 20261224150000_hay_split_orders).
+    case 'hay_split_customer': {
+      const name = p.customer_name ? String(p.customer_name).split(/\s+/)[0] : 'there';
+      const collect = p.fulfilment === 'collect';
+      const shares = (Array.isArray(p.shares) ? p.shares : []) as Record<string, unknown>[];
+      return {
+        subject: `Receipt ${p.ref}: ${hayBales(p)}, ${gbp(p.total_pence)} paid`,
+        text:
+          `Hi ${name},\n\nThank you for your order. This is your receipt.\n\n` +
+          `Order: ${p.ref}\n${hayBales(p)} from ${shares.length} suppliers\nTotal paid: ${gbp(p.total_pence)}\n\n` +
+          shares
+            .map(
+              (s, i) =>
+                `${i + 1}. ${s.supplier_name ?? 'Supplier'}${s.supplier_phone ? `, ${s.supplier_phone}` : ''} (${s.ref})\n` +
+                hayLines(s).replace('Total paid:', 'This part:') +
+                (collect
+                  ? `Collect from: ${s.yard_postcode ?? ''}${s.yard_place ? ` (${s.yard_place})` : ''}\n` +
+                    (s.collect_notes ? `${s.collect_notes}\n` : '')
+                  : ''),
+            )
+            .join('\n') +
+          (collect
+            ? `\nRing each of them to arrange a time to collect.`
+            : `\nDelivering to: ${shares[0]?.address ?? ''}, ${shares[0]?.postcode ?? ''}\n` +
+              `Each supplier has your number and will be in touch to arrange their own delivery, so the bales won’t all come at once.`) +
+          `\n\nWe hold your money until you’ve had your bales. If one supplier’s share hasn’t been ` +
+          `${collect ? 'ready to collect' : 'delivered'} within ${p.refund_days ?? 7} days, we refund you for that share in full. ` +
+          `Something wrong? Tell us on your order page and we’ll hold that supplier’s payment while we sort it out:\n` +
+          `${SITE_URL}/hay-bales/orders/split/${p.group_token ?? ''}\n\n` +
+          RECEIPT_FOOTER,
+      };
+    }
+
     // The supplier's new order: everything they need to deliver or hand over.
     case 'hay_order_new':
       return {

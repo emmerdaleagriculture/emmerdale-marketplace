@@ -50,6 +50,9 @@ export default async function HayOrderPage({ params, searchParams }: Props) {
   const { data: schedule } = o.schedule_id
     ? await admin.from('hay_schedules').select('token, bales, every_weeks').eq('id', o.schedule_id).maybeSingle()
     : { data: null };
+  const { data: group } = o.group_id
+    ? await admin.from('hay_order_groups').select('token, bales').eq('id', o.group_id).maybeSingle()
+    : { data: null };
   const what = balesPhrase(o.bales, o.bale_size, o.forage);
   const justPaid = sp.paid === '1' && status === 'pending';
 
@@ -104,6 +107,12 @@ export default async function HayOrderPage({ params, searchParams }: Props) {
             </div>
           )}
           {status === 'confirmed' && <div className={h.good}>All done. Thanks for buying through us.</div>}
+          {group && (
+            <p className={h.small}>
+              One supplier’s part of your order for {group.bales} bales.{' '}
+              <Link href={`/hay-bales/orders/split/${group.token}`}>See the whole order</Link>
+            </p>
+          )}
           {schedule && (
             <div className={h.good}>
               This is part of your regular order ({balesPhrase(schedule.bales, o.bale_size, o.forage)} every{' '}
