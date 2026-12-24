@@ -180,7 +180,8 @@ function FeaturedCard({ inv }: { inv: Invitation }) {
         ? (URGENCY_LABELS[inv.urgency] ?? null)
         : null;
   // A box only for what we know: a row of dashes told nobody anything. Hay
-  // has its own three, so a date or gate width goes on a line of its own.
+  // has its own three, so an area (other work wanted too), a date or a gate
+  // width goes on a line of its own.
   const hayFacts = hayJobFacts(inv.service_attributes);
   const facts =
     hayFacts ??
@@ -190,7 +191,7 @@ function FeaturedCard({ inv }: { inv: Invitation }) {
       { label: 'Access', value: gate ? gate.split(' (')[0] : null },
     ].filter((f) => f.value);
   const hayExtra = hayFacts
-    ? [whenLine(inv), gate ? `Access: ${gate.charAt(0).toLowerCase()}${gate.slice(1)}` : null].filter(Boolean).join(' · ')
+    ? [areaLine(inv), whenLine(inv), gate ? `Access: ${gate.charAt(0).toLowerCase()}${gate.slice(1)}` : null].filter(Boolean).join(' · ')
     : '';
   const place = [inv.postcode_district, inv.county].filter(Boolean).join(', ');
   return (
