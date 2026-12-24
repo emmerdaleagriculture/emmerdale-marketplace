@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { TendersEntry } from './TendersEntry';
 import { nonContractorPath } from '@/lib/auth';
-import { hayJobTitle } from '@/lib/hay/catalog';
+import { hayJobFacts, hayJobTitle } from '@/lib/hay/catalog';
 import { jobAcres } from '@/lib/jobParse/geometry';
 import { ContactUsButton } from '@/components/ContactUsButton';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -160,7 +160,7 @@ function AppCard({ inv, price, thread }: { inv: Invitation; price: string | null
 
 /**
  * The newest job to price, opened out (app): the figures that decide it in
- * three boxes, the customer's access note, and Price / Pass on the card.
+ * up to three boxes, the customer's access note, and Price / Pass on the card.
  */
 function FeaturedCard({ inv }: { inv: Invitation }) {
   const dl = deadline(inv);
@@ -171,14 +171,27 @@ function FeaturedCard({ inv }: { inv: Invitation }) {
       ? `${acres} acres`
       : inv.area_value
         ? `${inv.area_value} ${inv.area_unit === 'linear_m' ? 'm' : inv.area_unit}`
-        : '—';
+        : null;
   const when = inv.target_date
     ? formatDate(inv.target_date)
     : inv.urgency === 'asap'
       ? 'ASAP'
       : inv.urgency && inv.urgency !== 'dated'
-        ? (URGENCY_LABELS[inv.urgency] ?? '—')
-        : '—';
+        ? (URGENCY_LABELS[inv.urgency] ?? null)
+        : null;
+  // A box only for what we know: a row of dashes told nobody anything. Hay
+  // has its own three, so a date or gate width goes on a line of its own.
+  const hayFacts = hayJobFacts(inv.service_attributes);
+  const facts =
+    hayFacts ??
+    [
+      { label: 'Area', value: area },
+      { label: 'When', value: when },
+      { label: 'Access', value: gate ? gate.split(' (')[0] : null },
+    ].filter((f) => f.value);
+  const hayExtra = hayFacts
+    ? [whenLine(inv), gate ? `Access: ${gate.charAt(0).toLowerCase()}${gate.slice(1)}` : null].filter(Boolean).join(' · ')
+    : '';
   const place = [inv.postcode_district, inv.county].filter(Boolean).join(', ');
   return (
     <article className={s.featured}>
@@ -193,20 +206,17 @@ function FeaturedCard({ inv }: { inv: Invitation }) {
           .filter(Boolean)
           .join(' · ')}
       </div>
-      <div className={s.featFacts}>
-        <div>
-          <span>Area</span>
-          <strong>{area}</strong>
+      {hayExtra && <div className={s.meta}>{hayExtra}</div>}
+      {facts.length > 0 && (
+        <div className={s.featFacts}>
+          {facts.map((f) => (
+            <div key={f.label}>
+              <span>{f.label}</span>
+              <strong>{f.value}</strong>
+            </div>
+          ))}
         </div>
-        <div>
-          <span>When</span>
-          <strong>{when}</strong>
-        </div>
-        <div>
-          <span>Access</span>
-          <strong>{gate ? gate.split(' (')[0] : '—'}</strong>
-        </div>
-      </div>
+      )}
       {inv.access_notes && <p className={s.featNote}>“{clip(inv.access_notes, 220)}”</p>}
       <div className={s.featActions}>
         <Link href={`/quote/${inv.token}`} prefetch={false} className={s.featPrice}>

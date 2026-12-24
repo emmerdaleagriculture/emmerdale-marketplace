@@ -75,6 +75,23 @@ export function hayJobTitle(attrs: unknown): string | null {
 }
 
 /**
+ * The boxes on the app's opened-out job card, for a hay job: bales, size and
+ * delivery in place of area, when and access. Only what was answered ("Not
+ * sure" of the size is an answer); null for a job that isn't hay.
+ */
+export function hayJobFacts(attrs: unknown): { label: string; value: string }[] | null {
+  if (!hayJobTitle(attrs)) return null;
+  const a = attrs as Record<string, unknown>;
+  const short = a.bale_size === 'not_sure' ? 'not sure' : BALE_SIZES.find((b) => b.value === a.bale_size)?.short;
+  const delivery = { collect: 'Collected', delivered: 'Delivered', either: 'Either' }[String(a.delivery)];
+  return [
+    { label: 'Bales', value: String(a.bale_count) },
+    ...(short ? [{ label: 'Size', value: short.charAt(0).toUpperCase() + short.slice(1) }] : []),
+    ...(delivery ? [{ label: 'Delivery', value: delivery }] : []),
+  ];
+}
+
+/**
  * Our fee per bale, on top of the supplier's price: 50p a small bale, £2 a
  * round or large square one (app_config hay_fee_small_bale_pence /
  * hay_fee_per_bale_pence; hay_price in SQL is what charges it).

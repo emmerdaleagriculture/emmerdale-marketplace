@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balesPhrase, nextPriceBreak, orderRef, parseTiers, penceToPounds, poundsToPence, hayJobTitle } from './catalog';
+import { balesPhrase, nextPriceBreak, orderRef, parseTiers, penceToPounds, poundsToPence, hayJobFacts, hayJobTitle } from './catalog';
 
 const form = (pairs: Record<string, string>) => {
   const fd = new FormData();
@@ -85,5 +85,21 @@ describe('hayJobTitle', () => {
   it('is null when it cannot say, so the service name is used', () => {
     for (const a of [null, [], {}, { bale_count: '20' }, { forage: 'hay' }, { forage: 'hay', bale_count: '0' }, { forage: 'oats', bale_count: '3' }])
       expect(hayJobTitle(a)).toBeNull();
+  });
+});
+
+describe('hayJobFacts', () => {
+  it('gives bales, size and delivery', () => {
+    expect(hayJobFacts({ forage: 'hay', bale_count: '20', bale_size: 'not_sure', delivery: 'collect' })).toEqual([
+      { label: 'Bales', value: '20' },
+      { label: 'Size', value: 'Not sure' },
+      { label: 'Delivery', value: 'Collected' },
+    ]);
+    expect(hayJobFacts({ forage: 'straw', bale_count: '6', bale_size: 'large_square', delivery: 'either' })?.map((f) => f.value)).toEqual(['6', 'Large square', 'Either']);
+  });
+  it('leaves out what was not answered, and is null for other jobs', () => {
+    expect(hayJobFacts({ forage: 'hay', bale_count: '4' })).toEqual([{ label: 'Bales', value: '4' }]);
+    expect(hayJobFacts({ stump_count: '3' })).toBeNull();
+    expect(hayJobFacts(null)).toBeNull();
   });
 });

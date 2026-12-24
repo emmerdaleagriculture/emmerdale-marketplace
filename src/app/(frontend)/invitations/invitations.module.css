@@ -282,7 +282,9 @@
 }
 .featFacts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* One to three boxes, sharing the row equally. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 12px 0;
 }
@@ -312,6 +314,7 @@
 }
 .featActions {
   display: grid;
+  margin-top: 12px;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
