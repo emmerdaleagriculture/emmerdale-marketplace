@@ -1,10 +1,10 @@
 import s from './home.module.css';
 
-/** stars only where the customer actually gave a rating on /rate. */
+/** stars only where the person actually gave them: on /rate, or in the message quoted. */
 type Review = { quote: string; name: string; county: string; job: string; stars?: number };
 
 /**
- * What customers said, in their own words.
+ * What customers and contractors said, in their own words.
  *
  * Only reviews the customer has agreed to see published go here:
  * contractor_ratings carries no consent flag, so a comment left on /rate is
@@ -19,6 +19,10 @@ type Review = { quote: string; name: string; county: string; job: string; stars?
  * (he also rated the hedge cutting 5 stars on /rate). Charlie is not a
  * customer: he is a South Yorkshire farmer who messaged us after seeing the
  * Facebook page, so he is labelled as that, not with a job.
+ *
+ * Added 2026-12-24 at Tom's request: Steven is a contractor on the network, not
+ * a customer. His line is a public Facebook comment about the app, and the five
+ * stars are the ones he typed at the end of it.
  */
 const REVIEWS: Review[] = [
   {
@@ -60,6 +64,14 @@ const REVIEWS: Review[] = [
     name: 'Charlie',
     county: 'South Yorkshire',
     job: 'Farmer, via Facebook',
+  },
+  {
+    quote:
+      "It's a brilliant app, super easy to use with excellent support if you have any questions.",
+    name: 'Steven',
+    county: 'Dumfries and Galloway',
+    job: 'Contractor, via Facebook',
+    stars: 5,
   },
 ];
 
