@@ -23,6 +23,7 @@ type Review = { quote: string; name: string; county: string; job: string; stars?
  * Added 2026-12-24 at Tom's request: Steven is a contractor on the network, not
  * a customer. His line is a public Facebook comment about the app, and the five
  * stars are the ones he typed at the end of it.
+ * He agreed to be quoted (confirmed by Tom, 2026-12-24).
  */
 const REVIEWS: Review[] = [
   {
