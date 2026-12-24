@@ -193,6 +193,7 @@ export default async function AdminHayPage() {
               <tr key={o.id}>
                 <td>
                   <Link href={`/hay-bales/orders/${o.token}`}>{orderRef(o.id)}</Link>
+                  {o.group_id && <> (part of {orderRef(o.group_id)})</>}
                   <br />
                   {balesPhrase(o.bales, o.bale_size, o.forage)}, {o.fulfilment}
                   {o.miles != null ? ` (${o.miles} mi)` : ''}

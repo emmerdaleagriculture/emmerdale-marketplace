@@ -81,7 +81,7 @@ export async function POST(request: Request) {
             await notifyAdmins(
               `PAYMENT NEEDS A HUMAN: hay order (${res.reason ?? 'unknown'})`,
               `Stripe session ${session.id} paid ${session.amount_total ?? '?'}p for hay order ` +
-                `${session.metadata?.order_id ?? '(unknown)'}, but it could not be marked paid ` +
+                `${session.metadata?.order_id ?? session.metadata?.group_id ?? '(unknown)'}, but it could not be marked paid ` +
                 `(reason: ${res.reason ?? 'unknown'}). ` +
                 (res.reason === 'paid_after_void_no_stock'
                   ? 'The payment link lapsed, the bales went back on sale and have since sold. The order stays ' +
@@ -223,6 +223,14 @@ export async function POST(request: Request) {
         // Deliberately only the deposit link. A balance link lapsing means the
         // customer didn't get round to it — the debt stands and the chase
         // continues; voiding the acceptance would un-award a finished job.
+        if (isHayOrder(session) && session.metadata?.group_id) {
+          // Bales from several suppliers: every share goes back on sale.
+          const { error } = await createServiceRoleClient().rpc('hay_void_group', {
+            p_group_id: session.metadata.group_id,
+          });
+          if (error) throw error;
+          break;
+        }
         if (isHayOrder(session) && session.metadata?.order_id) {
           // Unpaid: the bales go back on sale.
           const { error } = await createServiceRoleClient().rpc('hay_void_order', {

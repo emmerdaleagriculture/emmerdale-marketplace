@@ -16,7 +16,7 @@ export async function refundHayOrder(
   const admin = createServiceRoleClient();
   const { data: o } = await admin
     .from('hay_orders')
-    .select('id, status, stripe_payment_intent_id, payout_sent_at')
+    .select('id, status, total_pence, stripe_payment_intent_id, payout_sent_at')
     .eq('id', orderId)
     .maybeSingle();
   if (!o) return { ok: false, error: 'order not found' };
@@ -26,7 +26,9 @@ export async function refundHayOrder(
 
   try {
     await getStripe().refunds.create(
-      { payment_intent: o.stripe_payment_intent_id, metadata: { kind: 'hay_order', order_id: o.id } },
+      // The amount matters: one payment can cover several suppliers' orders
+      // (hay_order_groups), and only this one's money goes back.
+      { payment_intent: o.stripe_payment_intent_id, amount: o.total_pence, metadata: { kind: 'hay_order', order_id: o.id } },
       { idempotencyKey: `hay-refund-${o.id}` },
     );
   } catch (err) {
