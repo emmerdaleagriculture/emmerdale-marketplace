@@ -56,7 +56,7 @@ export async function getSubmissionByClientToken(token: string) {
   const { data } = await admin
     .from('job_submissions')
     .select(
-      `id, status, expires_at, awarded_at, accepted_client_quote_id, customer_id, contact_name,
+      `id, status, expires_at, awarded_at, accepted_client_quote_id, awarded_contractor_id, customer_id, contact_name,
        contact_phone, notify_sms, sms_phone,
        visit_status, visit_due_at, visit_revised_client_pence, visit_revision_reason,
        market_opens_at, preferred_contractor_id, first_refusal, extra_work_of, extra_work_origin,
@@ -143,6 +143,22 @@ export async function getClientQuoteById(id: string) {
     throw new Error(`Could not load client quote ${id}: ${error.message}`);
   }
   return data ? (await withAvatars(admin, [data]))[0] : null;
+}
+
+/**
+ * The contractor who won the job, as their customer sees them. Only for a job
+ * that is booked: before award a contractor is a letter, so callers pass
+ * awarded_contractor_id and never an invitation's or a quote's contractor.
+ */
+export async function getAwardedContractorContact(contractorId: string) {
+  const { data, error } = await createServiceRoleClient()
+    .from('contractors')
+    .select('business_name, contact_name, phone, email')
+    .eq('id', contractorId)
+    .maybeSingle();
+  // The rest of the job page is worth having without it.
+  if (error) console.error('[sq] getAwardedContractorContact failed:', error.message);
+  return data;
 }
 
 const PHOTO_LABELS: Record<string, string> = {

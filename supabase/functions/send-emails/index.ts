@@ -1002,6 +1002,17 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
           `Hi ${first},\n\nAll confirmed: ${p.contractor_business_name ?? 'your contractor'} has ` +
           `your job and your deposit is paid. The rest is due once the work is done and ` +
           `you’ve confirmed it.\n\n` +
+          // Older rows, and any queued before the migration, have no details.
+          (p.contractor_phone || p.contractor_email
+            ? `Your contractor’s details:\n` +
+              (p.contractor_business_name ? `Business: ${p.contractor_business_name}\n` : '') +
+              (p.contractor_contact_name && p.contractor_contact_name !== p.contractor_business_name
+                ? `Name:     ${p.contractor_contact_name}\n`
+                : '') +
+              (p.contractor_phone ? `Phone:    ${p.contractor_phone}\n` : '') +
+              (p.contractor_email ? `Email:    ${p.contractor_email}\n` : '') +
+              `\n`
+            : '') +
           `They’ll be in touch within 24 hours to arrange it. Track everything here:\n${portal}`,
       };
     case 'sq_no_matches':

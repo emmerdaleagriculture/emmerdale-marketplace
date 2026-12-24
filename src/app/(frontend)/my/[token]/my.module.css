@@ -134,6 +134,39 @@
   margin-bottom: 20px;
 }
 
+.contactPanel {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 18px;
+  font-size: 15px;
+  margin-bottom: 20px;
+}
+
+.contactPanel h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.contactPanel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  margin: 0;
+}
+
+.contactPanel dt {
+  color: var(--ink-soft);
+}
+
+.contactPanel dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contactPanel a {
+  text-decoration: underline;
+}
+
 .payPanel form {
   margin: 12px 0 8px;
 }

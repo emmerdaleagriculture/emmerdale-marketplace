@@ -22,7 +22,7 @@ export default function TermsPage() {
         <article className={l.prose}>
           <Breadcrumb tone="light" items={[{ label: 'Contractor terms' }]} />
           <h1>Contractor terms</h1>
-          <p className={l.updated}>Version 2.23, 24 December 2026. {COMPANY_REG_LINE}</p>
+          <p className={l.updated}>Version 2.24, 24 December 2026. {COMPANY_REG_LINE}</p>
 
           <p>
             These terms cover work you take on through Emmerdale Agriculture. They are
@@ -182,7 +182,8 @@ export default function TermsPage() {
           <p>
             When a job becomes yours we share only what you need to do it: the
             customer&rsquo;s name, contact details, the site address and access details,
-            the job description and their photographs.
+            the job description and their photographs. We give the customer your business
+            name, contact name, phone number and email address at the same time.
           </p>
           <p>
             You may use those details <strong>solely to carry out that job</strong>. Not
