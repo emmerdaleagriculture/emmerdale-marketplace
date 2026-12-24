@@ -50,7 +50,9 @@ export function OrderForm({
     else if (state.error) trackStep('checkout:error');
   }, [state]);
   useEffect(() => {
-    if (state.url) openInAppBrowser(state.url).then((how) => how === 'closed' && router.refresh());
+    if (!state.url) return;
+    const next = state.next;
+    openInAppBrowser(state.url).then((how) => how === 'closed' && (next ? router.push(next) : router.refresh()));
   }, [state, router]);
   // A moved price is shown and the next press pays it: the customer has seen it.
   const total = state.total ?? totalPence;

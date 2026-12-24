@@ -5909,6 +5909,7 @@ export type Database = {
       hay_split_candidates: {
         Args: { p_bale_size: string; p_forage: string; p_fulfilment: string; p_lat: number; p_lng: number }
         Returns: {
+          contractor_id: string
           delivery_pence: number
           discounts: Json
           listing_id: string
@@ -5918,6 +5919,7 @@ export type Database = {
           yard_place: string | null
         }[]
       }
+      hay_split_price: { Args: { p_fulfilment: string; p_lat: number; p_lng: number; p_parts: Json }; Returns: Json }
       hay_void_group: { Args: { p_group_id: string }; Returns: number }
       hay_price: {
         Args: { p_bales: number; p_fulfilment: string; p_lat: number; p_listing_id: string; p_lng: number }

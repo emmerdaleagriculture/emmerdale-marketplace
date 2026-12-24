@@ -12,6 +12,7 @@
 --   hay_split_candidates  who in reach could supply a share. The app picks
 --                         the mix (src/lib/hay/split.ts); hay_price still
 --                         works out every price.
+--   hay_split_price       every share by hay_price, one card charge.
 --   hay_place_split       reserves every share, or none.
 --   hay_mark_group_paid   the webhook's half, reached through hay_mark_paid.
 --   hay_void_group        the payment link lapsed: every share goes back.
@@ -38,7 +39,7 @@ create index hay_orders_group on public.hay_orders (group_id) where group_id is 
 
 create function public.hay_split_candidates(
   p_lat numeric, p_lng numeric, p_forage text, p_bale_size text, p_fulfilment text)
-returns table(listing_id uuid, stock_bales integer, price_pence integer, discounts jsonb,
+returns table(listing_id uuid, contractor_id uuid, stock_bales integer, price_pence integer, discounts jsonb,
               min_bales integer, delivery_pence integer, yard_place text)
 language sql
 stable
@@ -61,14 +62,56 @@ as $$
      where miles <= case when p_fulfilment = 'delivery' then delivery_radius_miles
                          else app_config_num('hay_collect_max_miles', 60) end
   )
-  -- One share a supplier: their fullest listing.
-  select distinct on (contractor_id) id, stock_bales, price_pence, discounts,
+  -- Every listing: a supplier can have two of the same bale at different
+  -- prices, and the planner takes at most one from each.
+  select id, contractor_id, stock_bales, price_pence, discounts,
          case when p_fulfilment = 'delivery' then greatest(coalesce(delivery_min_bales, 1), 1) else 1 end,
          case when p_fulfilment = 'delivery'
               then delivery_fee_pence + delivery_per_mile_pence * ceil(miles)::int else 0 end,
          yard_place
     from reach
-   order by contractor_id, stock_bales desc, price_pence, id;
+   order by stock_bales desc, price_pence, id;
+$$;
+
+-- Every share priced by hay_price, for one card payment: hay_price puts the
+-- card's fixed 20p on each order, and it is only charged once here, so it
+-- comes off every share after the first.
+create function public.hay_split_price(p_parts jsonb, p_fulfilment text, p_lat numeric, p_lng numeric)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to 'public'
+as $$
+declare
+  part record;
+  v_price jsonb;
+  v_total int := 0;
+  v_bales int := 0;
+  v_suppliers uuid[] := '{}';
+  v_shares jsonb := '[]'::jsonb;
+begin
+  if jsonb_typeof(p_parts) is distinct from 'array' or jsonb_array_length(p_parts) not between 2 and 4 then
+    return jsonb_build_object('ok', false, 'reason', 'parts');
+  end if;
+  for part in select (e->>'listing_id')::uuid as listing_id, (e->>'bales')::int as bales, n
+                from jsonb_array_elements(p_parts) with ordinality t(e, n) order by n loop
+    v_price := hay_price(part.listing_id, part.bales, p_fulfilment, p_lat, p_lng);
+    if not (v_price->>'ok')::boolean then return v_price; end if;
+    if (v_price->>'contractor_id')::uuid = any (v_suppliers) then
+      return jsonb_build_object('ok', false, 'reason', 'parts');
+    end if;
+    v_suppliers := v_suppliers || (v_price->>'contractor_id')::uuid;
+    if part.n > 1 then
+      v_price := v_price || jsonb_build_object(
+        'fee_pence', (v_price->>'fee_pence')::int - 20, 'total_pence', (v_price->>'total_pence')::int - 20);
+    end if;
+    v_total := v_total + (v_price->>'total_pence')::int;
+    v_bales := v_bales + part.bales;
+    v_shares := v_shares || jsonb_build_array(v_price);
+  end loop;
+  return jsonb_build_object('ok', true, 'total_pence', v_total, 'bales', v_bales, 'shares', v_shares);
+end;
 $$;
 
 create function public.hay_place_split(
@@ -80,15 +123,12 @@ security definer
 set search_path to 'public'
 as $$
 declare
-  part record;
-  v_price jsonb;
+  v_split jsonb;
+  v_share jsonb;
   v_placed jsonb;
-  v_total int := 0;
-  v_bales int := 0;
-  v_suppliers uuid[] := '{}';
   g hay_order_groups%rowtype;
 begin
-  if jsonb_typeof(p_parts) is distinct from 'array' or jsonb_array_length(p_parts) not between 2 and 4 then
+  if jsonb_typeof(p_parts) is distinct from 'array' then
     return jsonb_build_object('ok', false, 'reason', 'parts');
   end if;
   if p_fulfilment = 'delivery' and coalesce(trim(p_address), '') = '' then
@@ -101,31 +141,25 @@ begin
    order by id for update;
 
   -- Price every share before anything is written: all of them, or none.
-  for part in select (e->>'listing_id')::uuid as listing_id, (e->>'bales')::int as bales
-                from jsonb_array_elements(p_parts) e loop
-    v_price := hay_price(part.listing_id, part.bales, p_fulfilment, p_lat, p_lng);
-    if not (v_price->>'ok')::boolean then return v_price; end if;
-    if (v_price->>'contractor_id')::uuid = any (v_suppliers) then
-      return jsonb_build_object('ok', false, 'reason', 'parts');
-    end if;
-    v_suppliers := v_suppliers || (v_price->>'contractor_id')::uuid;
-    v_total := v_total + (v_price->>'total_pence')::int;
-    v_bales := v_bales + part.bales;
-  end loop;
-  if v_total <> p_expected_total then
-    return jsonb_build_object('ok', false, 'reason', 'changed', 'total_pence', v_total);
+  v_split := hay_split_price(p_parts, p_fulfilment, p_lat, p_lng);
+  if not (v_split->>'ok')::boolean then return v_split; end if;
+  if (v_split->>'total_pence')::int <> p_expected_total then
+    return jsonb_build_object('ok', false, 'reason', 'changed', 'total_pence', (v_split->>'total_pence')::int);
   end if;
 
-  insert into hay_order_groups (bales, total_pence) values (v_bales, v_total) returning * into g;
-  for part in select (e->>'listing_id')::uuid as listing_id, (e->>'bales')::int as bales
-                from jsonb_array_elements(p_parts) e loop
-    v_price := hay_price(part.listing_id, part.bales, p_fulfilment, p_lat, p_lng);
-    v_placed := hay_place_order(part.listing_id, part.bales, p_fulfilment, p_lat, p_lng, p_postcode,
-      (v_price->>'total_pence')::int, p_name, p_email, p_phone, p_address, p_notes);
+  insert into hay_order_groups (bales, total_pence)
+  values ((v_split->>'bales')::int, (v_split->>'total_pence')::int) returning * into g;
+  for v_share in select * from jsonb_array_elements(v_split->'shares') loop
+    v_placed := hay_place_order(
+      (v_share->>'listing_id')::uuid, (v_share->>'bales')::int, p_fulfilment, p_lat, p_lng, p_postcode,
+      (hay_price((v_share->>'listing_id')::uuid, (v_share->>'bales')::int, p_fulfilment, p_lat, p_lng)->>'total_pence')::int,
+      p_name, p_email, p_phone, p_address, p_notes);
     if not coalesce((v_placed->>'ok')::boolean, false) then
       raise exception 'hay_place_split: share refused after pricing: %', v_placed;
     end if;
-    update hay_orders set group_id = g.id where id = (v_placed->>'order_id')::uuid;
+    update hay_orders
+       set group_id = g.id, fee_pence = (v_share->>'fee_pence')::int, total_pence = (v_share->>'total_pence')::int
+     where id = (v_placed->>'order_id')::uuid;
   end loop;
   return jsonb_build_object('ok', true, 'group_id', g.id, 'token', g.token,
                             'total_pence', g.total_pence, 'bales', g.bales);
@@ -157,7 +191,8 @@ begin
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'unknown_session');
   end if;
-  perform 1 from hay_orders where group_id = g.id order by id for update;
+  -- Listing order, like every other place that takes several at once.
+  perform 1 from hay_orders where group_id = g.id order by listing_id for update;
   if not exists (select 1 from hay_orders where group_id = g.id and status in ('pending', 'void')) then
     return jsonb_build_object('ok', true, 'reason', 'already', 'group_id', g.id);
   end if;
@@ -260,11 +295,126 @@ begin
 end;
 $function$;
 
+-- Expired orders give their bales back in listing order: an order from several
+-- suppliers locks several listings, and the two must not meet head on.
+CREATE OR REPLACE FUNCTION public.hay_orders_tick()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  r record;
+  o hay_orders%rowtype;
+  hs hay_schedules%rowtype;
+  v_price jsonb;
+  v_repeats int := 0;
+  v_void int := 0;
+  v_reminded int := 0;
+  v_confirmed int := 0;
+begin
+  for r in select id from hay_orders where status = 'pending' and expires_at < now() order by listing_id loop
+    if hay_void_order(r.id) then v_void := v_void + 1; end if;
+  end loop;
+
+  for o in
+    update hay_orders set reminded_at = now()
+     where status = 'paid' and reminded_at is null and paid_at < now() - interval '2 days'
+    returning *
+  loop
+    insert into pending_emails (kind, to_email, payload)
+    select 'hay_fulfil_reminder', c.email, hay_order_payload(o)
+      from contractors c where c.id = o.contractor_id and coalesce(trim(c.email), '') <> '';
+    v_reminded := v_reminded + 1;
+  end loop;
+
+  for r in
+    select id from hay_orders
+     where status = 'fulfilled'
+       and fulfilled_at < now() - make_interval(days => app_config_num('hay_confirm_days', 3)::int)
+  loop
+    perform hay_confirm(r.id, 'auto');
+    v_confirmed := v_confirmed + 1;
+  end loop;
+
+  -- Regular orders: a pay link a few days before each is due, priced now.
+  -- A cycle left unpaid a week past its date is skipped, so a customer who
+  -- forgot one isn't chased for it forever.
+  update hay_schedules
+     set next_due = next_due + every_weeks * 7, updated_at = now()
+   where status = 'active' and next_due < current_date - 7;
+
+  for hs in
+    select * from hay_schedules
+     where status = 'active'
+       and next_due <= current_date + 3
+       and reminded_for is distinct from next_due
+     for update skip locked
+  loop
+    v_price := hay_price(hs.listing_id, hs.bales, hs.fulfilment, hs.lat, hs.lng);
+    insert into pending_emails (kind, to_email, payload)
+    values ('hay_repeat_due', hs.customer_email, jsonb_build_object(
+      'schedule_id', hs.id,
+      'schedule_token', hs.token,
+      'customer_name', hs.customer_name,
+      'customer_phone', hs.customer_phone,
+      'sms_ok', hs.sms_ok,
+      'bales', hs.bales,
+      'forage', v_price->>'forage',
+      'bale_size', v_price->>'bale_size',
+      'fulfilment', hs.fulfilment,
+      'next_due', hs.next_due,
+      'every_weeks', hs.every_weeks,
+      'available', (v_price->>'ok')::boolean,
+      'reason', v_price->>'reason',
+      'total_pence', (v_price->>'total_pence')::int)
+      || coalesce((select jsonb_build_object('forage', l.forage, 'bale_size', l.bale_size)
+                     from hay_listings l where l.id = hs.listing_id), '{}'::jsonb));
+    update hay_schedules set reminded_for = hs.next_due where id = hs.id;
+    v_repeats := v_repeats + 1;
+  end loop;
+
+  return jsonb_build_object('voided', v_void, 'reminded', v_reminded, 'confirmed', v_confirmed, 'repeat_links', v_repeats);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hay_near_misses(p_lat numeric, p_lng numeric, p_forage text, p_bale_size text, p_bales integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with near as (
+    select l.stock_bales, s.delivers, s.delivery_min_bales, s.delivery_radius_miles, s.collect,
+           hay_road_miles(s.yard_lat, s.yard_lng, p_lat, p_lng) as miles
+      from hay_listings l
+      join hay_suppliers s on s.contractor_id = l.contractor_id
+      join contractors c on c.id = l.contractor_id
+     where l.active and not s.paused and c.status = 'approved'
+       and l.forage = p_forage and l.bale_size = p_bale_size
+       and p_lat is not null and p_lng is not null
+  ), reach as (
+    select * from near
+     where (delivers and miles <= delivery_radius_miles)
+        or (collect and miles <= app_config_num('hay_collect_max_miles', 60))
+  )
+  select jsonb_build_object(
+    'short_of_stock', (select count(*) from reach where stock_bales < p_bales),
+    -- Has plenty, but only delivers bigger loads than this.
+    'stocked_min', (select min(delivery_min_bales) from reach where delivers and miles <= delivery_radius_miles
+                      and delivery_min_bales > p_bales and stock_bales >= delivery_min_bales),
+    'max_stock', (select max(stock_bales) from reach),
+    'below_min', (select count(*) from reach where stock_bales >= p_bales and delivers
+                    and miles <= delivery_radius_miles and p_bales < delivery_min_bales and not collect),
+    'smallest_min', (select min(delivery_min_bales) from reach where delivers and miles <= delivery_radius_miles));
+$function$;
+
 do $$
 declare f text;
 begin
   foreach f in array array[
     'hay_split_candidates(numeric, numeric, text, text, text)',
+    'hay_split_price(jsonb, text, numeric, numeric)',
     'hay_place_split(jsonb, text, numeric, numeric, text, integer, text, text, text, text, text)',
     'hay_void_group(uuid)',
     'hay_mark_group_paid(text, text)'] loop

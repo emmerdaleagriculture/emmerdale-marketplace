@@ -83,12 +83,17 @@ export default async function HayBuyPage({ searchParams }: Props) {
   // Nobody in reach has the lot: can two to four of them make it up, in one
   // order (user, 2026-12-24)?
   const short = exact === 0 && !askedFailed;
-  const [hint, ...mixes] = await Promise.all([
-    short ? nearMissHint(q) : null,
+  const [near, ...mixes] = await Promise.all([
+    short ? nearMisses(q) : null,
     short ? loadSplit(admin, q, 'delivery') : null,
     short ? loadSplit(admin, q, 'collect') : null,
   ]);
   const splits = mixes.filter((m): m is SplitOffer => m != null);
+  // Someone does have plenty, but only delivers bigger loads than this.
+  const minimum = near?.stockedMin
+    ? `One supplier in reach could do it all, but only delivers ${near.stockedMin} bales or more.`
+    : null;
+  const hint = near?.hint ?? minimum;
   // The price break just above their number, per offer, priced all in.
   const upsells = await Promise.all(
     list.map((o) =>
@@ -152,8 +157,8 @@ export default async function HayBuyPage({ searchParams }: Props) {
       {splits.length > 0 && (
         <>
           <div className={h.notice}>
-            No single supplier in reach has {q.bales}, so we’ll make up your order from several. You pay once, and we
-            pass each supplier their part.
+            {minimum ?? `No single supplier in reach has ${q.bales}.`} We can make up your order from several. You pay
+            once, and we pass each supplier their part.
           </div>
           <div className={h.offers}>
             {splits.map((s) => (
@@ -293,7 +298,7 @@ function SplitCard({ q, split }: { q: HayQuery; split: SplitOffer }) {
 }
 
 /** What would make the asked-for size work: fewer bales, or enough to deliver. */
-async function nearMissHint(q: HayQuery): Promise<string | null> {
+async function nearMisses(q: HayQuery): Promise<{ hint: string | null; stockedMin: number | null }> {
   const admin = createServiceRoleClient();
   const { data } = await admin.rpc('hay_near_misses', {
     p_lat: q.lat,
@@ -302,12 +307,13 @@ async function nearMissHint(q: HayQuery): Promise<string | null> {
     p_bale_size: q.size,
     p_bales: q.bales,
   });
-  const near = (data ?? {}) as { short_of_stock?: number; max_stock?: number | null; smallest_min?: number | null };
-  return near.max_stock != null && near.max_stock > 0 && near.max_stock < q.bales
+  const near = (data ?? {}) as { short_of_stock?: number; max_stock?: number | null; smallest_min?: number | null; stocked_min?: number | null };
+  const hint = near.max_stock != null && near.max_stock > 0 && near.max_stock < q.bales
       ? `A supplier in reach has ${near.max_stock}. Search for that many, or ask below for the full ${q.bales}.`
       : near.smallest_min != null && near.smallest_min > q.bales
         ? `A supplier in reach delivers from ${near.smallest_min} bales.`
         : null;
+  return { hint, stockedMin: near.stocked_min ?? null };
 }
 
 function NothingNear({ q, hint }: { q: HayQuery; hint: string | null }) {

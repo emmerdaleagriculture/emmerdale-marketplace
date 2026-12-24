@@ -17,8 +17,8 @@ export type PricedShare = {
 export type SplitOffer = { way: 'delivery' | 'collect'; shares: PricedShare[]; totalPence: number; key: string };
 
 /**
- * The order made up from several suppliers, priced share by share by
- * hay_price. Null when it can't be done or a lookup failed: the customer
+ * The order made up from several suppliers, priced by
+ * hay_split_price. Null when it can't be done or a lookup failed: the customer
  * then sees the shop as it is without it.
  */
 export async function loadSplit(
@@ -41,6 +41,7 @@ export async function loadSplit(
   const plan = planSplit(
     found.map((c) => ({
       listingId: c.listing_id,
+      supplierId: c.contractor_id,
       stock: c.stock_bales,
       pricePence: c.price_pence,
       discounts: (Array.isArray(c.discounts) ? c.discounts : []) as DiscountTier[],
@@ -51,33 +52,39 @@ export async function loadSplit(
   );
   if (!plan) return null;
 
-  const shares = await Promise.all(
-    plan.map(async (s): Promise<PricedShare | null> => {
-      const { data: priced } = await admin.rpc('hay_price', {
-        p_listing_id: s.listingId,
-        p_bales: s.bales,
-        p_fulfilment: way,
-        p_lat: q.lat,
-        p_lng: q.lng,
-      });
-      const p = priced as {
-        ok: boolean; miles: number | null; unit_price_pence: number; goods_pence: number;
-        delivery_pence: number; fee_pence: number; total_pence: number;
-      } | null;
-      if (!p?.ok) return null;
-      return {
-        ...s,
-        yardPlace: found.find((c) => c.listing_id === s.listingId)?.yard_place ?? null,
-        miles: p.miles,
-        unitPricePence: p.unit_price_pence,
-        goodsPence: p.goods_pence,
-        deliveryPence: p.delivery_pence,
-        feePence: p.fee_pence,
-        totalPence: p.total_pence,
-      };
-    }),
-  );
-  if (shares.some((s) => !s)) return null;
-  const ok = shares as PricedShare[];
-  return { way, shares: ok, totalPence: ok.reduce((n, s) => n + s.totalPence, 0), key: splitKey(plan) };
+  const { data: priced, error: priceError } = await admin.rpc('hay_split_price', {
+    p_parts: plan.map((s) => ({ listing_id: s.listingId, bales: s.bales })),
+    p_fulfilment: way,
+    p_lat: q.lat,
+    p_lng: q.lng,
+  });
+  if (priceError) console.error('[hay] hay_split_price failed:', priceError);
+  const p = priced as
+    | {
+        ok: true;
+        total_pence: number;
+        shares: {
+          listing_id: string; bales: number; miles: number | null; unit_price_pence: number;
+          goods_pence: number; delivery_pence: number; fee_pence: number; total_pence: number;
+        }[];
+      }
+    | { ok: false }
+    | null;
+  if (!p?.ok) return null;
+  return {
+    way,
+    totalPence: p.total_pence,
+    key: splitKey(plan),
+    shares: p.shares.map((s) => ({
+      listingId: s.listing_id,
+      bales: s.bales,
+      yardPlace: found.find((c) => c.listing_id === s.listing_id)?.yard_place ?? null,
+      miles: s.miles,
+      unitPricePence: s.unit_price_pence,
+      goodsPence: s.goods_pence,
+      deliveryPence: s.delivery_pence,
+      feePence: s.fee_pence,
+      totalPence: s.total_pence,
+    })),
+  };
 }

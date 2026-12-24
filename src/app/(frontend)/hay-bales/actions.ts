@@ -8,6 +8,7 @@ import { resolveCounty, storedPostcode } from '@/lib/postcodes';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, isBaleSize, isForage, MAX_ORDER_BALES, orderRef } from '@/lib/hay/catalog';
+import { hayQueryString } from '@/lib/hay/search.server';
 import { loadSplit } from '@/lib/hay/split.server';
 import type { FormState } from '@/lib/form';
 import type { Database } from '@/lib/database.types';
@@ -17,7 +18,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Unpaid orders one address can hold at once: each reserves stock. */
 const MAX_PENDING_PER_EMAIL = 3;
 
-export type OrderState = FormState & { url?: string; total?: number };
+/** `next`: where the app goes when its payment sheet closes. */
+export type OrderState = FormState & { url?: string; total?: number; next?: string };
 
 const REFUSED: Record<string, string> = {
   gone: 'Those bales are no longer for sale. Go back and pick another.',
@@ -159,7 +161,7 @@ export async function placeSplitOrderAction(_prev: OrderState, fd: FormData): Pr
   }
   if (!res.ok) return refusal(res);
 
-  return openCheckout({
+  const opened = await openCheckout({
     what: balesPhrase(bales, size, forage),
     way,
     description: `From ${split.shares.length} suppliers. Bales, ${way === 'delivery' ? 'delivery, ' : ''}service and card charges included`,
@@ -178,6 +180,43 @@ export async function placeSplitOrderAction(_prev: OrderState, fd: FormData): Pr
       await admin.rpc('hay_void_group', { p_group_id: res.group_id });
     },
   });
+  // Not back to this page: with their own bales reserved, it would say the
+  // mix is no longer there.
+  return opened.url ? { ...opened, next: `/hay-bales/orders/split/${res.token}` } : opened;
+}
+
+/**
+ * Change an unpaid order from several suppliers: close its payment link, put
+ * the bales back and return to the search. The link goes first; if Stripe
+ * won't close it the customer has just paid, and nothing is given back.
+ */
+export async function restartSplitAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const token = String(fd.get('token') ?? '');
+  if (!/^[0-9a-f]{36}$/.test(token)) return { error: 'This link is no longer valid.' };
+  const admin = createServiceRoleClient();
+  const { data: g } = await admin.from('hay_order_groups').select('id, bales, stripe_session_id').eq('token', token).maybeSingle();
+  if (!g) return { error: 'This link is no longer valid.' };
+  const { data: share } = await admin
+    .from('hay_orders')
+    .select('postcode, forage, bale_size')
+    .eq('group_id', g.id)
+    .eq('status', 'pending')
+    .limit(1)
+    .maybeSingle();
+  if (!share || !isForage(share.forage) || !isBaleSize(share.bale_size)) {
+    return { error: 'This order isn’t waiting for payment any more. Refresh the page.' };
+  }
+  if (g.stripe_session_id) {
+    try {
+      await getStripe().checkout.sessions.expire(g.stripe_session_id);
+    } catch (err) {
+      console.error('[hay] could not close the payment link:', err);
+      return { error: 'We couldn’t cancel this one: it may have just been paid. Refresh the page to check.' };
+    }
+  }
+  const { error } = await admin.rpc('hay_void_group', { p_group_id: g.id });
+  if (error) return { error: 'Something went wrong. Please try again.' };
+  redirect(`/hay-bales/buy?${hayQueryString({ postcode: share.postcode, forage: share.forage, size: share.bale_size, bales: g.bales })}`);
 }
 
 function refusal(res: { reason: string; total_pence?: number }): OrderState {

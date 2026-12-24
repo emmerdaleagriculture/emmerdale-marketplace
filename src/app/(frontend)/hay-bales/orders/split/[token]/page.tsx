@@ -7,6 +7,8 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { balesPhrase, CUSTOMER_STATUS, orderRef, type HayOrderStatus } from '@/lib/hay/catalog';
 import { PHONE_DISPLAY } from '@/lib/site';
+import { getStripe } from '@/lib/stripe';
+import { PendingSplit } from './PendingSplit';
 import f from '@/components/forms/forms.module.css';
 import a from '../../../../auth.module.css';
 import h from '@/components/hay/hay.module.css';
@@ -46,6 +48,13 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
   const pending = shares.every((s) => s.status === 'pending');
   const lapsed = shares.every((s) => s.status === 'void');
   const live = !pending && !lapsed;
+  // Unpaid as far as we know: Stripe can be a few seconds ahead of its
+  // webhook, so ask it before telling someone who has paid that they haven't.
+  const session = pending && g.stripe_session_id ? await checkoutSession(g.stripe_session_id) : null;
+  const justPaid = pending && (sp.paid === '1' || session?.status === 'complete');
+  const payUrl = !justPaid && session?.status === 'open' ? session.url : null;
+  const waiting = shares.filter((s) => s.status === 'paid').length;
+  const refunded = shares.filter((s) => s.status === 'refunded').reduce((n, s) => n + s.total_pence, 0);
 
   return (
     <div className={a.wrap}>
@@ -56,17 +65,17 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
           <h1 className={a.title}>
             {what[0].toUpperCase() + what.slice(1)}, <em>from {shares.length} suppliers</em>
           </h1>
-          {pending && sp.paid === '1' && (
+          {justPaid && (
             <div className={h.good}>
               Thanks, your payment has gone through. We’re passing your order to the suppliers now; refresh in a moment
               to see their details. Your receipt is on its way to {first.customer_email}.
             </div>
           )}
-          {pending && sp.paid !== '1' && (
+          {pending && !justPaid && (
             <div className={h.notice}>
               This order hasn’t been paid{sp.cancelled === '1' ? ': you left the payment page' : ''}. Nothing has been
-              charged. The bales are held for you for half an hour; <Link href="/hay-bales">start again</Link> if the
-              time runs out.
+              charged. The bales are held for you for half an hour.
+              <PendingSplit token={token} payUrl={payUrl} payLabel={`Pay ${formatGBP(g.total_pence)}`} />
             </div>
           )}
           {lapsed && (
@@ -85,9 +94,10 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
           )}
           {live && (
             <p className={h.small}>
-              {first.fulfilment === 'delivery'
-                ? 'Each supplier has your number and address and will be in touch to arrange their own delivery.'
-                : 'Ring each supplier to arrange a time to collect.'}{' '}
+              {waiting > 0 &&
+                (first.fulfilment === 'delivery'
+                  ? 'Suppliers still to deliver have your number and address and will be in touch. '
+                  : 'Ring each supplier you haven’t collected from yet to arrange a time. ')}
               Open a part to say it has arrived, or to tell us something’s wrong.
             </p>
           )}
@@ -101,7 +111,7 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
                   <p className={h.meta}>
                     {orderRef(s.id)} · {CUSTOMER_STATUS[s.status as HayOrderStatus]} · {formatGBP(s.total_pence)}
                   </p>
-                  {live && s.contractors?.phone && (
+                  {live && s.status !== 'refunded' && s.contractors?.phone && (
                     <p className={h.meta}>
                       <a href={`tel:${s.contractors.phone.replace(/\s/g, '')}`}>{s.contractors.phone}</a>
                     </p>
@@ -120,6 +130,7 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
           <p>
             <strong>
               {live ? 'Paid' : 'Total'}: {formatGBP(g.total_pence)}
+              {refunded > 0 && <> · refunded: {formatGBP(refunded)}</>}
             </strong>
           </p>
           <p className={h.small}>
@@ -130,4 +141,13 @@ export default async function HaySplitOrderPage({ params, searchParams }: Props)
       <SiteFooter />
     </div>
   );
+}
+
+async function checkoutSession(id: string) {
+  try {
+    return await getStripe().checkout.sessions.retrieve(id);
+  } catch (err) {
+    console.error('[hay] could not read the payment link:', err);
+    return null;
+  }
 }

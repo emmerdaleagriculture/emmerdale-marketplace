@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { planSplit, splitKey, type SplitCandidate } from './split';
 
 const c = (listingId: string, stock: number, pricePence: number, o: Partial<SplitCandidate> = {}): SplitCandidate => ({
-  listingId, stock, pricePence, discounts: [], min: 1, deliveryPence: 0, ...o,
+  listingId, supplierId: listingId, stock, pricePence, discounts: [], min: 1, deliveryPence: 0, ...o,
 });
 const by = (s: ReturnType<typeof planSplit>) => s && Object.fromEntries(s.map((x) => [x.listingId, x.bales]));
 
@@ -19,6 +19,15 @@ describe('planSplit', () => {
   });
   it('gives everyone at least their minimum', () => {
     expect(by(planSplit([c('a', 45, 500), c('b', 40, 700, { min: 20 })], 50))).toEqual({ a: 30, b: 20 });
+  });
+  it('fills the supplier whose bulk price wins, not the lowest list price', () => {
+    const b = c('b', 40, 550, { discounts: [{ min_bales: 20, price_pence: 300 }] });
+    expect(by(planSplit([c('a', 40, 500), b], 50))).toEqual({ b: 40, a: 10 });
+  });
+  it('takes one listing from a supplier, the better one', () => {
+    const s = { supplierId: 's' };
+    expect(by(planSplit([c('dear', 45, 800, s), c('cheap', 40, 500, s), c('x', 20, 600)], 50))).toEqual({ cheap: 40, x: 10 });
+    expect(planSplit([c('p', 30, 500, s), c('q', 30, 500, s)], 50)).toBeNull();
   });
   it('goes up to four suppliers and no further', () => {
     const ten = (n: number) => Array.from({ length: n }, (_, i) => c(`s${i}`, 10, 500));
