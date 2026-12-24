@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <Breadcrumb tone="light" items={[{ label: 'Privacy policy' }]} />
           <h1>Privacy policy</h1>
           <p className={l.updated}>
-            <strong>Version 2.4, 9 December 2026</strong>
+            <strong>Version 2.5, 24 December 2026</strong>
           </p>
 
           <h2>Who we are</h2>
@@ -168,8 +168,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             Customers do not see your business name until they have accepted your price. After
-            that they see your business name and any messages you send. Customer details you
-            receive are covered by clause 7 of the{' '}
+            that they see your business name, contact name, phone number and email address, so
+            you can arrange the work with each other, and any messages you send. Customer
+            details you receive are covered by clause 7 of the{' '}
             <Link href="/terms">contractor terms</Link>.
           </p>
 

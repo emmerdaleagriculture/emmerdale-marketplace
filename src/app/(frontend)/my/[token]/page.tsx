@@ -3,6 +3,7 @@ import { ContractorAvatar } from '@/components/ContractorAvatar';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
+  getAwardedContractorContact,
   getClientQuoteById,
   getClientQuotes,
   getCompositeWeight, getDepositRate,
@@ -103,6 +104,7 @@ export default async function ClientPortalPage({
     allThreads,
     visits,
     quotePasses,
+    contractorContact,
   ] = await Promise.all([
     // Who's looking. Signed in and the job unclaimed is the one moment an
     // account can start, because holding this link is the only proof there
@@ -151,6 +153,11 @@ export default async function ClientPortalPage({
     getClientThreads(js.id, true),
     getSubmissionVisits(js.id),
     needQuotes ? getQuotePasses(js.id) : Promise.resolve({ live: [], all: [] }),
+    // From booking until sign-off, while there is something to arrange.
+    ['awarded', 'contacted', 'scheduled', 'in_progress', 'variation_pending', 'completed_by_contractor'].includes(js.status) &&
+    js.awarded_contractor_id
+      ? getAwardedContractorContact(js.awarded_contractor_id)
+      : Promise.resolve(null),
   ]);
   // Prices passed on, and prices that came after a pass on the same
   // contractor's earlier one — those are shown as new.
@@ -418,6 +425,39 @@ export default async function ClientPortalPage({
               ) : (
                 <p>They&rsquo;ll be in touch within 24 hours to arrange it.</p>
               )}
+            </div>
+          )}
+
+          {contractorContact && (
+            <div className={m.contactPanel}>
+              <h2>Your contractor&rsquo;s details</h2>
+              <dl>
+                <dt>Business</dt>
+                <dd>{contractorContact.business_name}</dd>
+                {contractorContact.contact_name &&
+                  contractorContact.contact_name !== contractorContact.business_name && (
+                    <>
+                      <dt>Name</dt>
+                      <dd>{contractorContact.contact_name}</dd>
+                    </>
+                  )}
+                {contractorContact.phone && (
+                  <>
+                    <dt>Phone</dt>
+                    <dd>
+                      <a href={`tel:${contractorContact.phone.replace(/\s/g, '')}`}>{contractorContact.phone}</a>
+                    </dd>
+                  </>
+                )}
+                {contractorContact.email && (
+                  <>
+                    <dt>Email</dt>
+                    <dd>
+                      <a href={`mailto:${contractorContact.email}`}>{contractorContact.email}</a>
+                    </dd>
+                  </>
+                )}
+              </dl>
             </div>
           )}
 

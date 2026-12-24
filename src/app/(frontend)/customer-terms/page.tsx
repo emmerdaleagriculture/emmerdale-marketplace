@@ -40,7 +40,7 @@ export default function CustomerTermsPage() {
             as Emmerdale Agriculture at emmerdaleagriculture.com (<strong>we</strong>,{' '}
             <strong>us</strong>, <strong>Emmerdale Agriculture</strong>).
             <br />
-            <strong>Version 2.6, 17 November 2026</strong>
+            <strong>Version 2.7, 24 December 2026</strong>
           </p>
 
           <p>
@@ -144,7 +144,7 @@ export default function CustomerTermsPage() {
           <ol type="a">
             <li>
               We assign a Contractor and tell you who they are (business name, and the name of
-              the person attending).
+              the person attending), with their phone number and email address.
             </li>
             <li>
               The Contractor will <strong>contact you within 24 hours</strong> to agree a date
