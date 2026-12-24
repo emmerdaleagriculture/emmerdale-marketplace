@@ -22,6 +22,14 @@ export const BALE_SIZES = [
 ] as const;
 
 export type Forage = (typeof FORAGES)[number]['value'];
+
+/**
+ * What the shop also shows, at the bottom, when nothing else will do: someone
+ * short of hay may well feed haylage instead (user, 2026-12-24).
+ */
+export const FORAGE_SUBSTITUTES: Partial<Record<Forage, Forage[]>> = {
+  hay: ['haylage', 'wrapped_haylage'],
+};
 export type BaleSize = (typeof BALE_SIZES)[number]['value'];
 export type Fulfilment = 'delivery' | 'collect';
 

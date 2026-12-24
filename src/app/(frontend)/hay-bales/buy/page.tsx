@@ -9,7 +9,7 @@ import { HaySearch } from '@/components/hay/HaySearch';
 import { PageTracker, TrackStep } from '@/components/PageTracker';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
-import { BALE_SIZES, balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
+import { BALE_SIZES, FORAGE_SUBSTITUTES, balesPhrase, forageLabel, sizeLabel } from '@/lib/hay/catalog';
 import { upsellFor } from '@/lib/hay/upsell.server';
 import { hayQueryString, readHayQuery, type HayQuery } from '@/lib/hay/search.server';
 import f from '@/components/forms/forms.module.css';
@@ -29,7 +29,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  * customer's postcode. The size they asked for comes first, cheapest first;
  * then the same forage in every other size in reach, so a customer who
  * picked the wrong size (or wasn't sure) still sees what they could buy
- * (user, 2026-12-24). With nothing to buy in any size, the customer falls
+ * (user, 2026-12-24). Last, for hay, haylage in every size: someone short
+ * of hay may use it instead (FORAGE_SUBSTITUTES). With nothing to buy, the customer falls
  * through to the enquiry, pre-filled, which is the old hay route.
  */
 export default async function HayBuyPage({ searchParams }: Props) {
@@ -48,25 +49,30 @@ export default async function HayBuyPage({ searchParams }: Props) {
 
   const q = read.q;
   const admin = createServiceRoleClient();
-  // One search per size, together: the asked-for size first, the rest in
-  // the catalogue's order. Each offer carries its size, for its label and
-  // its Buy link.
+  // One search per forage and size, together: the asked-for size first, the
+  // rest in the catalogue's order, then the same again for each substitute
+  // forage. Each offer carries its forage and size, for its label and its
+  // Buy link.
   const sizes = [q.size, ...BALE_SIZES.map((b) => b.value).filter((v) => v !== q.size)];
-  const bySize = await Promise.all(
-    sizes.map(async (size) => {
-      const { data, error } = await admin.rpc('hay_offers', {
-        p_lat: q.lat,
-        p_lng: q.lng,
-        p_forage: q.forage,
-        p_bale_size: size,
-        p_bales: q.bales,
-      });
-      if (error) console.error('[hay] hay_offers failed:', size, error);
-      return (data ?? []).map((o) => ({ ...o, size }));
-    }),
+  const forages = [q.forage, ...(FORAGE_SUBSTITUTES[q.forage] ?? [])];
+  const groups = await Promise.all(
+    forages.flatMap((forage) =>
+      sizes.map(async (size) => {
+        const { data, error } = await admin.rpc('hay_offers', {
+          p_lat: q.lat,
+          p_lng: q.lng,
+          p_forage: forage,
+          p_bale_size: size,
+          p_bales: q.bales,
+        });
+        if (error) console.error('[hay] hay_offers failed:', forage, size, error);
+        return (data ?? []).map((o) => ({ ...o, forage, size }));
+      }),
+    ),
   );
-  const list = bySize.flat();
-  const exact = bySize[0].length;
+  const list = groups.flat();
+  const exact = groups[0].length;
+  const sameForage = list.filter((o) => o.forage === q.forage).length;
   // The price break just above their number, per offer, priced all in.
   const upsells = await Promise.all(
     list.map((o) =>
@@ -100,9 +106,13 @@ export default async function HayBuyPage({ searchParams }: Props) {
           <>
             {exact} way{exact === 1 ? '' : 's'} to get {what}
           </>
-        ) : list.length > 0 ? (
+        ) : sameForage > 0 ? (
           <>
             No {sizeLabel(q.size).toLowerCase()} bales listed near {q.postcode}, but other {forage} is
+          </>
+        ) : list.length > 0 ? (
+          <>
+            No {forage} listed near {q.postcode}, but {forageLabel(list[0].forage).toLowerCase()} is
           </>
         ) : (
           // Not "nobody near has": the notice below sends the order to the
@@ -115,7 +125,8 @@ export default async function HayBuyPage({ searchParams }: Props) {
       {/* search:offers = something to buy, in any size; `asked … = n` counts
           the size asked for only, so the misses on /admin/hay stay misses. */}
       <TrackStep label={list.length > 0 ? 'search:offers' : 'search:none'} />
-      {list.length > 0 && exact === 0 && <TrackStep label="search:other_sizes_only" />}
+      {exact === 0 && sameForage > 0 && <TrackStep label="search:other_sizes_only" />}
+      {sameForage === 0 && list.length > 0 && <TrackStep label="search:substitute_only" />}
       <TrackStep label={`asked ${asked} = ${exact}`} />
 
       {list.length > 0 ? (
@@ -123,12 +134,18 @@ export default async function HayBuyPage({ searchParams }: Props) {
           <div className={h.offers}>
             {list.map((o, i) => {
               const up = upsells[i];
-              const oq = { ...q, size: o.size };
+              const oq = { ...q, forage: o.forage, size: o.size };
+              const prev = list[i - 1];
+              const newGroup = !prev || prev.forage !== o.forage || prev.size !== o.size;
+              const asAsked = o.forage === q.forage && o.size === q.size;
+              const oForage = forageLabel(o.forage).toLowerCase();
               return (
-                <Fragment key={`${o.listing_id}-${o.fulfilment}`}>
-                {o.size !== q.size && (i === 0 || list[i - 1].size !== o.size) && (
+                <Fragment key={`${o.forage}-${o.listing_id}-${o.fulfilment}`}>
+                {newGroup && !asAsked && (
                   <div className={a.groupTitle} style={{ marginTop: i === 0 ? 0 : 24 }}>
-                    {i === 0 ? 'Available near you' : 'Also near you'}: {sizeLabel(o.size)} bales
+                    {o.forage !== q.forage
+                      ? `If you can use ${oForage} instead: ${sizeLabel(o.size)} bales`
+                      : `${i === 0 ? 'Available near you' : 'Also near you'}: ${sizeLabel(o.size)} bales`}
                   </div>
                 )}
                 <div className={h.offer}>
@@ -137,7 +154,7 @@ export default async function HayBuyPage({ searchParams }: Props) {
                       <span className={`${h.tag} ${o.fulfilment === 'collect' ? h.tagCollect : ''}`}>
                         {o.fulfilment === 'delivery' ? 'Delivered' : 'You collect'}
                       </span>
-                      {sizeLabel(o.size)} {forage}
+                      {sizeLabel(o.size)} {oForage}
                       {o.yard_place ? ` from near ${o.yard_place}` : ''}
                     </p>
                     {o.description && <p style={{ margin: '6px 0 0' }}>{o.description}</p>}

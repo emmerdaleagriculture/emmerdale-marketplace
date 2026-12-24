@@ -45,6 +45,7 @@ export async function ShopVisits({ paidOrders }: { paidOrders: number }) {
     ['Searched', reached((l) => l === 'search:offers' || l === 'search:none')],
     ['Found something to buy', reached((l) => l === 'search:offers')],
     ['…only in another bale size', reached((l) => l === 'search:other_sizes_only')],
+    ['…only as a substitute (haylage for hay)', reached((l) => l === 'search:substitute_only')],
     ['Found nothing', reached((l) => l === 'search:none')],
     ['Bad postcode', reached((l) => l === 'search:bad_postcode')],
     ['Opened checkout', reached((l) => l === 'checkout:delivery' || l === 'checkout:collect')],
