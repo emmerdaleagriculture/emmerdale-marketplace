@@ -35,7 +35,7 @@ export const PROMISES: readonly (readonly [string, string])[] = [
 ];
 
 /** The trust ticker under the header. */
-export const TICKER: readonly string[] = ['Several prices to choose from', 'Vetted & insured operators'];
+export const TICKER: readonly string[] = ['Multiple quotes. More choice.', 'Trusted, vetted & insured operators.'];
 
 export const START_NOTE = 'Takes about a minute. No account needed.';
 export const NO_OBLIGATION = 'Free and no obligation: you’re not booking anything yet.';
