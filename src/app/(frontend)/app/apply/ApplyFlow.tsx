@@ -136,7 +136,7 @@ export function ApplyFlow({ services, contactName }: { services: ServiceOption[]
           <label className={s.consent}>
             <input type="checkbox" name="conduct" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>
-              I agree to the <Link href="/terms" target="_blank">contractor terms</Link> and Code of Conduct ({CONDUCT_VERSION}), including same-day before and after photos and never taking work off the platform.
+              I agree to the <Link href="/terms" target="_blank">contractor terms</Link> and Code of Conduct ({CONDUCT_VERSION}), including never taking work off the platform.
             </span>
           </label>
           {state.error && <p className={f.error} style={{ marginTop: 12 }}>{state.error}</p>}
