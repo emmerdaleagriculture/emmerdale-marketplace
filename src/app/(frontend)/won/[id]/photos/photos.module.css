@@ -17,10 +17,6 @@
   background: var(--app-line-soft);
   color: var(--ink-2);
 }
-.pillReq {
-  background: var(--danger-bg);
-  color: var(--error);
-}
 .pillOk {
   background: var(--jd-green-pale);
   color: var(--jd-green-dark);
@@ -67,9 +63,4 @@
   place-items: center;
   align-content: center;
   gap: 6px;
-}
-.addLocked {
-  border-color: var(--rule);
-  color: var(--app-off);
-  background: var(--cream);
 }

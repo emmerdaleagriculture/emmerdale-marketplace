@@ -259,8 +259,8 @@ export default async function WonJobsPage() {
                     <FirstContactButton submissionId={job.id} />
                   )}
                   {/* The app's diary row (PRD task 9): Directions, and Start
-                      job → the before-and-after photos, which is where the
-                      job is marked complete. The website keeps its button. */}
+                      job → the finish screen, which is where the job is
+                      marked complete (photos optional). The website keeps its button. */}
                   {job.id && ['awarded', 'contacted', 'scheduled', 'in_progress', 'completed_by_contractor'].includes(job.status ?? '') && (
                     <div data-app-only style={{ display: 'flex', gap: 10, marginTop: 12 }}>
                       {job.postcode && (
@@ -276,7 +276,7 @@ export default async function WonJobsPage() {
                       )}
                       {job.status === 'in_progress' || job.status === 'completed_by_contractor' ? (
                         <Link href={`/won/${job.id}/photos`} className={`${ui.btn} ${ui.btnPrimary}`} style={{ flex: 1, height: 48 }}>
-                          {job.status === 'in_progress' ? 'Photos & complete' : 'Photos'}
+                          {job.status === 'in_progress' ? 'Finish job' : 'Photos'}
                         </Link>
                       ) : (
                         <form action={startJobAction} style={{ flex: 1, display: 'contents' }}>

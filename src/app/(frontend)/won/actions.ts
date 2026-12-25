@@ -450,7 +450,7 @@ export async function reviseVisitPriceAction(_prev: FormState, formData: FormDat
 
 /**
  * "Start job" in the app (PRD task 9): the booked job moves to in_progress
- * and the before-and-after photo screen opens. awarded / contacted /
+ * and the finish screen opens (photos there are optional). awarded / contacted /
  * scheduled only; anything else is reported, not forced.
  */
 export async function startJobAction(formData: FormData): Promise<void> {

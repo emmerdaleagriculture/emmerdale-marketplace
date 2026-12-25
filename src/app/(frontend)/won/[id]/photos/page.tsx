@@ -7,12 +7,12 @@ import { formatDateTime } from '@/lib/time';
 import { WorkPhotos } from './WorkPhotos';
 import ui from '@/app/(frontend)/app/app-ui.module.css';
 
-export const metadata: Metadata = { title: 'Before and after photos', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Finish the job', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
 /**
- * On the job (PRD task 9): the before and after photos, and "Mark job
- * complete" once both are in. Reached from the Diary's "Start job". Works
+ * On the job (PRD task 9): "Mark job complete", with before and after photos
+ * if the contractor wants to add them. Reached from the Diary's "Start job". Works
  * on the website too; it is the contractor's own won job.
  */
 export default async function WorkPhotosPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,9 +37,10 @@ export default async function WorkPhotosPage({ params }: { params: Promise<{ id:
         {[job.contact_name, job.postcode, job.status === 'in_progress' ? 'in progress' : null].filter(Boolean).join(' · ')}
         {job.awarded_at ? ` · booked ${formatDateTime(job.awarded_at)}` : ''}
       </p>
-      <h1 className={ui.title}>Before and after photos</h1>
+      <h1 className={ui.title}>{done ? 'Job complete' : 'Finish the job'}</h1>
       <p style={{ color: 'var(--ink-2)', fontSize: 15, lineHeight: 1.5, marginTop: -8 }}>
-        The customer sees these when they sign off. That&rsquo;s what releases your payment.
+        Mark the job complete when you&rsquo;ve finished, and we&rsquo;ll ask the customer to sign it off.
+        Photos are optional; the customer sees any you add.
       </p>
       <WorkPhotos submissionId={id} photos={photos} done={done} />
     </main>
