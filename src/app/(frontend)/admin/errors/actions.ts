@@ -34,10 +34,13 @@ export async function resolveSentryAction(formData: FormData): Promise<void> {
 export async function ackErrorAction(formData: FormData): Promise<void> {
   const by = await admin();
   const section = String(formData.get('section') ?? '');
-  const key = String(formData.get('key') ?? '').slice(0, 500);
-  if (!['refusal', 'email', 'payment'].includes(section) || !key) back('Nothing to clear.');
+  // One line on the page can stand for several rows: every kind of email that
+  // failed for the same reason.
+  const keys = [...new Set(formData.getAll('key').map((k) => String(k).slice(0, 500)).filter(Boolean))].slice(0, 200);
+  if (!['refusal', 'email', 'payment'].includes(section) || !keys.length) back('Nothing to clear.');
+  const acked_at = new Date().toISOString();
   const { error } = await createServiceRoleClient()
     .from('admin_error_acks')
-    .upsert({ section, key, acked_at: new Date().toISOString(), acked_by: by }, { onConflict: 'section,key' });
+    .upsert(keys.map((key) => ({ section, key, acked_at, acked_by: by })), { onConflict: 'section,key' });
   back(error ? `Could not clear: ${error.message}` : 'Cleared. It comes back if it happens again.');
 }
