@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { UK_COUNTY_NAMES, coverageBinsInUse } from '@/lib/coverage';
-import { HAY_COVERAGE_BINS } from '@/lib/hay/coverage';
+import { UK_COUNTY_NAMES } from '@/lib/coverage';
 import type { CountyRef } from '@/lib/verticals';
 import s from './home.module.css';
 
@@ -11,8 +10,8 @@ const MAP_H = 1357;
 
 /**
  * "Where we work" — contractor coverage and the hay shop's reach side by side,
- * with public labels (no per-county contractor numbers) and every covered
- * county linked to its paddock page.
+ * with every covered county linked to its paddock page. No key and no numbers:
+ * darker simply means more.
  *
  * The maps are the /coverage-map.svg and /hay-coverage-map.svg routes rather
  * than inline SVG: the path data is far too heavy for the landing page's HTML. Unoptimized
@@ -88,14 +87,12 @@ export function CoverageSection({
             title="Contractors"
             src="/coverage-map.svg"
             alt={`Map of the UK shaded by contractor coverage: ${coveredCount} of ${UK_COUNTY_NAMES.length} counties covered`}
-            legend={coverageBinsInUse(coverage).map((b) => ({ fill: b.fill, label: b.publicLabel }))}
           />
           {hayCount > 0 && (
             <CoverageMap
               title="Hay & straw"
               src="/hay-coverage-map.svg"
               alt={`Map of the UK shaded by hay, straw and haylage suppliers in reach: ${hayCount} of ${UK_COUNTY_NAMES.length} counties have one`}
-              legend={coverageBinsInUse(hayCoverage, HAY_COVERAGE_BINS)}
             />
           )}
         </div>
@@ -104,30 +101,20 @@ export function CoverageSection({
   );
 }
 
-/** One map with its own name above and key below. */
+/** One map with its name above. */
 function CoverageMap({
   title,
   src,
   alt,
-  legend,
 }: {
   title: string;
   src: string;
   alt: string;
-  legend: { fill: string; label: string }[];
 }) {
   return (
     <figure className={s.coverageFigure}>
       <figcaption>{title}</figcaption>
       <Image src={src} alt={alt} width={MAP_W} height={MAP_H} unoptimized className={s.coverageMap} />
-      <ul className={s.coverageLegend}>
-        {legend.map((b) => (
-          <li key={b.label}>
-            <span className={s.coverageSwatch} style={{ background: b.fill }} />
-            {b.label}
-          </li>
-        ))}
-      </ul>
     </figure>
   );
 }

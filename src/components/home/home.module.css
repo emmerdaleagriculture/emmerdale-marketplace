@@ -622,34 +622,6 @@
   /* The land reads as a shape on the tinted ground, not a cut-out. */
   filter: drop-shadow(0 1px 2px rgba(26, 43, 30, 0.12));
 }
-.coverageLegend {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.coverageLegend li {
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-@media (max-width: 480px) {
-  .coverageLegend {
-    font-size: 0.8125rem;
-  }
-}
-.coverageSwatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid rgba(26, 43, 30, 0.15);
-  flex: 0 0 auto;
-}
 .coverageList {
   margin-top: 18px;
   font-size: 0.9375rem;

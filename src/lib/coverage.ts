@@ -9,17 +9,18 @@ import { MAP_GREENS, MAP_NEUTRAL } from '@/lib/mapPalette';
  */
 
 // Sequential brand-green ramp: neutral for zero, light → dark.
-// `label` is for the admin; `publicLabel` keeps contractor counts private.
+// `label` is for the admin's key; the public map has none, which keeps
+// contractor counts private.
 // Even steps of 20, set 2026-12-25 when counties ran from 8 to 107: the old
 // scale topped out at 10, so all of Great Britain was one shade. If most of
 // the map goes dark again, widen the steps.
 export const COVERAGE_BINS = [
-  { min: 80, fill: MAP_GREENS[4], label: '80+ contractors', publicLabel: 'Excellent coverage' },
-  { min: 60, fill: MAP_GREENS[3], label: '60–79 contractors', publicLabel: 'Very strong coverage' },
-  { min: 40, fill: MAP_GREENS[2], label: '40–59 contractors', publicLabel: 'Strong coverage' },
-  { min: 20, fill: MAP_GREENS[1], label: '20–39 contractors', publicLabel: 'Good coverage' },
-  { min: 1, fill: MAP_GREENS[0], label: '1–19 contractors', publicLabel: 'Covered' },
-  { min: 0, fill: MAP_NEUTRAL, label: 'No coverage yet', publicLabel: 'Not covered yet' },
+  { min: 80, fill: MAP_GREENS[4], label: '80+ contractors' },
+  { min: 60, fill: MAP_GREENS[3], label: '60–79 contractors' },
+  { min: 40, fill: MAP_GREENS[2], label: '40–59 contractors' },
+  { min: 20, fill: MAP_GREENS[1], label: '20–39 contractors' },
+  { min: 1, fill: MAP_GREENS[0], label: '1–19 contractors' },
+  { min: 0, fill: MAP_NEUTRAL, label: 'No coverage yet' },
 ] as const;
 
 /** The admin jobs map: far smaller numbers than contractors, so its own scale. */
@@ -73,19 +74,6 @@ export function coverageShapes(
         : `${name}: ${n === 0 ? words.none : words.covered}`,
     };
   });
-}
-
-/**
- * The bins the map actually uses. A legend row for a shade that appears
- * nowhere on the map — "Not covered yet" once every county is covered — sends
- * the reader hunting for something that isn't there.
- */
-export function coverageBinsInUse<B extends MapBins = typeof COVERAGE_BINS>(
-  counts: Record<string, number>,
-  bins: B = COVERAGE_BINS as unknown as B,
-): B[number][] {
-  const fills = new Set(UK_COUNTY_NAMES.map((n) => coverageFill(counts[n] ?? 0, bins)));
-  return bins.filter((b) => fills.has(b.fill));
 }
 
 /** Alt/aria text for the whole map. */
