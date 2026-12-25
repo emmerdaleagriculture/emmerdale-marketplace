@@ -1,0 +1,116 @@
+/* The verdict: the one line to read if you read nothing else. */
+.verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--jd-green);
+  border-radius: 4px;
+  padding: 16px 18px;
+  margin: 18px 0 14px;
+}
+.verdictBad { border-left-color: #a02a2a; }
+.verdictBlind { border-left-color: #b7791f; }
+.verdictTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.verdictSub {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+.item {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: start;
+  padding: 14px 16px;
+  border-left: 4px solid transparent;
+}
+.item + .item { border-top: 1px solid var(--rule); }
+.critical { border-left-color: #a02a2a; }
+.warning { border-left-color: #b7791f; }
+.source {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 600;
+  padding-top: 3px;
+}
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.detail {
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.meta {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.actions a {
+  color: var(--jd-green);
+  font-weight: 600;
+}
+.button {
+  font: inherit;
+  font-size: 13px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.button:hover { border-color: var(--jd-green-dark); }
+.button:disabled { opacity: 0.55; cursor: default; }
+
+.folds { margin-top: 28px; }
+.groupName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 14px 0 6px;
+}
+
+@media (max-width: 620px) {
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+  .actions {
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .button { min-height: 40px; }
+}

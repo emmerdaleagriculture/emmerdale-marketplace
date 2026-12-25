@@ -1,225 +1,171 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { loadAdminErrors } from '@/lib/adminErrors';
+import { groupChecks, triage, type Item, type Source } from '@/lib/errorTriage';
 import { loadSentryIssues } from '@/lib/sentry/issues';
-import { latest as latestHeartbeat } from '@/lib/heartbeat/run';
+import { heartbeatStatus } from '@/lib/heartbeat/run';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { ackErrorAction, resolveSentryAction, runHeartbeatAction } from './actions';
-import { formatGBP } from '@/lib/sealedQuotes/money';
+import { SubmitButton } from './SubmitButton';
 import s from '../admin.module.css';
-import { AdminTable, Tile, Tiles, ago } from '../ui';
+import e from './errors.module.css';
+import { AdminTable, ago } from '../ui';
 
 export const metadata: Metadata = { title: 'Errors · Admin' };
 export const dynamic = 'force-dynamic';
+// Run checks now is a server action on this page: same allowance as the cron route.
+export const maxDuration = 120;
 
 /**
- * Everything that went wrong, from the two places it gets recorded.
+ * Is anything wrong, and what do I do about it.
  *
- * Sentry holds what threw — the crashes nobody was told about until it was
- * wired up. The database holds what did not throw: a customer refused at step
- * 1, an email that bounced after being accepted, a balance the worker gave up
- * on. Those are handled outcomes, working code and bad news, and they are the
- * ones that quietly cost money.
- *
- * Neither half is the whole picture, which is why they are on one page.
+ * Three places record trouble: Sentry (what threw), our own tables (what did
+ * not throw but still cost somebody: a refusal, a bounce, a failed payment)
+ * and the heartbeat (what has stopped working). This page is one list of what
+ * needs a look from all three, worst first. Whatever is fine is folded away.
+ * The sorting rules are in lib/errorTriage.ts.
  */
 
-/** A small inline button that posts one form. */
-function RowButton({ action, fields, label }: { action: (fd: FormData) => Promise<void>; fields: Record<string, string>; label: string }) {
+const SENTRY_LIMIT = 25;
+const SOURCE: Record<Source, string> = { check: 'Check', crash: 'Crash', payment: 'Payment', refusal: 'Turned away', email: 'Email' };
+
+function Row({ item, lastOk }: { item: Item; lastOk?: string | null }) {
+  const { action } = item;
+  const seen =
+    lastOk !== undefined
+      ? lastOk ? `last ok ${ago(lastOk)}` : 'not ok once in the last 14 days'
+      : [item.count ? `${item.count} ${item.count === 1 ? 'time' : 'times'}` : null, item.last ? `last ${ago(item.last)}` : null].filter(Boolean).join(', ');
   return (
-    <form action={action} style={{ display: 'inline' }}>
-      {Object.entries(fields).map(([k, v]) => (
-        <input key={k} type="hidden" name={k} value={v} />
-      ))}
-      <button type="submit" style={{ font: 'inherit', fontSize: 12, padding: '2px 8px', border: '1px solid #ccc', borderRadius: 6, background: 'transparent', cursor: 'pointer' }}>
-        {label}
-      </button>
-    </form>
+    <li className={`${e.item} ${item.severity === 'critical' ? e.critical : item.severity === 'warning' ? e.warning : ''}`}>
+      <div className={e.source}>{SOURCE[item.source]}</div>
+      <div>
+        <div className={e.title}>{item.title}</div>
+        {item.detail && <div className={e.detail}>{item.detail}</div>}
+        <div className={e.meta}>{[seen, item.meta].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div className={e.actions}>
+        {item.link && <Link href={item.link.href}>{item.link.label}</Link>}
+        {item.external && <a href={item.external.href} target="_blank" rel="noreferrer">{item.external.label}</a>}
+        {action?.type === 'resolve' && (
+          <form action={resolveSentryAction}>
+            <input type="hidden" name="id" value={action.id} />
+            <SubmitButton label="Resolve" busy="Resolving…" about={item.title} />
+          </form>
+        )}
+        {action?.type === 'ack' && (
+          <form action={ackErrorAction}>
+            <input type="hidden" name="section" value={action.section} />
+            {action.keys.map((k) => <input key={k} type="hidden" name="key" value={k} />)}
+            <SubmitButton label="Clear" busy="Clearing…" about={item.title} />
+          </form>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** One source's count. Muted at zero, red when not, a dash when it can't be read. */
+function Count({ value, label, bad }: { value: React.ReactNode; label: string; bad: boolean }) {
+  return (
+    <span className={`${s.attentionItem} ${bad ? s.attentionHot : ''}`}>
+      <strong>{value}</strong> {label}
+    </span>
   );
 }
 
 export default async function ErrorsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const { msg } = await searchParams;
-  const [raw, sentry, beats, acksQ] = await Promise.all([
-    loadAdminErrors(),
-    loadSentryIssues(),
-    latestHeartbeat(),
-    createServiceRoleClient().from('admin_error_acks').select('section, key, acked_at'),
+  const [db, sentry, heartbeat, acksQ] = await Promise.all([
+    // One unreadable source must not hide the others; triage reports it as blind.
+    loadAdminErrors().catch((err) => {
+      console.error('[admin/errors] could not read our tables:', err);
+      return null;
+    }),
+    loadSentryIssues(SENTRY_LIMIT),
+    heartbeatStatus(),
+    createServiceRoleClient().from('admin_error_acks').select('section, key, acked_at').order('acked_at', { ascending: false }).limit(1000),
   ]);
-  // Rows someone has cleared stay hidden until they happen again.
-  const acked = new Map((acksQ.data ?? []).map((a) => [`${a.section}|${a.key}`, a.acked_at]));
-  const live = (section: string, key: string, last: string | null) => {
-    const at = acked.get(`${section}|${key}`);
-    return !at || (last !== null && last > at);
-  };
-  const refusalKey = (r: { action: string; outcome: string; reason: string }) => `${r.action}|${r.outcome}|${r.reason}`;
-  const emailKey = (e: { kind: string; status: string; detail: string | null }) => `${e.kind}|${e.status}|${e.detail ?? ''}`;
-  const db = {
-    ...raw,
-    refusals: raw.refusals.filter((r) => live('refusal', refusalKey(r), r.last)),
-    emails: raw.emails.filter((e) => live('email', emailKey(e), e.last)),
-    payments: raw.payments.filter((p) => live('payment', String(p.id), p.last_attempt_at ?? null)),
-  };
-  const beatRows = [...beats.values()].sort((a, b) => Number(a.ok) - Number(b.ok) || a.check_name.localeCompare(b.check_name));
-  const failingBeats = beatRows.filter((b) => !b.ok).length;
-  const checkout = beatRows.filter((b) => b.check_name.startsWith('checkout: '));
-  const failingCheckout = checkout.filter((b) => !b.ok).length;
-
-  const sentryCount = sentry.configured && sentry.ok ? sentry.issues.length : null;
-  const refusalTotal = db.refusals.reduce((n, r) => n + r.count, 0);
-  const emailTotal = db.emails.reduce((n, e) => n + e.count, 0);
+  if (acksQ.error) console.error('[admin/errors] could not read cleared rows:', acksQ.error.message);
+  const t = triage({ db, sentry, sentryLimit: SENTRY_LIMIT, heartbeat, acks: acksQ.data ?? [] });
+  const { totals } = t;
+  const lastOk = new Map(heartbeat.checks.filter((c) => !c.ok).map((c) => [`check|${c.check_name}`, c.lastOk]));
+  const n = t.needsLook.length;
+  const crashes = totals.crashes === null ? '—' : `${totals.crashes}${totals.crashesCapped ? '+' : ''}`;
 
   return (
     <div>
       <h1 className={s.h1}>Errors</h1>
-      <p className={s.sub}>
-        What threw, from Sentry, and what didn&rsquo;t, from our own tables: the last{' '}
-        {db.days} days. A handled refusal is not a crash, but it is still someone who
-        did not get what they came for.{' '}
-        <Link href="/admin/reporting/journey?path=/start">The funnel is next door.</Link>
-      </p>
 
       {msg && <div className={s.empty} role="status">{msg}</div>}
 
-      <Tiles>
-        <Tile value={beatRows.length ? failingBeats : '—'} label="Heartbeat" hint={beatRows.length ? `failing of ${beatRows.length} checks` : 'not run yet'} />
-        <Tile warn={failingCheckout > 0} value={checkout.length ? failingCheckout || 'OK' : '—'} label="Checkout" hint={checkout.length ? `${failingCheckout ? 'failing of ' : ''}${checkout.length} checks` : 'not run yet'} />
-        <Tile value={sentryCount ?? '—'} label="Unhandled" hint={<>{sentry.configured ? 'open in Sentry, 14d' : 'Sentry not readable'}</>} />
-        <Tile value={refusalTotal} label="Turned away" hint="refused at /start" />
-        <Tile value={emailTotal} label="Email lost" hint="failed or bounced" />
-        <Tile value={db.payments.length} label="Payments" hint="with a recorded error" />
-      </Tiles>
-
-      <div className={s.sectionLabel}>
-        Heartbeat: every 15 minutes{' '}
-        <RowButton action={runHeartbeatAction} fields={{}} label="Run now" />
+      <div className={`${e.verdict} ${n ? e.verdictBad : t.blind.length ? e.verdictBlind : ''}`}>
+        <div>
+          <div className={e.verdictTitle}>
+            {n ? `${n} ${n === 1 ? 'thing needs' : 'things need'} a look` : t.blind.length ? 'Nothing found, but not everything could be checked' : 'Nothing needs a look'}
+          </div>
+          <div className={e.verdictSub}>
+            {heartbeat.at ? `Checks last ran ${ago(heartbeat.at)}. ` : ''}Crashes from the last 14 days, everything else from the last 30.
+          </div>
+        </div>
+        <form action={runHeartbeatAction}>
+          <SubmitButton label="Run checks now" busy="Running checks…" />
+        </form>
       </div>
-      {beatRows.length === 0 ? (
-        <div className={s.empty}>The heartbeat has not run yet. It runs every 15 minutes, or press Run now.</div>
-      ) : (
-        <AdminTable head={['Check', 'State', 'Detail', 'Checked', 'Last ok']}>
-          {beatRows.map((b) => (
-            <tr key={b.check_name}>
-              <td>{b.check_name}</td>
-              <td style={{ color: b.ok ? '#2f6b2f' : '#a02a2a', fontWeight: 600 }}>{b.ok ? 'ok' : 'failing'}</td>
-              <td>{b.detail ?? '—'}</td>
-              <td>{ago(b.checked_at)}</td>
-              <td>{b.ok ? '—' : b.lastOk ? ago(b.lastOk) : 'not in 3 days'}</td>
-            </tr>
-          ))}
-        </AdminTable>
+
+      {t.blind.map((b) => <p key={b} className={s.blocked}>{b}</p>)}
+      {totals.crashes === null && (
+        <p className={s.metricHint}>
+          <a href="https://emmerdale-agriculture-ltd.sentry.io/issues/" target="_blank" rel="noreferrer">Look in Sentry directly ↗</a>
+        </p>
       )}
 
-      <div className={s.sectionLabel}>Unhandled exceptions (Sentry)</div>
-      {!sentry.configured ? (
-        <div className={s.empty}>
-          <strong>Sentry is capturing errors, but this page cannot read them back.</strong>
-          <br />
-          Reporting works: the app sends to Sentry from the server, the browser and
-          the edge. Listing issues here needs <code>SENTRY_READ_TOKEN</code> set in
-          Vercel: a separate token from the one the build uses, because listing
-          issues needs the <code>event:read</code> scope and an organization token
-          cannot be given it. Until then this section is blank because it is blind,
-          not because nothing has happened: check{' '}
-          <a href="https://emmerdale-agriculture-ltd.sentry.io/issues/" target="_blank" rel="noreferrer">
-            Sentry directly
-          </a>
-          .
-        </div>
-      ) : !sentry.ok ? (
-        <div className={s.empty}>
-          Could not read Sentry: {sentry.error}. The app is still reporting to it. This
-          is the read path only.
-        </div>
-      ) : sentry.issues.length === 0 ? (
-        <div className={s.empty}>
-          No unresolved issues in the last 14 days. This one does mean nothing has
-          happened: the token is working.
-        </div>
-      ) : (
-        <AdminTable head={['Error', 'Where', 'Events', 'People', 'Last', '']}>
-          {sentry.issues.map((i) => (
-            <tr key={i.id}>
-              <td>
-                <Link href={`/admin/errors/${i.id}`}>{i.title}</Link>
-                {i.permalink && (
-                  <>
-                    {' '}
-                    <a href={i.permalink} target="_blank" rel="noreferrer" className={s.metricHint}>Sentry ↗</a>
-                  </>
-                )}
-                {i.value && <div className={s.metricHint}>{i.value}</div>}
-              </td>
-              <td><code>{i.culprit ?? '—'}</code></td>
-              <td>{i.count}</td>
-              <td>{i.userCount}</td>
-              <td>{ago(i.lastSeen)}</td>
-              <td><RowButton action={resolveSentryAction} fields={{ id: i.id }} label="Resolve" /></td>
-            </tr>
-          ))}
-        </AdminTable>
+      <div className={s.attention}>
+        <Count value={totals.checks ? totals.checksFailing : '—'} label={totals.checks ? `of ${totals.checks} checks failing` : 'checks'} bad={totals.checksFailing > 0} />
+        <Count value={crashes} label="crashes" bad={!!totals.crashes} />
+        <Count value={totals.payments ?? '—'} label="payments failed" bad={!!totals.payments} />
+        <Count value={totals.refused ?? '—'} label="turned away" bad={!!totals.refused} />
+        <Count value={totals.emails ?? '—'} label="emails lost" bad={!!totals.emails} />
+      </div>
+
+      {n > 0 && (
+        <>
+          <h2 className={s.sectionLabel}>Needs a look</h2>
+          <ul className={e.list}>
+            {t.needsLook.map((i) => <Row key={i.id} item={i} lastOk={lastOk.get(i.id)} />)}
+          </ul>
+          <p className={s.metricHint}>Clear hides a line until it happens again. A failing check goes by itself once it passes.</p>
+        </>
       )}
 
-      <div className={s.sectionLabel}>Turned away at /start</div>
-      {db.refusals.length === 0 ? (
-        <div className={s.empty}>Nobody was refused in the last {db.days} days.</div>
-      ) : (
-        <AdminTable head={['Step', 'Reason', 'Times', 'Last', '']}>
-          {db.refusals.map((r) => (
-            <tr key={`${r.action}-${r.outcome}-${r.reason}`}>
-              <td>{r.action === 'parse' ? 'Step 1' : 'Step 2'}</td>
-              <td style={{ color: r.outcome === 'fallback' ? '#8a6d1f' : '#a02a2a' }}>
-                <code>{r.reason}</code>
-                {r.outcome === 'fallback' && ' · let through'}
-              </td>
-              <td>{r.count}</td>
-              <td>{ago(r.last)}</td>
-              <td><RowButton action={ackErrorAction} fields={{ section: 'refusal', key: refusalKey(r) }} label="Clear" /></td>
-            </tr>
-          ))}
-        </AdminTable>
-      )}
-
-      <div className={s.sectionLabel}>Email that never arrived</div>
-      {db.emails.length === 0 ? (
-        <div className={s.empty}>Everything sent in the last {db.days} days was delivered.</div>
-      ) : (
-        <AdminTable head={['Kind', 'What happened', 'Detail', 'Times', 'Last', '']}>
-          {db.emails.map((e) => (
-            <tr key={`${e.kind}-${e.status}-${e.detail ?? ''}`}>
-              <td><code>{e.kind}</code></td>
-              <td style={{ color: e.status === 'suppressed' ? '#8a6d1f' : '#a02a2a' }}>
-                {e.status}
-              </td>
-              <td>{e.detail ?? '—'}</td>
-              <td>{e.count}</td>
-              <td>{ago(e.last)}</td>
-              <td><RowButton action={ackErrorAction} fields={{ section: 'email', key: emailKey(e) }} label="Clear" /></td>
-            </tr>
-          ))}
-        </AdminTable>
-      )}
-
-      <div className={s.sectionLabel}>Payments that failed</div>
-      {db.payments.length === 0 ? (
-        <div className={s.empty}>
-          No payment has recorded an error in the last {db.days} days.
-        </div>
-      ) : (
-        <AdminTable head={['Kind', 'Status', 'Amount', 'Tries', 'Error', 'Last', '']}>
-          {db.payments.map((p) => (
-            <tr key={p.id}>
-              <td>{p.kind ?? '—'}</td>
-              <td style={{ color: p.status === 'failed' ? '#a02a2a' : '#8a6d1f' }}>{p.status}</td>
-              <td>{formatGBP(p.amount_pence)}</td>
-              <td>{p.attempts ?? 0}</td>
-              <td>{p.last_error ?? '—'}</td>
-              <td>{ago(p.last_attempt_at)}</td>
-              <td><RowButton action={ackErrorAction} fields={{ section: 'payment', key: String(p.id) }} label="Clear" /></td>
-            </tr>
-          ))}
-        </AdminTable>
-      )}
+      <div className={e.folds}>
+        {t.info.length > 0 && (
+          <details className={s.fold}>
+            <summary>Good to know, nothing to do ({t.info.length})</summary>
+            <ul className={e.list}>
+              {t.info.map((i) => <Row key={i.id} item={i} />)}
+            </ul>
+          </details>
+        )}
+        {heartbeat.checks.length > 0 && (
+          <details className={s.fold}>
+            <summary>All {heartbeat.checks.length} checks</summary>
+            {groupChecks(heartbeat.checks).map((g) => (
+              <div key={g.name}>
+                <h3 className={e.groupName}>{g.name}</h3>
+                <AdminTable head={['Check', 'State', 'Detail']}>
+                  {g.checks.map((c) => (
+                    <tr key={c.check_name}>
+                      <td>{c.check_name}</td>
+                      <td style={{ color: c.ok ? '#2f6b2f' : '#a02a2a', fontWeight: 600 }}>{c.ok ? 'ok' : 'failing'}</td>
+                      <td>{c.detail ?? '—'}</td>
+                    </tr>
+                  ))}
+                </AdminTable>
+              </div>
+            ))}
+          </details>
+        )}
+      </div>
     </div>
   );
 }
