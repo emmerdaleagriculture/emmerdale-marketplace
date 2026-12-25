@@ -1,20 +1,27 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Suspense } from 'react';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
-import { channelOf } from '@/lib/attribution';
+import { channelOf, compareChannels, isPaid, UNATTRIBUTED } from '@/lib/attribution';
 import s from '../admin.module.css';
 import { AdminTable, Tile, Tiles } from '../ui';
-import { Fold, PieCard, type PieSlice } from '../Pie';
+import { Section } from '../Section';
+import { AllTimeSources } from './AllTimeSources';
+import { isJourneyPath, PageBehaviour, PageChoice } from './PageBehaviour';
+import { TypedNotSent } from './TypedNotSent';
 
-export const metadata: Metadata = { title: 'Reporting · Admin' };
+export const metadata: Metadata = { title: 'Visitors · Admin' };
+export const dynamic = 'force-dynamic';
 
 /**
- * Landing-page funnel reporting (spec §30, the Part 1 slice): first-party
- * view → parse → confirm numbers with the quality stats around them. Views
- * come from the landing_views beacon; everything else is already recorded by
- * the parse pipeline. All aggregation happens here in TS — at this volume a
- * few hundred rows beat maintaining SQL rollups.
+ * Who comes, from where, and how far they get. One page for what were three
+ * (Landing funnel, Sources, Journey), which each counted landings, starts and
+ * confirmations by source and by day from the same rows.
+ *
+ * A confirmed job is the conversion Google Ads and Meta both count: each is
+ * configured against /start/complete, which confirming a submission loads.
+ * Aggregation happens here in TS: at this volume a few hundred rows beat
+ * maintaining SQL rollups.
  */
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,6 +38,8 @@ type SubRow = {
   utm_source: string | null;
   /** Needed to tell an Ads job from a direct one — see @/lib/attribution. */
   gclid: string | null;
+  /** Lets a `site:*` hand-off be credited to the site that sent it. */
+  referrer: string | null;
   /** Which of our pages handed them to /start, if any. */
   handoff: string | null;
   service: { name: string } | null;
@@ -49,7 +58,8 @@ function tally<T>(rows: T[], key: (r: T) => string): [string, number][] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-export default async function ReportingPage() {
+export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ path?: string }> }) {
+  const { path } = await searchParams;
   const admin = createServiceRoleClient();
   const cutoff = since(30);
 
@@ -60,7 +70,7 @@ export default async function ReportingPage() {
     fetchAll((from, to) => admin
       .from('job_submissions')
       .select(
-        'created_at, confirmed_at, status, parse_source, service_confirmed, area_source, photo_paths, utm_source, gclid, handoff, service:services(name), county:counties(name)',
+        'created_at, confirmed_at, status, parse_source, service_confirmed, area_source, photo_paths, utm_source, gclid, referrer, handoff, service:services(name), county:counties(name)',
       )
       .gte('created_at', cutoff)
       // Hidden = cleared off the board as not real (test runs, duplicates).
@@ -170,111 +180,84 @@ export default async function ReportingPage() {
   const byService = tally(confirmed, (r) => r.service?.name ?? '(unmatched)');
   const byCounty = tally(confirmed, (r) => r.county?.name ?? '(unresolved)');
 
-  // Attribution: views vs submissions vs confirms per utm_source.
-  const sources = new Map<string, { views: number; parses: number; confirms: number; viaSite: number }>();
-  const bump = (key: string, field: 'views' | 'parses' | 'confirms' | 'viaSite') => {
-    const row = sources.get(key) ?? { views: 0, parses: 0, confirms: 0, viaSite: 0 };
+  // Everything about a source on one row. One classifier for every column
+  // (@/lib/attribution), so an Ads job can't land under "direct".
+  type Source = { views: number; parses: number; drafts: number; confirms: number; viaSite: number };
+  const sources = new Map<string, Source>();
+  const bump = (key: string, field: keyof Source) => {
+    const row = sources.get(key) ?? { views: 0, parses: 0, drafts: 0, confirms: 0, viaSite: 0 };
     row[field] += 1;
     sources.set(key, row);
   };
-  // One classifier for all three rows (@/lib/attribution). The gclid fallback
-  // used to apply to views only — and `subs` didn't even select the column —
-  // so every Ads submission and confirm landed in "(direct)", and the one
-  // channel that costs money read as producing nothing.
   for (const v of views) bump(channelOf(v), 'views');
-  for (const r of subs) bump(channelOf(r), 'parses');
-  for (const r of confirmed) bump(channelOf(r), 'confirms');
-  // Of each channel's confirmed jobs, how many came through one of our pages
-  // (homepage, service page) rather than landing straight on /start.
-  for (const r of confirmed) if (r.handoff) bump(channelOf(r), 'viaSite');
+  for (const r of subs) {
+    const channel = channelOf(r);
+    bump(channel, 'parses');
+    if (r.status === 'draft') bump(channel, 'drafts');
+    if (r.confirmed_at) bump(channel, 'confirms');
+    // Came through one of our pages (homepage, service page) first.
+    if (r.confirmed_at && r.handoff) bump(channel, 'viaSite');
+  }
+  const sourceRows = [...sources.entries()].sort((a, b) => compareChannels(a[0], b[0]) || b[1].views - a[1].views);
+  const paid = sourceRows.filter(([c]) => isPaid(c)).reduce((a, [, x]) => ({ views: a.views + x.views, confirms: a.confirms + x.confirms }), { views: 0, confirms: 0 });
+
+  // Referrers say what "unattributed" actually is — syndicatedsearch.goog is
+  // Google's search-partner network, so some of it is paid traffic whose gclid
+  // didn't survive the hop.
+  const referrers = new Map<string, number>();
+  for (const v of views) {
+    const key = v.referrer?.trim() ? v.referrer.replace(/^https?:\/\//, '').replace(/\/$/, '') : '(none, direct)';
+    referrers.set(key, (referrers.get(key) ?? 0) + 1);
+  }
+  const topReferrers = [...referrers.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   // Daily rollup, last 14 days.
-  const days: { day: string; views: number; parses: number; confirms: number }[] = [];
+  const days: { day: string; views: number; paid: number; parses: number; confirms: number }[] = [];
   for (let i = 13; i >= 0; i--) {
     const date = new Date(Date.now() - i * DAY);
     const key = date.toISOString().slice(0, 10);
     days.push({
       day: key,
       views: views.filter((v) => v.created_at.slice(0, 10) === key).length,
+      paid: views.filter((v) => v.created_at.slice(0, 10) === key && isPaid(channelOf(v))).length,
       parses: subs.filter((r) => r.created_at.slice(0, 10) === key).length,
       confirms: confirmed.filter((r) => r.confirmed_at?.slice(0, 10) === key).length,
     });
   }
 
-  // ── The donuts: one part-to-whole per section ──────────────────────
-  const landingSlices: PieSlice[] = [
-    { label: 'Confirmed a job', value: d30.confirms },
-    { label: 'Started, did not confirm', value: Math.max(0, d30.parses - d30.confirms) },
-    { label: 'Landed, did not start', value: Math.max(0, d30.views - d30.parses) },
-  ];
-  // Where the month's started jobs ended up: each funnel step less the next.
-  const lostSlices: PieSlice[] = funnel
-    .slice(1)
-    .map((row, i, arr) => ({
-      label: i === arr.length - 1 ? row.step : `${row.step}, no further`,
-      value: Math.max(0, row.n - (arr[i + 1]?.n ?? 0)),
-    }))
-    .reverse();
-  const leakSlices: PieSlice[] = leaks.map((l) => ({ label: l.label, value: l.n }));
   const week = (from: number, to: number) => days.slice(from, to).reduce((a, x) => a + x.views, 0);
-  const dailySlices: PieSlice[] = [
-    { label: 'Landings, last 7 days', value: week(7, 14) },
-    { label: 'Landings, the 7 before', value: week(0, 7) },
-  ];
-  const sourceRows = [...sources.entries()].sort((a, b) => b[1].views - a[1].views);
-  const sourceSlices: PieSlice[] = [
-    ...sourceRows.slice(0, 6).map(([source, row]) => ({ label: source, value: row.views })),
-    ...(sourceRows.length > 6
-      ? [{ label: 'Other sources', value: sourceRows.slice(6).reduce((a, [, r]) => a + r.views, 0) }]
-      : []),
-  ];
-  const outcomeSlices: PieSlice[] = [
-    ...outcomes.slice(0, 7).map(([label, count]) => ({ label, value: count })),
-    ...(outcomes.length > 7
-      ? [{ label: 'Other outcomes', value: outcomes.slice(7).reduce((a, [, c]) => a + c, 0) }]
-      : []),
-  ];
-  const serviceSlices: PieSlice[] = [
-    ...byService.slice(0, 7).map(([name, count]) => ({ label: name, value: count })),
-    ...(byService.length > 7
-      ? [{ label: 'Other services', value: byService.slice(7).reduce((a, [, c]) => a + c, 0) }]
-      : []),
-  ];
 
   return (
     <div>
-      <h1 className={s.h1}>Landing page reporting</h1>
+      <h1 className={s.h1}>Visitors</h1>
       <p className={s.sub}>
-        The /start funnel: views → parses → confirmed jobs, last 30 days.{' '}
-        <Link href="/admin/reporting/journey">Clicks &amp; scroll depth →</Link>{' '}
-        <Link href="/admin/submissions">Submissions queue →</Link>
+        Who came, from where, and how far they got: the last 30 days. A confirmed job is what
+        Google Ads and Meta count as a conversion.
       </p>
 
       {viewsMissing && (
-        <div className={s.empty}>
-          View tracking isn&rsquo;t live yet: the landing_views migration
-          hasn&rsquo;t been applied. Parse and confirm numbers below are real.
-        </div>
+        <p className={s.blocked}>
+          Landings could not be read: {viewsQ.error?.message}. Jobs started and confirmed are still
+          real; the landing figures and rates are not.
+        </p>
       )}
 
       <Tiles>
-        <Tile value={d30.views} label="Landings (30d)" hint={<>{d7.views} in 7d · {d1.views} in 24h</>} />
-        <Tile value={d30.parses} label="Parses started (30d)" hint={<>{pct(d30.parses, d30.views)} of landings</>} />
-        <Tile value={d30.confirms} label="Jobs confirmed (30d)" hint={<>{pct(d30.confirms, d30.parses)} of parses</>} />
+        <Tile value={d30.views} label="Landings" hint={<>{d7.views} in 7 days · {d1.views} in 24h</>} />
+        <Tile value={d30.parses} label="Jobs started" hint={<>{pct(d30.parses, d30.views)} of landings</>} />
+        <Tile value={d30.confirms} label="Jobs confirmed" hint={<>{pct(d30.confirms, d30.parses)} of those started</>} />
         <Tile value={pct(d30.confirms, d30.views)} label="Landing → job" hint="the number ads are buying" />
+        <Tile value={paid.confirms} label="Confirmed from paid" hint={<>{pct(paid.confirms, paid.views)} of {paid.views} paid landings</>} />
       </Tiles>
-      <PieCard title="Landings in the last 30 days, what happened next" slices={landingSlices} centre="landings" empty="No landings recorded." />
 
-      <div className={s.sectionLabel}>Where people are lost, last 30 days</div>
-      {(viewsMissing || funnel[1].n > funnel[0].n) && (
+      <div className={s.sectionLabel}>How far they got</div>
+      {!viewsMissing && funnel[1].n > funnel[0].n && (
         <div className={s.empty}>
           More jobs than landings recorded, so the first step is under-counting:
           the view beacon is blocked, failing, or these jobs arrived before it was
           live. Steps below it are still sound; the landing→job rate is not.
         </div>
       )}
-      <PieCard title="Jobs started in the last 30 days, how far they got" slices={lostSlices} centre="jobs started" empty="No jobs started." />
-      <Fold summary="Every step, in a table">
       <AdminTable head={['Step', 'Reached', 'Of the step before', 'Lost here', '']}>
         {funnel.map((row, i) => {
           const prev = i === 0 ? null : funnel[i - 1].n;
@@ -296,13 +279,44 @@ export default async function ReportingPage() {
           );
         })}
       </AdminTable>
-      </Fold>
 
+      <div className={s.sectionLabel}>By source</div>
+      <AdminTable head={['Source', 'Landings', 'Started', 'Still draft', 'Confirmed', 'Via our pages', 'Landing → job', '']}>
+        {sourceRows.map(([source, row]) => {
+          const share = views.length > 0 ? (100 * row.views) / views.length : 0;
+          return (
+            <tr key={source}>
+              <td>
+                {source}
+                {isPaid(source) && <div className={s.metricHint}>paid</div>}
+                {source === UNATTRIBUTED && <div className={s.metricHint}>includes paid clicks with no gclid</div>}
+              </td>
+              <td>{row.views || '—'}</td>
+              <td>{row.parses || '—'}</td>
+              <td>{row.drafts || '—'}</td>
+              <td>{row.confirms || '—'}</td>
+              <td>{row.confirms > 0 ? row.viaSite : '—'}</td>
+              <td>{pct(row.confirms, row.views)}</td>
+              <td style={{ width: '16%' }}>
+                <span style={{ display: 'block', height: 8, width: `${share}%`, background: 'var(--fill-green-deep)', minWidth: share > 0 ? 2 : 0 }} />
+              </td>
+            </tr>
+          );
+        })}
+      </AdminTable>
+
+      <div className={s.sectionLabel} id="page">What people do on a page</div>
+      <p className={s.metricHint}>Clicks, scrolling and where they stopped. Pick a page.</p>
+      <PageChoice path={path} />
+      {isJourneyPath(path) && (
+        <Suspense key={path} fallback={<div className={s.empty}>Reading the clicks…</div>}>
+          <PageBehaviour path={path} />
+        </Suspense>
+      )}
+
+      <div className={s.sectionLabel}>More detail</div>
       {leaks.length > 0 && (
-        <>
-          <div className={s.sectionLabel}>Why they stopped</div>
-          <PieCard title="Jobs that stopped, by reason" slices={leakSlices} centre="stopped" />
-          <Fold summary="Reasons, in a table">
+        <Section id="stopped" title="Why jobs stopped" figure={`${leaks.reduce((a, l) => a + l.n, 0)} jobs · mostly “${[...leaks].sort((a, b) => b.n - a.n)[0].label.toLowerCase()}”`}>
           <AdminTable head={['Reason', 'Jobs', 'Status']}>
             {leaks.map((l) => (
               <tr key={l.status}>
@@ -312,46 +326,69 @@ export default async function ReportingPage() {
               </tr>
             ))}
           </AdminTable>
-          </Fold>
-        </>
+        </Section>
       )}
-
-      <div className={s.sectionLabel}>Daily, last 14 days</div>
-      <PieCard title="Landings, this week against last" slices={dailySlices} centre="landings, 14d" empty="No landings in the last 14 days." />
-      <Fold summary="Day by day">
-      <AdminTable head={['Day', 'Landings', 'Parses', 'Confirmed']}>
-        {days.map((d) => (
-          <tr key={d.day}>
-            <td>{d.day}</td>
-            <td>{d.views || '—'}</td>
-            <td>{d.parses || '—'}</td>
-            <td>{d.confirms || '—'}</td>
-          </tr>
-        ))}
-      </AdminTable>
-      </Fold>
-
-      <div className={s.sectionLabel}>Attribution, last 30 days</div>
-      <PieCard title="Landings, by source" slices={sourceSlices} centre="landings" empty="No landings attributed." />
-      <Fold summary="Every source, with parses and confirms">
-      <AdminTable head={['Source', 'Landings', 'Parses', 'Confirmed', 'Via our pages', 'Landing → job']}>
-        {[...sources.entries()]
-          .sort((a, b) => b[1].views + b[1].parses - (a[1].views + a[1].parses))
-          .map(([source, row]) => (
-            <tr key={source}>
-              <td>{source}</td>
-              <td>{row.views}</td>
-              <td>{row.parses}</td>
-              <td>{row.confirms}</td>
-              <td>{row.confirms > 0 ? row.viaSite : '—'}</td>
-              <td>{pct(row.confirms, row.views)}</td>
+      <Section id="daily" title="Day by day" figure={`${week(7, 14)} landings in the last 7 days, ${week(0, 7)} in the 7 before`}>
+        <AdminTable head={['Day', 'Landings', 'Of them paid', 'Started', 'Confirmed']}>
+          {days.map((d) => (
+            <tr key={d.day}>
+              <td>{d.day}</td>
+              <td>{d.views || '—'}</td>
+              <td>{d.paid || '—'}</td>
+              <td>{d.parses || '—'}</td>
+              <td>{d.confirms || '—'}</td>
             </tr>
           ))}
+        </AdminTable>
+      </Section>
+      <Suspense fallback={<Section id="typed-loading" title="Typed a job but never sent it" figure="Loading…" />}>
+        <TypedNotSent cutoff={cutoff} />
+      </Suspense>
+      <Section id="referrers" title="Sites that sent them" figure={topReferrers[0] ? `top: ${topReferrers[0][0]}` : 'none yet'}>
+      <AdminTable head={['Referrer', 'Arrivals']}>
+        {topReferrers.map(([ref, n]) => (
+          <tr key={ref}>
+            <td>
+              {ref}
+              {ref.includes('syndicatedsearch.goog') && (
+                <div className={s.metricHint}>Google search-partner network (paid)</div>
+              )}
+            </td>
+            <td>{n}</td>
+          </tr>
+        ))}
+        {topReferrers.length === 0 && (
+          <tr><td colSpan={2}>No arrivals recorded yet.</td></tr>
+        )}
       </AdminTable>
-      </Fold>
 
-      <div className={s.sectionLabel}>Parse pipeline, last 30 days</div>
-      <Tiles>
+      </Section>
+      <Section id="asked" title="What confirmed jobs asked for" figure={byService[0] ? `mostly ${byService[0][0]}` : 'none yet'}>
+        <Tiles>
+          <Tile value={pct(boundaryCount, confirmed.length)} label="Boundary drawn" hint={<>{boundaryCount} of {confirmed.length}</>} />
+          <Tile value={pct(photoCount, confirmed.length)} label="With photos" hint={<>{photoCount} of {confirmed.length}</>} />
+          <Tile value={unmatchedCount} label="Service not recognised" hint={<>of {confirmed.length} confirmed</>} />
+          <Tile value={declinedCount} label="Reclassified by customer" hint="said &ldquo;not quite&rdquo;" />
+        </Tiles>
+        <div className={s.two}>
+          <div>
+      <AdminTable head={['Service', 'Confirmed']}>
+        {byService.map(([name, count]) => (
+          <tr key={name}><td>{name}</td><td>{count}</td></tr>
+        ))}
+      </AdminTable>
+          </div>
+          <div>
+      <AdminTable head={['County', 'Confirmed']}>
+        {byCounty.map(([name, count]) => (
+          <tr key={name}><td>{name}</td><td>{count}</td></tr>
+        ))}
+      </AdminTable>
+          </div>
+        </div>
+      </Section>
+      <Section id="reading" title="Reading their descriptions" figure={`${parseEvents.length} read · ${parseEvents.filter((e) => e.outcome === 'ok').length} without trouble`}>
+        <Tiles>
         <div className={s.metric}>
           {/* Empty by design, for the same reason as the fallback count: no
               model call, no latency to record. */}
@@ -369,11 +406,7 @@ export default async function ReportingPage() {
               down" sends people chasing a bug that was a deliberate decision. */}
           <div className={s.metricHint}>expected: no model in job creation since 8e86e71</div>
         </div>
-        <Tile value={unmatchedCount} label="Unmatched services" hint={<>of {confirmed.length} confirmed (taxonomy gaps)</>} />
-        <Tile value={declinedCount} label="Reclassified by customer" hint="said &ldquo;not quite&rdquo; (prompt feedback)" />
-      </Tiles>
-      <PieCard title="Parse outcomes" slices={outcomeSlices} centre="parses" empty="No parses in the last 30 days." />
-      <Fold summary="Outcomes and model versions, in a table">
+        </Tiles>
       <AdminTable head={['Parse outcome', 'Count']}>
         {outcomes.map(([label, count]) => (
           <tr key={label}><td>{label}</td><td>{count}</td></tr>
@@ -382,28 +415,10 @@ export default async function ReportingPage() {
           <tr key={label}><td>model {label}</td><td>{count}</td></tr>
         ))}
       </AdminTable>
-      </Fold>
-
-      <div className={s.sectionLabel}>Confirmed jobs, last 30 days</div>
-      <Tiles>
-        <Tile value={pct(boundaryCount, confirmed.length)} label="Boundary drawn" hint={<>{boundaryCount} of {confirmed.length}</>} />
-        <Tile value={pct(photoCount, confirmed.length)} label="With photos" hint={<>{photoCount} of {confirmed.length}</>} />
-      </Tiles>
-      <PieCard title="Confirmed jobs, by service" slices={serviceSlices} centre="confirmed" empty="No confirmed jobs in the last 30 days." />
-      <Fold summary="By service, in a table">
-      <AdminTable head={['Service', 'Confirmed']}>
-        {byService.map(([name, count]) => (
-          <tr key={name}><td>{name}</td><td>{count}</td></tr>
-        ))}
-      </AdminTable>
-      </Fold>
-      <Fold summary="By county, in a table">
-      <AdminTable head={['County', 'Confirmed']}>
-        {byCounty.map(([name, count]) => (
-          <tr key={name}><td>{name}</td><td>{count}</td></tr>
-        ))}
-      </AdminTable>
-      </Fold>
+      </Section>
+      <Suspense fallback={<Section id="all-time-loading" title="Where jobs came from, all time" figure="Loading…" />}>
+        <AllTimeSources />
+      </Suspense>
     </div>
   );
 }

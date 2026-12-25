@@ -1,12 +1,9 @@
-import type { Metadata } from 'next';
 import { missedPinnedDate, pinnedDate } from '@/lib/heartbeat/checks';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { HTTP_CRONS, isLate, neverSeen } from '@/lib/cron/registry';
 import s from '../admin.module.css';
-import { AdminTable, Tile, Tiles, ago } from '../ui';
-
-export const metadata: Metadata = { title: 'Scheduled jobs · Admin' };
-export const dynamic = 'force-dynamic';
+import { AdminTable, ago } from '../ui';
+import { Section } from '../Section';
 
 /**
  * Everything that runs on a timer, and whether it still is.
@@ -31,7 +28,7 @@ const fmtRan = (started: string, finished: string | null) => {
 
 type Verdict = { label: string; bad: boolean };
 
-export default async function CronsPage() {
+export async function CronsSection() {
   const admin = createServiceRoleClient();
 
   // Per job, not one shared window: the 15-minute jobs (balances, heartbeat)
@@ -50,11 +47,15 @@ export default async function CronsPage() {
   ]);
   const runsQ = { error: perJob.find((q) => q.error)?.error ?? null, data: perJob.flatMap((q) => q.data ?? []) };
 
-  // Same rule as /admin/errors: a failed read must not render as an all-clear.
-  // This page's empty state means "nothing is scheduled", which would be the
-  // most alarming possible lie.
-  if (pgQ.error) throw new Error(`Could not read pg_cron: ${pgQ.error.message}`);
-  if (runsQ.error) throw new Error(`Could not read cron_runs: ${runsQ.error.message}`);
+  // A failed read must not render as an all-clear, nor take the page down.
+  const readError = pgQ.error?.message ?? runsQ.error?.message;
+  if (readError) {
+    return (
+      <Section id="scheduled" title="Scheduled jobs" figure="could not be read" warn>
+        <p className={s.blocked}>Could not read the schedule: {readError}</p>
+      </Section>
+    );
+  }
 
   const runs = runsQ.data ?? [];
   const byName = new Map<string, typeof runs>();
@@ -99,21 +100,15 @@ export default async function CronsPage() {
     pgRows.filter((j) => !j.active || j.failures_24h > 0 || (!j.last_start && (!pinnedDate(j.schedule) || missedPinnedDate(j.schedule)))).length;
 
   return (
-    <div>
-      <h1 className={s.h1}>Scheduled jobs</h1>
-      <p className={s.sub}>
-        Everything that runs on a timer. The question this page answers is not
-        &ldquo;did anything happen&rdquo; but &ldquo;did it run&rdquo;: a job that fired
-        and found nothing to do and a job that never fired look the same everywhere
-        else, and only one of them is fine.
+    <Section
+      id="scheduled"
+      title="Scheduled jobs"
+      figure={unhealthy ? `${unhealthy} of ${HTTP_CRONS.length + pgRows.length} need a look` : `all ${HTTP_CRONS.length + pgRows.length} running to schedule`}
+      warn={unhealthy > 0}
+    >
+      <p className={s.metricHint}>
+        {HTTP_CRONS.length} on Vercel ({runs.length} runs recorded, last 30 each), {pgRows.length} in Postgres.
       </p>
-
-      <Tiles>
-        <Tile value={HTTP_CRONS.length + pgRows.length} label="Scheduled" hint={<>{HTTP_CRONS.length} on Vercel, {pgRows.length} in Postgres</>} />
-        <Tile value={unhealthy} label="Needing a look" hint="late, failing, or never seen" />
-        <Tile value={runs.length} label="Runs recorded" hint="HTTP crons, last 30 each" />
-      </Tiles>
-
       <div className={s.sectionLabel}>Vercel Cron: the app&rsquo;s own endpoints</div>
       <AdminTable head={['Job', 'Schedule', 'Last run', 'Took', 'Result', 'State']}>
         {httpRows.map(({ job, last, verdict, failures }) => (
@@ -196,6 +191,6 @@ export default async function CronsPage() {
         Settings → Cron Jobs in Vercel. pg_cron jobs are read live from the database, so that list is always the truth about
         what is scheduled there.
       </p>
-    </div>
+    </Section>
   );
 }

@@ -19,5 +19,5 @@ export async function setFuelReportHiddenAction(formData: FormData) {
     console.error('[fuel-reports] hide toggle failed:', error);
     throw new Error(`Couldn’t ${hidden ? 'hide' : 'show'} that figure: ${error.message}`);
   }
-  revalidatePath('/admin/fuel-reports');
+  revalidatePath('/admin/feedback');
 }

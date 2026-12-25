@@ -70,22 +70,16 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
   {
     name: 'Insight',
     items: [
-      { href: '/admin/metrics', label: 'Dashboard' },
-      // Every split test's results, cached for an hour (admin/tests/data.ts).
-      { href: '/admin/tests', label: 'A/B tests' },
-      { href: '/admin/reporting', label: 'Landing funnel' },
-      { href: '/admin/reporting/sources', label: 'Sources' },
-      // Reachable only from body links on three other pages until now.
-      { href: '/admin/reporting/journey', label: 'Journey' },
-      { href: '/admin/reporting/messages', label: 'Messages' },
-      // The health pages: what the system is doing, rather than what to do.
-      { href: '/admin/queues', label: 'Queues' },
-      { href: '/admin/email', label: 'Email' },
-      { href: '/admin/errors', label: 'Errors' },
-      { href: '/admin/feedback', label: 'Problems' },
-      // Owners' litres an hour from Info › Cost of production.
-      { href: '/admin/fuel-reports', label: 'Fuel reports' },
-      { href: '/admin/crons', label: 'Scheduled' },
+      // Twelve pages until 2026-12-25, several showing the same figures. The
+      // old addresses redirect to the section that took each one over
+      // (next.config.mjs), so links in old emails still land.
+      { href: '/admin/metrics', label: 'Overview' },
+      // Was Landing funnel, Sources and Journey.
+      { href: '/admin/reporting', label: 'Visitors' },
+      // Problem reports and owners' fuel figures: things people sent us.
+      { href: '/admin/feedback', label: 'Feedback' },
+      // Errors, email, scheduled jobs: is the system working.
+      { href: '/admin/errors', label: 'Errors & health' },
     ],
   },
   {

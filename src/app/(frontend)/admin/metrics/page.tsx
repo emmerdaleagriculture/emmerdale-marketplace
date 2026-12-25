@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
@@ -6,13 +7,13 @@ import s from '../admin.module.css';
 import { AdminTable, Tile, Tiles } from '../ui';
 import { Fold, Pie, PieCard, type PieSlice } from '../Pie';
 import { fetchAll } from '@/lib/supabase/fetchAll';
+import { Section } from '../Section';
+import { CommissionTest } from './CommissionTest';
+import { MessagesSection } from './MessagesSection';
+import { WaitingJobs, loadWaitingJobs } from './WaitingJobs';
 import { TOKEN_PACK } from '@/lib/books/askTokens';
-import {
-  groupOf, jobSources, SOURCE_GROUPS,
-  type LandingView, type ParseEvent, type SourceSub,
-} from '@/lib/jobSources';
 
-export const metadata: Metadata = { title: 'Dashboard · Admin' };
+export const metadata: Metadata = { title: 'Overview · Admin' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -145,23 +146,17 @@ const gbp = (pence: number | null | undefined) => (pence == null ? '—' : forma
 const pct = (num: number, den: number) => (den > 0 ? `${Math.round((100 * num) / den)}%` : '—');
 const nz = (v: number | null | undefined) => Math.max(0, v ?? 0);
 
-function Attention({ count, label, href }: { count: number; label: string; href: string }) {
-  return (
-    <Link href={href} className={`${s.attentionItem} ${count > 0 ? s.attentionHot : ''}`}>
-      <strong>{count}</strong> {label}
-    </Link>
-  );
+/** A null count could not be read: a dash, never a reassuring zero. */
+function Attention({ count, label, href }: { count: number | null; label: string; href: string }) {
+  const className = `${s.attentionItem} ${count === null || count > 0 ? s.attentionHot : ''}`;
+  const inner = <><strong>{count ?? '—'}</strong> {label}{count === null ? ' (could not be read)' : ''}</>;
+  // A plain anchor on this page, so the browser fires hashchange and the section opens.
+  return href.startsWith('#') ? <a href={href} className={className}>{inner}</a> : <Link href={href} className={className}>{inner}</Link>;
 }
 
 export default async function AdminDashboard() {
   const admin = createServiceRoleClient();
-  // One read now. The behaviour section used to load the whole /start journey
-  // here as well, to render a copy of the journey page underneath it.
-  // Sources are read row by row, all time: the tables are small, and the
-  // early jobs need the IP join in jobSources to say anything at all.
-  const page = <T,>(q: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) =>
-    fetchAll(q).catch(() => [] as T[]);
-  const [{ data, error }, invitations, sourceSubs, parses, views, priorityQ, passQ, premiumQ, askQ] = await Promise.all([
+  const [{ data, error }, invitations, waiting, reportsQ, priorityQ, passQ, premiumQ, askQ] = await Promise.all([
     admin.rpc('admin_dashboard'),
     // Every invitation of the last 30 days, for the response donut: the RPC
     // carries rates, not the split. Paged; the month is past 600 already.
@@ -174,26 +169,8 @@ export default async function AdminDashboard() {
         .order('id', { ascending: false })
         .range(from, to),
     ).catch(() => [] as { status: string; opened_at: string | null }[]),
-    page<SourceSub>((from, to) =>
-      admin
-        .from('job_submissions')
-        .select('id, created_at, utm_source, utm_medium, gclid, referrer')
-        .not('confirmed_at', 'is', null)
-        // Hidden = test runs and duplicates, already out of the dashboard.
-        .is('hidden_at', null)
-        .order('created_at').order('id')
-        .range(from, to),
-    ),
-    page<ParseEvent>((from, to) =>
-      admin.from('job_parse_events').select('ip, created_at').eq('action', 'parse').order('id').range(from, to),
-    ),
-    page<LandingView>((from, to) =>
-      admin
-        .from('landing_views')
-        .select('ip, created_at, utm_source, utm_medium, gclid, referrer')
-        .order('id')
-        .range(from, to),
-    ),
+    loadWaitingJobs(),
+    admin.from('feedback').select('id', { count: 'exact', head: true }).is('handled_at', null),
     // Priority Access in the shadows (20261001160000): one jsonb, like the
     // dashboard itself. Its absence must not take the page down.
     admin.rpc('admin_priority_summary').then((r) => r, () => ({ data: null })),
@@ -204,6 +181,8 @@ export default async function AdminDashboard() {
     // Ask: questions, what they cost us, packs sold (20261124150000).
     admin.rpc('admin_ask_summary').then((r) => r, () => ({ data: null })),
   ]);
+  const { unmatched, expiring, error: waitingError } = waiting;
+  const openReports = reportsQ.error ? null : (reportsQ.count ?? 0);
   const ask = (askQ?.data ?? null) as AskSummary | null;
   const pm = (premiumQ?.data ?? null) as PremiumSummary | null;
   const pr = (priorityQ?.data ?? null) as PrioritySummary | null;
@@ -211,7 +190,7 @@ export default async function AdminDashboard() {
   if (error || !data) {
     return (
       <div>
-        <h1 className={s.h1}>Dashboard</h1>
+        <h1 className={s.h1}>Overview</h1>
         <div className={s.empty}>Could not load the dashboard: {error?.message ?? 'no data'}.</div>
       </div>
     );
@@ -239,38 +218,6 @@ export default async function AdminDashboard() {
 
   const weeklyMax = Math.max(1, ...d.weekly.map((w) => w.jobs));
 
-  // ── The donuts: one part-to-whole per section ──────────────────────
-  const attentionSlices: PieSlice[] = [
-    { label: 'Invoices to pay', value: nz(at.invoices_to_pay) },
-    { label: 'Awaiting customer confirmation', value: nz(at.awaiting_customer_confirm) },
-    { label: 'Accepted, deposit not paid', value: nz(at.awaiting_payment) },
-    { label: 'No price after 48h', value: nz(at.no_quotes_48h) },
-    { label: 'No contractor covered it', value: nz(at.no_matches) },
-    { label: 'Finished, no invoice', value: nz(at.awaiting_invoice) },
-    { label: 'Contractors awaiting approval', value: nz(co.pending) },
-    { label: 'Emails failed', value: nz(em.failed) },
-  ];
-  // Where the month's sent jobs stand now. The funnel counts are nested, so
-  // each stage is the difference from the next.
-  const funnelSlices: PieSlice[] = [
-    { label: 'Completed', value: nz(fu.completed_30d) },
-    { label: 'Booked, not yet done', value: nz(fu.paid_30d) - nz(fu.completed_30d) },
-    { label: 'Priced, not booked', value: nz(fu.priced_30d) - nz(fu.paid_30d) },
-    { label: 'Reached contractors, no price', value: nz(fu.distributed_30d) - nz(fu.priced_30d) },
-    { label: 'Sent, not yet reached contractors', value: nz(fu.confirmed_30d) - nz(fu.distributed_30d) },
-  ];
-  const pipelineSlices: PieSlice[] = pipeline.map(([status, count]) => ({
-    label: PIPELINE_LABEL[status] ?? status,
-    value: nz(count),
-  }));
-  const moneySlices: PieSlice[] = [
-    { label: 'Contractors’ share', value: nz(mo.gross_pence_30d) - nz(mo.margin_pence_30d) },
-    { label: 'Our margin', value: nz(mo.margin_pence_30d) },
-  ];
-  const customerSlices: PieSlice[] = [
-    { label: 'On a customer account', value: nz(fu.confirmed_all) - nz(cu.unclaimed_jobs) },
-    { label: 'Link only, no account', value: nz(cu.unclaimed_jobs) },
-  ];
   const contractorSlices: PieSlice[] = [
     { label: 'Approved & vetted', value: nz(co.vetted) },
     { label: 'Approved, not vetted', value: nz(co.approved) - nz(co.vetted) },
@@ -295,10 +242,6 @@ export default async function AdminDashboard() {
   ];
   const weeklyPaid = d.weekly.reduce((a, w) => a + nz(w.paid), 0);
   const weeklyJobs = d.weekly.reduce((a, w) => a + nz(w.jobs), 0);
-  const weeklySlices: PieSlice[] = [
-    { label: 'Paid', value: weeklyPaid },
-    { label: 'Sent, not paid', value: weeklyJobs - weeklyPaid },
-  ];
   // Jobs by region, the biggest six named and the rest folded together so
   // the ring never needs a ninth colour.
   const byRegion = new Map<string, number>();
@@ -310,38 +253,9 @@ export default async function AdminDashboard() {
       ? [{ label: 'Other regions', value: regions.slice(6).reduce((a, [, v]) => a + v, 0) }]
       : []),
   ];
-  const emailSlices: PieSlice[] = [
-    { label: 'Delivered', value: nz(em.delivered_7d) },
-    { label: 'Bounced or failed', value: nz(em.bounced_7d) },
-    { label: 'No verdict yet', value: nz(em.sent_7d) - nz(em.delivered_7d) - nz(em.bounced_7d) },
-    { label: 'Waiting to send', value: nz(em.pending) },
-  ];
-  // Where confirmed jobs came from, all time, grouped coarse enough for a
-  // donut. The fine channel stays in the folded table underneath.
-  const sources = jobSources(sourceSubs, parses, views);
-  const since30d = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
-  const sourceSlices: PieSlice[] = SOURCE_GROUPS.map((g) => ({
-    label: g,
-    value: sources.filter((j) => groupOf(j.channel) === g).length,
-  }));
-  const recovered = sources.filter((j) => j.recovered).length;
-  const byChannel = new Map<string, { all: number; d30: number; recovered: number }>();
-  for (const j of sources) {
-    const row = byChannel.get(j.channel) ?? { all: 0, d30: 0, recovered: 0 };
-    row.all += 1;
-    if (j.created_at >= since30d) row.d30 += 1;
-    if (j.recovered) row.recovered += 1;
-    byChannel.set(j.channel, row);
-  }
-  const channelRows = [...byChannel.entries()].sort((a, b) => b[1].all - a[1].all);
-  const legacySlices: PieSlice[] = [
-    { label: 'Open', value: nz(d.legacy.board_jobs_open) },
-    { label: 'Closed', value: nz(d.legacy.board_jobs_total) - nz(d.legacy.board_jobs_open) },
-  ];
-
   return (
     <div>
-      <h1 className={s.h1}>Dashboard</h1>
+      <h1 className={s.h1}>Overview</h1>
       <p className={s.sub}>
         The sealed-price funnel, end to end. Last 30 days unless it says otherwise.
       </p>
@@ -356,9 +270,11 @@ export default async function AdminDashboard() {
         <Attention count={at.no_matches} label="no contractor covered it" href="/admin/submissions?filter=no_matches" />
         <Attention count={at.awaiting_invoice} label="finished, no invoice yet" href="/admin/money" />
         <Attention count={co.pending ?? 0} label="contractors awaiting approval" href="/admin/contractors" />
-        <Attention count={em.failed} label="emails failed to send" href="/admin/email" />
+        <Attention count={em.failed} label="emails failed to send" href="/admin/errors#email" />
+        <Attention count={waitingError ? null : unmatched.length} label="jobs need a service" href="#waiting" />
+        <Attention count={waitingError ? null : expiring.length} label="jobs expiring within 24h" href="#waiting" />
+        <Attention count={openReports} label="problem reports" href="/admin/feedback" />
       </div>
-      <PieCard title="What needs a person, by kind" slices={attentionSlices} centre="items" empty="Nothing needs attention." />
 
       {/* ── Funnel ────────────────────────────────────────────────────── */}
       <div className={s.sectionLabel}>Funnel, last 30 days</div>
@@ -384,41 +300,24 @@ export default async function AdminDashboard() {
         <Tile value={n(fu.completed_all)} label="Jobs completed, all time" />
         <Tile value={n(d.unplaced_jobs)} label="Jobs with no county" hint="Could not be routed" />
       </Tiles>
-      <PieCard title="Jobs sent in the last 30 days, where they stand" slices={funnelSlices} centre="jobs sent" empty="No jobs sent in the last 30 days." />
 
-      {/* ── Sources ───────────────────────────────────────────────────── */}
-      <div className={s.sectionLabel}>Where jobs came from, all time</div>
-      <PieCard title="Jobs sent, by where the customer came from" slices={sourceSlices} centre="jobs sent" empty="No jobs sent yet." />
-      <Fold summary={`By channel, in a table (${channelRows.length} channels)`}>
-        <AdminTable head={['Channel', 'Jobs', '30d', 'Traced by IP']}>
-          {channelRows.map(([channel, r]) => (
-            <tr key={channel}>
-              <td>{channel}<span className={s.metricHint}> {groupOf(channel)}</span></td>
-              <td>{n(r.all)}</td>
-              <td>{r.d30 > 0 ? n(r.d30) : '—'}</td>
-              <td>{r.recovered > 0 ? n(r.recovered) : '—'}</td>
-            </tr>
-          ))}
-        </AdminTable>
-      </Fold>
-      <p className={s.metricHint}>
-        {n(recovered)} of {n(sources.length)} jobs carried no usable source of their own (mostly
-        before 26 Sept, when the homepage hand-off overwrote it) and were traced through the
-        visitor&rsquo;s earlier landing views. &ldquo;Unknown&rdquo; is what that could not
-        recover, including everything before 13 Sept, when landing views start.{' '}
-        <Link href="/admin/reporting/sources">Sources page →</Link>
-      </p>
-
-      {/* ── Behaviour on /start ───────────────────────────────────────── */}
-      {/* The click heat, scroll depth and milestone tables used to be
-          re-rendered here in full, importing HeatOverlay from the journey
-          page and then linking to that page underneath — the dashboard
-          showing you a page it was also telling you to go and look at.
-          It lives in one place now. */}
-      <div className={s.sectionLabel}>Behaviour on /start</div>
-      <div className={s.empty}>
-        Click heat, scroll depth and milestones for the landing page:{' '}
-        <Link href="/admin/reporting/journey?path=%2Fstart">journey report →</Link>
+      {/* ── Trend ─────────────────────────────────────────────────────── */}
+      <div className={s.sectionLabel}>Jobs per week, last 12 weeks</div>
+      <div className={s.weeks}>
+        {d.weekly.map((w) => {
+          const date = new Date(w.week);
+          return (
+            <div key={w.week} className={s.week} title={`w/c ${date.toLocaleDateString('en-GB')}: ${w.jobs} sent, ${w.paid} paid`}>
+              <span className={s.weekJobs} style={{ height: `${(100 * w.jobs) / weeklyMax}%` }} />
+              <span className={s.weekPaid} style={{ height: `${(100 * w.paid) / weeklyMax}%` }} />
+              <div className={s.weekLabel}>{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={s.legend}>
+        <span style={{ ['--swatch' as string]: 'var(--jd-green-pale)' }}>Sent ({n(weeklyJobs)})</span>
+        <span style={{ ['--swatch' as string]: 'var(--jd-green-dark)' }}>Paid ({n(weeklyPaid)})</span>
       </div>
 
       {/* ── Live pipeline ─────────────────────────────────────────────── */}
@@ -432,7 +331,6 @@ export default async function AdminDashboard() {
           ))}
       </Tiles>
       )}
-      <PieCard title="In flight, by stage" slices={pipelineSlices} centre="jobs" empty="Nothing in progress." />
 
       {/* ── Money ─────────────────────────────────────────────────────── */}
       {/* Taken, "Collected on live jobs" and "Balances outstanding" were the
@@ -440,39 +338,22 @@ export default async function AdminDashboard() {
           that page does not carry stays here. */}
       <div className={s.sectionLabel}>Money</div>
       <Tiles>
+        <Tile value={gbp(mo.gross_pence_30d)} label="Taken, 30 days" hint={`${gbp(nz(mo.gross_pence_30d) - nz(mo.margin_pence_30d))} of it the contractors’`} />
         <Tile value={gbp(mo.margin_pence_30d)} label="Our margin, 30 days" hint={`${gbp(mo.margin_pence_all)} all time`} />
         <Tile value={gbp(mo.payouts_owed_pence)} label="Payouts owed" hint="Complete, waiting on us" />
         <Tile value={gbp(mo.avg_job_pence)} label="Average job" />
         <Tile value={gbp(mo.refunded_pence_all)} label="Refunded, all time" />
       </Tiles>
-      <PieCard
-        title="Taken in the last 30 days, split"
-        slices={moneySlices}
-        format={(v) => formatGBP(v)}
-        total={gbp(mo.gross_pence_30d)}
-        centre="taken"
-        empty="Nothing taken in the last 30 days."
-      />
       <p className={s.metricHint}>
         Taken, held and outstanding are on the <Link href="/admin/money">money page</Link>,
         with every payment behind them.
       </p>
 
-      {/* ── People ────────────────────────────────────────────────────── */}
-      <div className={s.two}>
-        <div>
-          <div className={s.sectionLabel}>Customers</div>
-          <Tiles>
-            <Tile value={n(cu.total)} label="Accounts" hint={`${n(cu.new_30d)} new in 30 days`} />
-            <Tile value={n(cu.with_a_job)} label="With a job saved" />
-            <Tile value={n(cu.repeat)} label="Booked more than once" />
-            <Tile value={n(cu.schedules_active)} label="Repeat schedules running" />
-            <Tile value={n(cu.unclaimed_jobs)} label="Jobs not on an account" hint="Customer has the link only" />
-          </Tiles>
-          <PieCard title="Jobs sent, by whether the customer has an account" slices={customerSlices} centre="jobs" />
-        </div>
-        <div>
-          <div className={s.sectionLabel}>Contractors</div>
+      {/* ── Everything else, folded with its figure on the line ───────── */}
+      <div className={s.sectionLabel}>More detail</div>
+      <WaitingJobs unmatched={unmatched} expiring={expiring} error={waitingError} />
+
+      <Section id="contractors" title="Contractors" figure={`${n(co.vetted)} vetted · ${n(co.new_30d)} joined in 30 days`}>
           <Tiles>
             <Tile value={n(co.vetted)} label="Approved & vetted" hint={`${n(co.approved)} approved · ${n(co.total)} registered`} />
             <Tile value={n(co.pending)} label="Awaiting approval" hint={co.suspended ? `${n(co.suspended)} suspended` : undefined} />
@@ -481,42 +362,110 @@ export default async function AdminDashboard() {
             <Tile value={co.rating_avg == null ? '—' : `${co.rating_avg} ★`} label="Average rating" hint={`${n(co.ratings)} ratings`} />
           </Tiles>
           <PieCard title="Registered contractors, by standing" slices={contractorSlices} centre="registered" />
-        </div>
-      </div>
+      </Section>
+      <Section id="customers" title="Customers" figure={`${n(cu.total)} accounts · ${n(cu.new_30d)} new in 30 days`}>
+          <Tiles>
+            <Tile value={n(cu.total)} label="Accounts" hint={`${n(cu.new_30d)} new in 30 days`} />
+            <Tile value={n(cu.with_a_job)} label="With a job saved" />
+            <Tile value={n(cu.repeat)} label="Booked more than once" />
+            <Tile value={n(cu.schedules_active)} label="Repeat schedules running" />
+            <Tile value={n(cu.unclaimed_jobs)} label="Jobs not on an account" hint="Customer has the link only" />
+          </Tiles>
+      </Section>
 
-      {/* ── Ask: questions, AI cost, packs ───────────────────────────── */}
-      {ask && (ask.answered_all > 0 || ask.packs_all > 0) && (
-        <>
-          <div className={s.sectionLabel}>Ask</div>
+      {/* ── Response ──────────────────────────────────────────────────── */}
+      <Section id="response" title="How contractors respond" figure={`${re.invite_to_first_price_median_hours == null ? '—' : `${re.invite_to_first_price_median_hours}h`} to the first price · ${n(re.prices_per_job)} prices a job`}>
+      <Tiles>
+        <Tile value={re.invite_to_first_price_median_hours == null ? '—' : `${re.invite_to_first_price_median_hours}h`} label="Invite → first price" hint="Median" />
+        <Tile value={n(re.invites_per_job)} label="Contractors invited per job" />
+        <Tile value={n(re.prices_per_job)} label="Prices per job" />
+        <Tile value={re.decline_rate_pct == null ? '—' : `${re.decline_rate_pct}%`} label="Invitations declined" />
+      </Tiles>
+      <PieCard title="Invitations sent in the last 30 days, by outcome" slices={responseSlices} centre="invitations" empty="No invitations in the last 30 days." />
+      </Section>
+
+      {/* ── Passed prices ────────────────────────────────────────────── */}
+      {ps && (
+        <Section id="passed" title="Prices customers passed on" figure={`${pct(nz(ps.passes), nz(ps.prices))} of prices in 30 days`}>
+          <p className={s.sub}>
+            A customer passing on a price says why, in a word; the contractor is told the category and can send a
+            revised price, which comes back to the customer as new. Passes close nothing and never count against a
+            contractor&rsquo;s standing.
+          </p>
           <Tiles>
             <Tile
-              value={n(ask.answered_30d)}
-              label="Questions answered, 30 days"
-              hint={`${n(ask.askers_30d)} member${ask.askers_30d === 1 ? '' : 's'} asking${ask.failed_30d ? ` · ${n(ask.failed_30d)} failed and refunded` : ''}`}
+              value={pct(nz(ps.passes), nz(ps.prices))}
+              label="Prices passed on"
+              hint={`${n(ps.passes)} of ${n(ps.prices)} prices, on ${n(ps.jobs_with_pass)} jobs · ${n(ps.undone)} taken back`}
             />
             <Tile
-              value={`$${Number(ask.cost_usd_30d).toFixed(2)}`}
-              label="AI cost, 30 days"
-              hint={
-                ask.answered_30d
-                  ? `$${(Number(ask.cost_usd_30d) / ask.answered_30d).toFixed(3)} a question · $${Number(ask.cost_usd_all).toFixed(2)} all time`
-                  : 'No questions yet'
-              }
+              value={nz(ps.passes) ? `${n(ps.revised)} · ${pct(nz(ps.revised), nz(ps.passes))}` : '—'}
+              label="Followed by a revised price"
+              hint={`${n(ps.revised_booked)} of those revisions were booked`}
             />
             <Tile
-              value={gbp(ask.packs_30d * TOKEN_PACK.pence)}
-              label="Token packs sold, 30 days"
-              hint={`${n(ask.packs_30d)} pack${ask.packs_30d === 1 ? '' : 's'} · ${n(ask.packs_all)} all time`}
+              value={n(ps.passed_then_booked_other)}
+              label="Jobs where a pass preceded booking someone else"
+              hint="the pass was a choice, not a drop-out"
             />
-            <Tile value={n(ask.free_left + ask.kept_left)} label="Tokens unspent" hint={`${n(ask.free_left)} free · ${n(ask.kept_left)} bought or given`} />
+            <Tile
+              value={n(ps.all_passed_open)}
+              label="Open jobs with every price passed"
+              hint="waiting for more, or about to withdraw"
+              warn={nz(ps.all_passed_open) > 0}
+            />
+            <Tile
+              value={ps.avg_passed_pence != null ? gbp(ps.avg_passed_pence) : '—'}
+              label="Average passed price"
+              hint={ps.avg_price_pence != null ? `average price overall ${gbp(ps.avg_price_pence)}` : undefined}
+            />
+            <Tile
+              value={ps.median_hours_to_pass != null ? `${ps.median_hours_to_pass}h` : '—'}
+              label="Price shown → passed"
+              hint="median"
+            />
           </Tiles>
-        </>
+          {Object.keys(ps.reasons ?? {}).length > 0 && (
+            <AdminTable head={['Why', 'Passes', 'Share']}>
+              {Object.entries(ps.reasons)
+                .sort((x, y) => y[1] - x[1])
+                .map(([r, c]) => (
+                  <tr key={r}>
+                    <td>{PASS_REASON_LABEL[r] ?? r}</td>
+                    <td>{n(c)}</td>
+                    <td>{pct(c, nz(ps.passes))}</td>
+                  </tr>
+                ))}
+            </AdminTable>
+          )}
+          {ps.contractors.length > 0 && (
+            <>
+              <div className={s.sectionLabel}>Passed on most: two or more passes in 30 days</div>
+              <AdminTable head={['Contractor', 'Passes', 'As too expensive', 'Prices sent', 'Pass rate']}>
+                {ps.contractors.map((c) => (
+                  <tr key={c.id}>
+                    <td>
+                      <Link href={`/admin/contractors/${c.id}`}>{c.business_name}</Link>
+                    </td>
+                    <td>{n(c.passes)}</td>
+                    <td>{n(c.too_expensive)}</td>
+                    <td>{n(c.prices)}</td>
+                    <td>{pct(c.passes, c.prices)}</td>
+                  </tr>
+                ))}
+              </AdminTable>
+            </>
+          )}
+        </Section>
       )}
+
+      <Suspense fallback={<Section id="messages-loading" title="Messages between customers and contractors" figure="Loading…" />}>
+        <MessagesSection />
+      </Suspense>
 
       {/* ── Premium membership ───────────────────────────────────────── */}
       {pm && (
-        <>
-          <div className={s.sectionLabel}>Membership</div>
+        <Section id="membership" title="Membership" figure={`${n(pm.paid + pm.comped)} members · ${gbp(pm.mrr_pence)} a month${pm.past_due ? ` · ${n(pm.past_due)} failed payment${pm.past_due === 1 ? '' : 's'}` : ''}`} warn={pm.past_due > 0}>
           <Tiles>
             <Tile
               value={n(pm.paid + pm.comped)}
@@ -590,96 +539,45 @@ export default async function AdminDashboard() {
           ) : (
             <p className={s.sub}>No members yet.</p>
           )}
-        </>
+        </Section>
       )}
 
-      {/* ── Split tests: their own page now (Insight › A/B tests). ───── */}
-      <p className={s.sub}>
-        The commission and home page split tests are on <Link href="/admin/tests">A/B tests</Link>.
-      </p>
-
-      {/* ── Passed prices ────────────────────────────────────────────── */}
-      {ps && (
-        <>
-          <div className={s.sectionLabel}>Passed prices, last 30 days</div>
-          <p className={s.sub}>
-            A customer passing on a price says why, in a word; the contractor is told the category and can send a
-            revised price, which comes back to the customer as new. Passes close nothing and never count against a
-            contractor&rsquo;s standing.
-          </p>
+      {/* ── Ask: questions, AI cost, packs ───────────────────────────── */}
+      {ask && (ask.answered_all > 0 || ask.packs_all > 0) && (
+        <Section id="ask" title="Ask" figure={`${n(ask.answered_30d)} questions in 30 days`}>
           <Tiles>
             <Tile
-              value={pct(nz(ps.passes), nz(ps.prices))}
-              label="Prices passed on"
-              hint={`${n(ps.passes)} of ${n(ps.prices)} prices, on ${n(ps.jobs_with_pass)} jobs · ${n(ps.undone)} taken back`}
+              value={n(ask.answered_30d)}
+              label="Questions answered, 30 days"
+              hint={`${n(ask.askers_30d)} member${ask.askers_30d === 1 ? '' : 's'} asking${ask.failed_30d ? ` · ${n(ask.failed_30d)} failed and refunded` : ''}`}
             />
             <Tile
-              value={nz(ps.passes) ? `${n(ps.revised)} · ${pct(nz(ps.revised), nz(ps.passes))}` : '—'}
-              label="Followed by a revised price"
-              hint={`${n(ps.revised_booked)} of those revisions were booked`}
+              value={`$${Number(ask.cost_usd_30d).toFixed(2)}`}
+              label="AI cost, 30 days"
+              hint={
+                ask.answered_30d
+                  ? `$${(Number(ask.cost_usd_30d) / ask.answered_30d).toFixed(3)} a question · $${Number(ask.cost_usd_all).toFixed(2)} all time`
+                  : 'No questions yet'
+              }
             />
             <Tile
-              value={n(ps.passed_then_booked_other)}
-              label="Jobs where a pass preceded booking someone else"
-              hint="the pass was a choice, not a drop-out"
+              value={gbp(ask.packs_30d * TOKEN_PACK.pence)}
+              label="Token packs sold, 30 days"
+              hint={`${n(ask.packs_30d)} pack${ask.packs_30d === 1 ? '' : 's'} · ${n(ask.packs_all)} all time`}
             />
-            <Tile
-              value={n(ps.all_passed_open)}
-              label="Open jobs with every price passed"
-              hint="waiting for more, or about to withdraw"
-              warn={nz(ps.all_passed_open) > 0}
-            />
-            <Tile
-              value={ps.avg_passed_pence != null ? gbp(ps.avg_passed_pence) : '—'}
-              label="Average passed price"
-              hint={ps.avg_price_pence != null ? `average price overall ${gbp(ps.avg_price_pence)}` : undefined}
-            />
-            <Tile
-              value={ps.median_hours_to_pass != null ? `${ps.median_hours_to_pass}h` : '—'}
-              label="Price shown → passed"
-              hint="median"
-            />
+            <Tile value={n(ask.free_left + ask.kept_left)} label="Tokens unspent" hint={`${n(ask.free_left)} free · ${n(ask.kept_left)} bought or given`} />
           </Tiles>
-          {Object.keys(ps.reasons ?? {}).length > 0 && (
-            <AdminTable head={['Why', 'Passes', 'Share']}>
-              {Object.entries(ps.reasons)
-                .sort((x, y) => y[1] - x[1])
-                .map(([r, c]) => (
-                  <tr key={r}>
-                    <td>{PASS_REASON_LABEL[r] ?? r}</td>
-                    <td>{n(c)}</td>
-                    <td>{pct(c, nz(ps.passes))}</td>
-                  </tr>
-                ))}
-            </AdminTable>
-          )}
-          {ps.contractors.length > 0 && (
-            <>
-              <div className={s.sectionLabel}>Passed on most: two or more passes in 30 days</div>
-              <AdminTable head={['Contractor', 'Passes', 'As too expensive', 'Prices sent', 'Pass rate']}>
-                {ps.contractors.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <Link href={`/admin/contractors/${c.id}`}>{c.business_name}</Link>
-                    </td>
-                    <td>{n(c.passes)}</td>
-                    <td>{n(c.too_expensive)}</td>
-                    <td>{n(c.prices)}</td>
-                    <td>{pct(c.passes, c.prices)}</td>
-                  </tr>
-                ))}
-              </AdminTable>
-            </>
-          )}
-        </>
+        </Section>
       )}
+
+      <Suspense fallback={<Section id="commission-loading" title="Commission test" figure="Loading…" />}>
+        <CommissionTest />
+      </Suspense>
 
       {/* ── Priority Access, in the shadows ──────────────────────────── */}
       {pr && (
-        <>
-          <div className={s.sectionLabel}>
-            Priority Access (shadow run) · <Link href="/admin/priority">full picture</Link>
-          </div>
+        <Section id="priority" title="Priority Access (shadow run)" figure={`${n(pr.standing.priority)} priority · ${n(pr.standing.responsive)} responsive · ${n(pr.standing.standard)} standard`}>
+          <p className={s.metricHint}><Link href="/admin/priority">The full picture →</Link></p>
           <Tiles>
             <Tile
               value={`${n(pr.standing.priority)} / ${n(pr.standing.responsive)} / ${n(pr.standing.standard)}`}
@@ -715,41 +613,11 @@ export default async function AdminDashboard() {
               hint="took place, then booked with that contractor"
             />
           </Tiles>
-        </>
+        </Section>
       )}
 
-      {/* ── Response ──────────────────────────────────────────────────── */}
-      <div className={s.sectionLabel}>How contractors respond</div>
-      <Tiles>
-        <Tile value={re.invite_to_first_price_median_hours == null ? '—' : `${re.invite_to_first_price_median_hours}h`} label="Invite → first price" hint="Median" />
-        <Tile value={n(re.invites_per_job)} label="Contractors invited per job" />
-        <Tile value={n(re.prices_per_job)} label="Prices per job" />
-        <Tile value={re.decline_rate_pct == null ? '—' : `${re.decline_rate_pct}%`} label="Invitations declined" />
-      </Tiles>
-      <PieCard title="Invitations sent in the last 30 days, by outcome" slices={responseSlices} centre="invitations" empty="No invitations in the last 30 days." />
-
-      {/* ── Trend ─────────────────────────────────────────────────────── */}
-      <div className={s.sectionLabel}>Jobs per week, last 12 weeks</div>
-      <div className={s.weeks}>
-        {d.weekly.map((w) => {
-          const date = new Date(w.week);
-          return (
-            <div key={w.week} className={s.week} title={`w/c ${date.toLocaleDateString('en-GB')}: ${w.jobs} sent, ${w.paid} paid`}>
-              <span className={s.weekJobs} style={{ height: `${(100 * w.jobs) / weeklyMax}%` }} />
-              <span className={s.weekPaid} style={{ height: `${(100 * w.paid) / weeklyMax}%` }} />
-              <div className={s.weekLabel}>{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
-            </div>
-          );
-        })}
-      </div>
-      <div className={s.legend}>
-        <span style={{ ['--swatch' as string]: 'var(--jd-green-pale)' }}>Sent</span>
-        <span style={{ ['--swatch' as string]: 'var(--jd-green-dark)' }}>Paid</span>
-      </div>
-      <PieCard title="Across the 12 weeks" slices={weeklySlices} centre="jobs sent" empty="No jobs in the last 12 weeks." />
-
       {/* ── Locations ─────────────────────────────────────────────────── */}
-      <div className={s.sectionLabel}>Where the work is</div>
+      <Section id="counties" title="Where the work is" figure={`${d.counties.filter((c) => c.jobs > 0).length} counties have had a job`}>
       {/* The choropleth moved to /admin/coverage, which now draws all three
           views. This page linked to a third map on the contractors page and
           called it "coverage map" — a fourth name for the same idea. The
@@ -794,24 +662,15 @@ export default async function AdminDashboard() {
         </div>
         </Fold>
       </div>
-
-      {/* ── Email ─────────────────────────────────────────────────────── */}
-      {/* Was four tiles of what /admin/email shows in full, alongside the
-          drain health, the stuck sends and the last thirty messages. */}
-      <div className={s.sectionLabel}>Email</div>
-      <div className={s.empty}>
-        {n(em.sent_7d)} sent in the last 7 days, {n(em.bounced_7d)} bounced or failed,{' '}
-        {n(em.pending)} waiting. <Link href="/admin/email">Email page →</Link>
-      </div>
-      <PieCard title="Last 7 days, by what happened" slices={emailSlices} centre="emails" empty="No email in the last 7 days." />
+      </Section>
 
       {/* ── Legacy ────────────────────────────────────────────────────── */}
-      <div className={s.sectionLabel}>The old board</div>
+      <Section id="old-board" title="The old board" figure={`${n(d.legacy.board_jobs_open)} still open`}>
       <div className={s.empty}>
         {n(d.legacy.board_jobs_open)} open of {n(d.legacy.board_jobs_total)} ever posted. Being retired:{' '}
         <Link href="/admin/jobs">see them</Link>.
       </div>
-      <PieCard title="The old board, open against closed" slices={legacySlices} centre="posted" />
+      </Section>
 
       <p className={s.metricHint} style={{ marginTop: 24 }}>
         Generated {new Date(d.generated_at).toLocaleString('en-GB')}.

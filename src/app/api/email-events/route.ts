@@ -70,7 +70,7 @@ const BOOKS_EVENT: Partial<Record<Delivery, string>> = {
  * Bounces, failures and suppressions used to announce themselves too, one
  * email each, and the admin asked to stop being told every time one happened
  * (30 Sep 2026). They are still recorded on the row, still retried where
- * that helps, and still listed on /admin/email — they just do not interrupt
+ * that helps, and still listed on /admin/errors — they just do not interrupt
  * anybody. A complaint is different: someone marked us as spam, and that is
  * rare and needs a person to decide what happens next.
  */

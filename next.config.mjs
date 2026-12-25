@@ -177,6 +177,18 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // Insight went from twelve admin pages to four on 2026-12-25. Each old
+      // address opens the section that took it over.
+      ...[
+        ['/admin/tests', '/admin/metrics#commission'],
+        ['/admin/queues', '/admin/metrics#waiting'],
+        ['/admin/reporting/messages', '/admin/metrics#messages'],
+        ['/admin/reporting/sources', '/admin/reporting'],
+        ['/admin/reporting/journey', '/admin/reporting#page'],
+        ['/admin/fuel-reports', '/admin/feedback#fuel'],
+        ['/admin/email', '/admin/errors#email'],
+        ['/admin/crons', '/admin/errors#scheduled'],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
       // Short direct store links. Emails and texts now carry /apps (the
       // (frontend)/apps page picks the store by device); these stay for
       // links already sent. Temporary, so the target can change.

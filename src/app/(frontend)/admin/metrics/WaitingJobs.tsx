@@ -1,34 +1,20 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { timeAgo } from '@/lib/time';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
+import { Section } from '../Section';
 
-export const metadata: Metadata = { title: 'Queues · Admin' };
-export const dynamic = 'force-dynamic';
-
-/**
- * The work queues (spec v1.6 §30 view 5): things waiting on a person, each
- * with an age. Disputes and variations are Part 3 — placeholders keep the
- * shape honest.
- */
-export default async function QueuesPage() {
+/** Jobs waiting on a person: no service recognised, or about to run out of time. */
+export async function loadWaitingJobs() {
   const admin = createServiceRoleClient();
-
-  const [unmatched, failedParses, stale] = await Promise.all([
+  const [unmatched, expiring] = await Promise.all([
     admin
       .from('job_submissions')
       .select('id, created_at, service_verbatim, contact_name, county:counties(name)')
       .eq('status', 'confirmed')
       .is('service_id', null)
       .order('created_at', { ascending: true })
-      .limit(50),
-    admin
-      .from('job_submission_parses')
-      .select('submission_id, error, created_at')
-      .not('error', 'is', null)
-      .order('created_at', { ascending: false })
       .limit(50),
     admin
       .from('job_submissions')
@@ -38,18 +24,28 @@ export default async function QueuesPage() {
       .order('expires_at', { ascending: true })
       .limit(50),
   ]);
+  return {
+    unmatched: unmatched.data ?? [],
+    expiring: expiring.data ?? [],
+    error: unmatched.error?.message ?? expiring.error?.message ?? null,
+  };
+}
 
+export function WaitingJobs({ unmatched, expiring, error }: Awaited<ReturnType<typeof loadWaitingJobs>>) {
   return (
-    <div>
-      <h1 className={s.h1}>Queues</h1>
-      <p className={s.sub}>Things waiting on a person, oldest first.</p>
-
+    <Section
+      id="waiting"
+      title="Jobs waiting on us"
+      figure={error ? 'could not be read' : `${unmatched.length} need a service · ${expiring.length} expiring within 24 hours`}
+      warn={Boolean(error) || unmatched.length + expiring.length > 0}
+    >
+      {error && <p className={s.blocked}>Could not read these: {error}</p>}
       <div className={s.sectionLabel}>Unmatched: needs a service classification</div>
-      {(unmatched.data ?? []).length === 0 ? (
+      {unmatched.length === 0 ? (
         <div className={s.empty}>Nothing waiting.</div>
       ) : (
         <AdminTable head={['In their words', 'Customer', 'County', 'Age']}>
-          {(unmatched.data ?? []).map((r) => (
+          {unmatched.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/submissions/${r.id}`}>{r.service_verbatim ?? '(none)'}</Link></td>
               <td>{r.contact_name ?? '—'}</td>
@@ -61,11 +57,11 @@ export default async function QueuesPage() {
       )}
 
       <div className={s.sectionLabel}>Expiring within 24 hours</div>
-      {(stale.data ?? []).length === 0 ? (
+      {expiring.length === 0 ? (
         <div className={s.empty}>Nothing near expiry.</div>
       ) : (
         <AdminTable head={['Job', 'Status', 'Customer', 'Expires']}>
-          {(stale.data ?? []).map((r) => (
+          {expiring.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/submissions/${r.id}`}>{(r.service as { name: string } | null)?.name ?? '—'}</Link></td>
               <td>{r.status}</td>
@@ -76,25 +72,6 @@ export default async function QueuesPage() {
         </AdminTable>
       )}
 
-      <div className={s.sectionLabel}>Recent parse failures</div>
-      {(failedParses.data ?? []).length === 0 ? (
-        <div className={s.empty}>No failed parses recently.</div>
-      ) : (
-        <AdminTable head={['Submission', 'Error', 'When']}>
-          {(failedParses.data ?? []).map((r, i) => (
-            <tr key={i}>
-              <td><Link href={`/admin/submissions/${r.submission_id}`}>view</Link></td>
-              <td>{r.error}</td>
-              <td>{timeAgo(r.created_at)}</td>
-            </tr>
-          ))}
-        </AdminTable>
-      )}
-
-      <div className={s.sectionLabel}>Disputes</div>
-      <div className={s.empty}>No dispute flow yet (Part 3).</div>
-      <div className={s.sectionLabel}>Declined variations</div>
-      <div className={s.empty}>No variation flow yet (Part 3).</div>
-    </div>
+    </Section>
   );
 }
