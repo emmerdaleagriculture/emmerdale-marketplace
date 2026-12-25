@@ -590,6 +590,11 @@
   max-width: 52ch;
   margin: 0 0 22px;
 }
+.coverageCopy a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 /* Contractors and the hay shop, side by side at every width so they compare. */
 .coverageMaps {
   display: flex;
