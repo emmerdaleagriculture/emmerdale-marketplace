@@ -10,13 +10,22 @@ import s from './home.module.css';
  * about. What they worry about is getting several prices, the work being done
  * properly, and the contractor being insured.
  *
- * Five of the six rows describe things the platform already does. The
- * exception is the fifth — see the note by it.
+ * Six of the seven rows describe things the platform already does. The
+ * exception is the sixth — see the note by it.
  */
 
 type Row = { bad: string; good: React.ReactNode };
 
 const ROWS: Row[] = [
+  {
+    bad: 'Trawl and post in multiple Facebook groups hoping for a response, then ask everyone you know in case they know someone.',
+    good: (
+      <>
+        <b>Tell us once.</b> One short form, about a minute, and we take the job
+        to the operators for you.
+      </>
+    ),
+  },
   {
     bad: 'Three calls, one call back, and you’re still waiting on Thursday.',
     good: (
