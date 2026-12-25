@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { landCoverage } from '@/lib/radiusCoverage';
 import { UKCoverageMap } from '@/components/UKCoverageMap';
-import { COVERAGE_BINS, UK_COUNTY_NAMES } from '@/lib/coverage';
+import { COVERAGE_BINS, JOB_BINS, UK_COUNTY_NAMES } from '@/lib/coverage';
 import { getCountyCoverage } from '@/lib/reference';
 import { RadiusMap, type MapContractor } from './RadiusMap';
 import s from '../admin.module.css';
@@ -149,14 +149,15 @@ export default async function AdminCoveragePage({
                 ? {
                     unit: { one: 'job', many: 'jobs', none: 'no jobs yet' },
                     label: 'where jobs have come from',
+                    bins: JOB_BINS,
                   }
                 : {})}
             />
             <div className={s.mapLegend}>
-              {COVERAGE_BINS.map((b) => (
+              {(view === 'jobs' ? JOB_BINS : COVERAGE_BINS).map((b) => (
                 <div key={b.label} className={s.mapLegendRow}>
                   <span className={s.mapSwatch} style={{ background: b.fill }} />
-                  {view === 'jobs' ? b.label.replace(/contractors?/, 'jobs').replace('No coverage yet', 'None yet') : b.label}
+                  {b.label}
                 </div>
               ))}
               <details className={s.mapList}>

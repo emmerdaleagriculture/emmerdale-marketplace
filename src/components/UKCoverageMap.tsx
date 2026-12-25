@@ -1,5 +1,5 @@
 import { UK_MAP_VIEWBOX } from '@/lib/ukCountyPaths';
-import { coverageMapLabel, coverageShapes } from '@/lib/coverage';
+import { coverageMapLabel, coverageShapes, type MapBins } from '@/lib/coverage';
 
 /**
  * UK choropleth: counties shaded by how many approved contractors
@@ -14,6 +14,7 @@ export function UKCoverageMap({
   showCounts = false,
   unit,
   label,
+  bins,
 }: {
   counts: Record<string, number>;
   className?: string;
@@ -24,6 +25,8 @@ export function UKCoverageMap({
   unit?: { one: string; many: string; none: string };
   /** What the map is of, for the aria label. */
   label?: string;
+  /** The shading scale, when the numbers are not contractors. */
+  bins?: MapBins;
 }) {
   return (
     <svg
@@ -32,7 +35,7 @@ export function UKCoverageMap({
       role="img"
       aria-label={coverageMapLabel(counts, label)}
     >
-      {coverageShapes(counts, showCounts, unit).map((c) => (
+      {coverageShapes(counts, showCounts, unit, bins).map((c) => (
         <path
           key={c.name}
           d={c.d}

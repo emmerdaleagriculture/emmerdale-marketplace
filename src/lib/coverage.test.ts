@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COVERAGE_BINS,
+  JOB_BINS,
   UK_COUNTY_NAMES,
   coverageBinsInUse,
   coverageFill,
@@ -8,7 +9,7 @@ import {
   coverageShapes,
 } from '@/lib/coverage';
 
-const counts = { Hampshire: 12, Berkshire: 7, Wiltshire: 4, Dorset: 2 };
+const counts = { Hampshire: 107, Berkshire: 60, Wiltshire: 59, Dorset: 20, Devon: 9 };
 
 describe('coverageShapes', () => {
   it('draws every county on the map, each with path data', () => {
@@ -19,17 +20,28 @@ describe('coverageShapes', () => {
 
   it('shades by the bin the count falls in', () => {
     const by = Object.fromEntries(coverageShapes(counts).map((s) => [s.name, s.fill]));
-    expect(by.Hampshire).toBe(coverageFill(10));
-    expect(by.Berkshire).toBe(coverageFill(6));
-    expect(by.Wiltshire).toBe(coverageFill(4));
-    expect(by.Dorset).toBe(coverageFill(1));
+    expect(by.Hampshire).toBe(coverageFill(80));
+    expect(by.Berkshire).toBe(coverageFill(79));
+    expect(by.Wiltshire).toBe(coverageFill(40));
+    expect(by.Dorset).toBe(coverageFill(39));
+    expect(by.Devon).toBe(coverageFill(1));
     expect(by.Cornwall).toBe(COVERAGE_BINS.at(-1)!.fill);
   });
 
-  it('gives every band its own shade, with 4 starting a new one', () => {
+  it('gives every band its own shade, with 20 starting a new one', () => {
     expect(new Set(COVERAGE_BINS.map((b) => b.fill)).size).toBe(COVERAGE_BINS.length);
-    expect(coverageFill(3)).toBe(coverageFill(1));
-    expect(coverageFill(4)).not.toBe(coverageFill(3));
+    expect(coverageFill(19)).toBe(coverageFill(1));
+    expect(coverageFill(20)).not.toBe(coverageFill(19));
+  });
+
+  it('shades job counts on their own, smaller scale', () => {
+    const unit = { one: 'job', many: 'jobs', none: 'no jobs yet' };
+    const by = Object.fromEntries(
+      coverageShapes({ Hampshire: 12, Devon: 2 }, true, unit, JOB_BINS).map((s) => [s.name, s]),
+    );
+    expect(by.Hampshire.fill).toBe(JOB_BINS[0].fill);
+    expect(by.Hampshire.title).toBe('Hampshire: 12 jobs');
+    expect(by.Devon.fill).toBe(JOB_BINS[3].fill);
   });
 
   // The front page and /coverage-map.svg both render the public titles: a
@@ -49,7 +61,7 @@ describe('coverageShapes', () => {
 
   it('gives the admin the numbers, correctly pluralised', () => {
     const by = Object.fromEntries(coverageShapes(counts, true).map((s) => [s.name, s.title]));
-    expect(by.Hampshire).toBe('Hampshire: 12 contractors');
+    expect(by.Hampshire).toBe('Hampshire: 107 contractors');
     expect(by.Cornwall).toBe('Cornwall: no coverage yet');
     expect(coverageShapes({ Wiltshire: 1 }, true).find((s) => s.name === 'Wiltshire')!.title).toBe(
       'Wiltshire: 1 contractor',
@@ -60,7 +72,7 @@ describe('coverageShapes', () => {
 describe('coverageMapLabel', () => {
   it('counts the covered counties out of the whole map', () => {
     expect(coverageMapLabel(counts)).toBe(
-      `Map of the UK showing contractor coverage: 4 of ${UK_COUNTY_NAMES.length} counties covered`,
+      `Map of the UK showing contractor coverage: 5 of ${UK_COUNTY_NAMES.length} counties covered`,
     );
   });
 });
@@ -69,6 +81,7 @@ describe('coverageBinsInUse', () => {
   it('drops the bins nothing on the map falls into', () => {
     expect(coverageBinsInUse(counts).map((b) => b.publicLabel)).toEqual([
       'Excellent coverage',
+      'Very strong coverage',
       'Strong coverage',
       'Good coverage',
       'Covered',
