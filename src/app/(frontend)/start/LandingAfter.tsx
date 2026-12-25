@@ -23,7 +23,7 @@ const AFTER_STEPS: [string, string][] = [
   ],
   [
     'The work gets done',
-    'Before and after photos land on your job page. You confirm you’re happy.',
+    'On the day you agreed with your contractor. You confirm you’re happy.',
   ],
 ];
 

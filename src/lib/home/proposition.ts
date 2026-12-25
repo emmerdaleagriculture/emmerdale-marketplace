@@ -19,7 +19,7 @@ export const HEADLINE = 'Get prices from agricultural contractors near you.';
 
 /** Hero standfirst, split around the emphasised phrase. */
 export const STANDFIRST = {
-  before: 'Tell us what needs doing. Vetted operators covering your patch price the job, ',
+  before: 'Tell us what needs doing. Vetted operators covering your postcode price the job, ',
   emphasis: 'you see them side by side',
   after: ', and you book the one you want, with the work insured by us. No phone calls out of the blue.',
 } as const;
@@ -35,7 +35,11 @@ export const PROMISES: readonly (readonly [string, string])[] = [
 ];
 
 /** The trust ticker under the header. */
-export const TICKER: readonly string[] = ['Multiple quotes. More choice.', 'Trusted, vetted & insured operators.'];
+export const TICKER: readonly string[] = [
+  'Multiple quotes. More choice.',
+  'Trusted, vetted & insured operators.',
+  'Save time and effort.',
+];
 
 export const START_NOTE = 'Takes about a minute. No account needed.';
 export const NO_OBLIGATION = 'Free and no obligation: you’re not booking anything yet.';

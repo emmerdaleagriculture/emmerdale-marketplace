@@ -175,7 +175,7 @@ const STEPS: [string, string][] = [
   ['We ask operators near you', 'Vetted, and the work insured by us. They price your job directly.'],
   ['You compare prices and ask questions', 'Side by side, with distance. Message any contractor who’s priced your job, before you accept anything.'],
   ['You book and pay online', 'A 15% deposit to book, and the rest once the work is done.'],
-  ['The work gets done', 'Before and after photos land on your job page.'],
+  ['The work gets done', 'On the day you agreed with your contractor. You tell us you’re happy, and only then do they get paid.'],
 ];
 
 const Tick = () => (
@@ -308,7 +308,7 @@ export default async function LandingPage() {
             </div>
             <div className={s.hayCta}>
               <CtaLink href="/hay-bales/buy" location="home_hay_band" className={`${s.btn} ${s.btnLg} ${s.btnYellow}`}>
-                Find bales near you
+                Find bales near you now
               </CtaLink>
             </div>
           </div>

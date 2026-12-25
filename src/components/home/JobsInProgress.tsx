@@ -27,8 +27,7 @@ export async function JobsInProgress() {
           Jobs in progress
         </h2>
         <p className={s.enquiriesSub}>
-          Land being priced and worked on right now. We don&rsquo;t publish
-          anyone&rsquo;s location beyond the county.
+          Land being priced and worked on right now.
         </p>
         <ul className={s.enquiriesGrid}>
           {rows.map((r, i) => (
