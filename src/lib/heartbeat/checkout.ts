@@ -3,9 +3,10 @@
  * goes wrong without anything throwing.
  *
  *   pages open       Stripe still accepts the sessions we ask for (a refused
- *                    option or a missing price is a dead Pay button)
- *   money recorded   everything paid at Stripe is paid here (a broken webhook
- *                    is a customer charged with no job, bales or membership)
+ *                    option is a dead Pay button)
+ *   money recorded   everything paid at Stripe did what it paid for (a broken
+ *                    webhook is a customer charged with no job, bales or
+ *                    membership), and nothing was paid twice
  *   customers stuck  people are trying to pay and not getting through
  */
 
@@ -13,6 +14,7 @@ import type Stripe from 'stripe';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { getStripe, MEMBERSHIP_PLANS, stripeConfigured } from '@/lib/stripe';
 import { siteUrl } from '@/lib/site';
+import { PACK_KIND } from '@/lib/books/askTokens';
 import { rejected3dsOption, THREE_DS, THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
 
 type Outcome = { ok: boolean; detail: string };
@@ -64,7 +66,8 @@ async function pagesOpen(): Promise<Outcome> {
     limit: 10,
   });
   const missing = plans.filter((p) => !prices.some((x) => x.lookup_key === p.lookupKey));
-  const pro = prices.find((p) => p.lookup_key === MEMBERSHIP_PLANS.premium.monthly.lookupKey);
+  // Any plan's price will do: the option under test is the same for all four.
+  const price = prices[0];
 
   const probes: [string, Stripe.Checkout.SessionCreateParams][] = [
     [
@@ -78,12 +81,12 @@ async function pagesOpen(): Promise<Outcome> {
     ],
     ['balance and hay', { ...oneOff('Payment (checkout monitor)'), payment_method_options: THREE_DS }],
   ];
-  if (pro) {
+  if (price) {
     probes.push([
       'membership',
       {
         mode: 'subscription',
-        line_items: [{ price: pro.id, quantity: 1 }],
+        line_items: [{ price: price.id, quantity: 1 }],
         allow_promotion_codes: true,
         payment_method_options: THREE_DS_SAVING_CARD,
       },
@@ -100,85 +103,156 @@ async function pagesOpen(): Promise<Outcome> {
     }
     return [`${probes[i][0]}: ${why}`];
   });
-  // Made again on the next join, but a price that vanished was somebody's doing.
-  if (missing.length) bad.push(`membership prices not active in Stripe: ${missing.map((p) => p.lookupKey).join(', ')}`);
-  return bad.length
-    ? { ok: false, detail: bad.join('; ') }
-    : { ok: true, detail: 'deposit, balance, hay and membership pages open' };
+  // Not a fault: a plan's price is made the first time somebody buys it
+  // (membershipPriceId). Said, so a price that vanished can be noticed.
+  const note = missing.length ? `; no price in Stripe yet for ${missing.map((p) => p.lookupKey).join(', ')}` : '';
+  if (bad.length) return { ok: false, detail: bad.join('; ') + note };
+  return { ok: true, detail: `deposit, balance${price ? ', hay and membership' : ' and hay'} pages open${note}` };
 }
 
 // ── Money recorded ──────────────────────────────────────────────────────────
 
-const RECORDED = {
-  job: ['paid', 'refunded', 'partially_refunded'],
-  hay: ['paid', 'fulfilled', 'confirmed', 'problem', 'refunded'],
-};
+type Admin = ReturnType<typeof createServiceRoleClient>;
+type Session = Stripe.Checkout.Session;
+const idOf = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : (x?.id ?? null));
 
-type PaidSession = Pick<
-  Stripe.Checkout.Session,
-  'id' | 'mode' | 'payment_status' | 'metadata' | 'customer' | 'amount_total'
->;
+/** The charge behind a session listed with SESSION_EXPAND. */
+export function chargeOf(s: Session): Stripe.Charge | null {
+  const pi = typeof s.payment_intent === 'object' ? s.payment_intent : null;
+  // invoice.charge is on the API version getStripe pins, not in the SDK's types.
+  const invoice = s.invoice as unknown as { charge?: Stripe.Charge | string | null } | string | null;
+  const charge = pi?.latest_charge ?? (invoice && typeof invoice === 'object' ? invoice.charge : null);
+  return charge && typeof charge === 'object' ? charge : null;
+}
+const SESSION_EXPAND = ['data.payment_intent.latest_charge', 'data.invoice.charge'];
 
-/** What each paid session should have changed here. Ask packs have their own check. */
-export function whatWasPaid(s: PaidSession): { what: string; table: 'job' | 'hay' | 'member'; column: string; value: string } | null {
+/**
+ * Is this session one to look for in our tables? Not if it was paid in the
+ * last five minutes (the webhook may not have landed; the page itself may have
+ * been open all day), nor if the money has gone back.
+ */
+export function needsRecord(s: Session, nowUnix: number): boolean {
+  if (s.mode !== 'subscription' && s.payment_status !== 'paid') return false;
+  const charge = chargeOf(s);
+  if (charge?.refunded) return false;
+  return (charge?.created ?? s.created) <= nowUnix - 5 * 60;
+}
+
+/** What is wrong with a paid session, or null. 'n/a' where it isn't ours to check (Ask packs have their own). */
+async function faultOf(admin: Admin, s: Session): Promise<string | null | 'n/a'> {
   const m = s.metadata ?? {};
+  const intent = idOf(s.payment_intent);
+
   if (s.mode === 'subscription') {
-    const customer = typeof s.customer === 'string' ? s.customer : s.customer?.id;
-    return customer ? { what: 'membership', table: 'member', column: 'stripe_customer_id', value: customer } : null;
+    const customer = idOf(s.customer);
+    const sub = idOf(s.subscription);
+    if (!customer || !sub) return 'n/a';
+    // The same subscription, not just any status: someone rejoining still has
+    // the row from last time. One cancelled since still carries its id.
+    const { data, error } = await admin
+      .from('subscriptions')
+      .select('status, stripe_subscription_id')
+      .eq('stripe_customer_id', customer)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data?.stripe_subscription_id === sub && data.status !== 'none' ? null : 'membership not started';
   }
-  if (s.payment_status !== 'paid') return null;
-  if (m.kind === 'sq_job_payment') return { what: 'deposit', table: 'job', column: 'stripe_checkout_session_id', value: s.id };
-  if (m.kind === 'sq_balance_payment') return m.payment_id ? { what: 'balance', table: 'job', column: 'id', value: m.payment_id } : null;
-  if (m.kind === 'hay_order') {
-    if (m.group_id) return { what: 'hay order', table: 'hay', column: 'group_id', value: m.group_id };
-    if (m.order_id) return { what: 'hay order', table: 'hay', column: 'id', value: m.order_id };
+
+  if (m.kind === 'sq_job_payment') {
+    const { data, error } = await admin
+      .from('job_payments')
+      .select('status, submission_id')
+      .eq('stripe_checkout_session_id', s.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || !['paid', 'refunded', 'partially_refunded'].includes(data.status)) return 'deposit not recorded';
+    if (data.status !== 'paid') return null;
+    // Paid is not booked: award_submission marks the payment first, and a job
+    // closed in the meantime leaves the money to be refunded by hand.
+    const { data: award, error: awardError } = await admin
+      .from('job_events')
+      .select('id')
+      .eq('job_id', data.submission_id)
+      .eq('to_status', 'awarded')
+      .contains('metadata', { session_id: s.id })
+      .limit(1);
+    if (awardError) throw new Error(awardError.message);
+    return award?.length ? null : 'deposit taken but no job booked, refund it';
   }
-  return null;
+
+  if (m.kind === 'sq_balance_payment') {
+    if (!m.payment_id) return 'balance matches no job';
+    const { data, error } = await admin
+      .from('job_payments')
+      .select('status, stripe_payment_intent_id')
+      .eq('id', m.payment_id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || !['paid', 'refunded', 'partially_refunded'].includes(data.status)) return 'balance not recorded';
+    // Settled by some other payment (a second tab, a bank transfer): this one is extra.
+    return data.stripe_payment_intent_id === (intent ?? s.id) ? null : 'balance paid twice, refund one';
+  }
+
+  if (m.kind === 'hay_order' && (m.group_id || m.order_id)) {
+    const q = admin.from('hay_orders').select('status');
+    const { data, error } = await (m.group_id ? q.eq('group_id', m.group_id) : q.eq('id', m.order_id));
+    if (error) throw new Error(error.message);
+    const ok = data?.length && data.every((r) => !['pending', 'void'].includes(r.status));
+    return ok ? null : 'hay order not recorded';
+  }
+  return 'n/a';
 }
 
 async function moneyRecorded(): Promise<Outcome> {
   if (!stripeConfigured()) return NOT_SET_UP;
-  // Three days, so a fault on a Friday night is still showing on Monday. The
-  // last five minutes are left alone: the webhook may not have landed yet.
+  // Three days, so a fault on a Friday night is still showing on Monday.
   const sessions = await getStripe()
-    .checkout.sessions.list({ status: 'complete', created: { gte: unixAgo(3 * DAY), lte: unixAgo(5) }, limit: 100 })
+    .checkout.sessions.list({ status: 'complete', created: { gte: unixAgo(3 * DAY) }, limit: 100, expand: SESSION_EXPAND })
     .autoPagingToArray({ limit: 1000 });
-  const paid = sessions.flatMap((s) => {
-    const w = whatWasPaid(s);
-    return w ? [{ ...w, session: s.id }] : [];
-  });
-  if (!paid.length) return { ok: true, detail: 'nothing paid through checkout in 3 days' };
-
   const admin = createServiceRoleClient();
-  const lost: string[] = [];
-  for (const p of paid) {
-    const { data, error } =
-      p.table === 'job'
-        ? await admin.from('job_payments').select('status').eq(p.column as 'id', p.value)
-        : p.table === 'hay'
-          ? await admin.from('hay_orders').select('status').eq(p.column as 'id', p.value)
-          : await admin.from('subscriptions').select('status').eq('stripe_customer_id', p.value);
-    if (error) return { ok: false, detail: `could not read ${p.what}: ${error.message}` };
-    const rows = data ?? [];
-    const done =
-      rows.length > 0 &&
-      rows.every((r) => (p.table === 'member' ? r.status !== 'none' : RECORDED[p.table].includes(r.status)));
-    if (!done) lost.push(`${p.what} ${p.session}`);
+  const due = sessions.filter((s) => needsRecord(s, unixAgo(0)));
+  const faults = await Promise.all(due.map(async (s) => ({ id: s.id, fault: await faultOf(admin, s) })));
+  const ours = faults.filter((f) => f.fault !== 'n/a');
+  const wrong = ours.filter((f) => f.fault);
+  if (wrong.length) {
+    return { ok: false, detail: `${wrong.length} paid at Stripe and not right here: ${wrong.map((f) => `${f.fault} (${f.id})`).join(', ')}` };
   }
-  return lost.length
-    ? { ok: false, detail: `${lost.length} paid at Stripe but not recorded here: ${lost.join(', ')}` }
-    : { ok: true, detail: `${paid.length} paid in 3 days, all recorded` };
+  return { ok: true, detail: ours.length ? `${ours.length} paid in 3 days, all recorded` : 'nothing paid through checkout in 3 days' };
 }
 
 // ── Customers stuck ─────────────────────────────────────────────────────────
 
-type Intent = Pick<Stripe.PaymentIntent, 'id' | 'created' | 'status' | 'metadata' | 'customer' | 'last_payment_error'>;
+type Intent = Stripe.PaymentIntent;
+const INTENT_EXPAND = ['data.invoice', 'data.payment_method', 'data.latest_charge'];
+
+/** On the API version getStripe pins, not in the SDK's types. */
+function invoiceOf(pi: Intent): { billing_reason?: string | null } | null {
+  const inv = (pi as unknown as { invoice?: { billing_reason?: string | null } | string | null }).invoice;
+  return inv && typeof inv === 'object' ? inv : null;
+}
+
+/**
+ * Was a person at a checkout for this? Not for the balance worker's charges,
+ * nor the ones Stripe raises itself: renewals, their retries, plan changes.
+ */
+function atCheckout(pi: Intent): boolean {
+  const kind = pi.metadata?.kind;
+  if (kind) return kind !== 'sq_balance_charge';
+  return invoiceOf(pi)?.billing_reason === 'subscription_create';
+}
 
 /** One person paying for one thing, however many tries it takes them. */
 function payerKey(pi: Intent): string {
   const m = pi.metadata ?? {};
-  const customer = typeof pi.customer === 'string' ? pi.customer : pi.customer?.id;
-  const what = m.payment_id ?? m.submission_id ?? m.group_id ?? m.order_id ?? customer ?? pi.id;
+  const pm = typeof pi.payment_method === 'object' ? pi.payment_method : null;
+  const charge = typeof pi.latest_charge === 'object' ? pi.latest_charge : null;
+  const email =
+    pi.last_payment_error?.payment_method?.billing_details?.email ??
+    pm?.billing_details?.email ??
+    charge?.billing_details?.email;
+  // Hay by email: going back to try again places a new order with a new id.
+  const what =
+    m.payment_id ?? m.submission_id ?? email?.toLowerCase() ?? idOf(pi.customer) ?? m.group_id ?? m.order_id ?? pi.id;
   return `${m.kind ?? 'membership'}|${what}`;
 }
 
@@ -186,33 +260,34 @@ const LABELS: Record<string, string> = {
   sq_job_payment: 'deposit',
   sq_balance_payment: 'balance',
   hay_order: 'hay order',
+  [PACK_KIND]: 'Ask tokens',
 };
 
 /**
  * Who got through and who didn't. A page opened and never tried counts as
- * neither. A bank check still open after 15 minutes was given up on.
- * The balance worker's own charges (sq_balance_charge) are not a customer at a
- * checkout; they are followed on /admin/errors as payments.
+ * neither. A bank check left open for 15 minutes was given up on, and stays
+ * counted once its page lapses and Stripe cancels the payment.
  */
 export function payers(intents: Intent[], nowUnix: number): { paid: number; stuck: string[] } {
   const paid = new Set<string>();
   const stuck = new Map<string, string>();
   for (const pi of intents) {
-    if (pi.metadata?.kind === 'sq_balance_charge') continue;
+    if (!atCheckout(pi)) continue;
     const key = payerKey(pi);
     if (pi.status === 'succeeded') {
       paid.add(key);
       continue;
     }
     const err = pi.last_payment_error;
-    const abandoned = pi.status === 'requires_action' && pi.created < nowUnix - 15 * 60;
+    const abandoned =
+      (pi.status === 'requires_action' && pi.created < nowUnix - 15 * 60) ||
+      (pi.status === 'canceled' && Boolean(pi.payment_method));
     if (!err && !abandoned) continue;
     const reason =
-      abandoned || /authentication/.test(`${err?.code ?? ''} ${err?.decline_code ?? ''}`)
+      !err || /authentication/.test(`${err.code ?? ''} ${err.decline_code ?? ''}`)
         ? 'bank check (3D Secure) not completed'
-        : (err?.decline_code ?? err?.code ?? 'declined').replaceAll('_', ' ');
-    const label = LABELS[pi.metadata?.kind ?? ''] ?? 'membership or other';
-    if (!stuck.has(key)) stuck.set(key, `${label}: ${reason}`);
+        : (err.decline_code ?? err.code ?? 'declined').replaceAll('_', ' ');
+    if (!stuck.has(key)) stuck.set(key, `${LABELS[pi.metadata?.kind ?? ''] ?? 'membership'}: ${reason}`);
   }
   for (const key of paid) stuck.delete(key);
   return { paid: paid.size, stuck: [...stuck.values()] };
@@ -221,7 +296,7 @@ export function payers(intents: Intent[], nowUnix: number): { paid: number; stuc
 async function customersStuck(): Promise<Outcome> {
   if (!stripeConfigured()) return NOT_SET_UP;
   const intents = await getStripe()
-    .paymentIntents.list({ created: { gte: unixAgo(DAY) }, limit: 100 })
+    .paymentIntents.list({ created: { gte: unixAgo(DAY) }, limit: 100, expand: INTENT_EXPAND })
     .autoPagingToArray({ limit: 500 });
   const { paid, stuck } = payers(intents, unixAgo(0));
   const list = stuck.join('; ');
