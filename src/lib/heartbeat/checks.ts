@@ -6,7 +6,8 @@
  * It is not a test suite. Each check reads what the system has already done
  * (a cron's last run, a queue's oldest unsent row) or makes one cheap,
  * side-effect-free call (render an invoice PDF in memory, ask Stripe for the
- * balance). Nothing here sends, charges or writes anything but its own row.
+ * balance). Nothing here sends, charges or writes anything but its own row;
+ * the checkout monitor opens Stripe payment pages and closes them unused.
  *
  * Adding a feature that runs unattended? Add a check here: that is the whole
  * point of having one list.
@@ -18,6 +19,7 @@ import { HTTP_CRONS, isLate, neverSeen } from '@/lib/cron/registry';
 import { getStripe, stripeConfigured } from '@/lib/stripe';
 import { siteUrl } from '@/lib/site';
 import { PACK_KIND } from '@/lib/books/askTokens';
+import { CHECKOUT_CHECKS } from './checkout';
 
 export type CheckResult = { name: string; ok: boolean; detail: string; ms: number };
 type Check = { name: string; run: () => Promise<{ ok: boolean; detail: string }> };
@@ -316,7 +318,7 @@ const CHECKS_STATIC: Check[] = [
       const since = Math.floor(Date.now() / 1000) - 24 * 3600;
       // Up to five minutes old is left alone: the webhook or the buyer's return may not have landed yet.
       const settled = Math.floor(Date.now() / 1000) - 5 * 60;
-      const sessions = await getStripe().checkout.sessions.list({ created: { gte: since, lte: settled }, limit: 100 }).autoPagingToArray({ limit: 2000 });
+      const sessions = await getStripe().checkout.sessions.list({ status: 'complete', created: { gte: since, lte: settled }, limit: 100 }).autoPagingToArray({ limit: 2000 });
       const paid = sessions.filter((x) => x.mode === 'payment' && x.metadata?.kind === PACK_KIND && x.payment_status === 'paid');
       if (!paid.length) return { ok: true, detail: 'no packs bought in 24h' };
       const { data, error } = await createServiceRoleClient()
@@ -376,6 +378,6 @@ async function timed(c: Check): Promise<CheckResult> {
 }
 
 export async function runChecks(): Promise<CheckResult[]> {
-  const checks = [...CHECKS_STATIC, ...httpCronChecks(), ...(await pgCronChecks())];
+  const checks = [...CHECKS_STATIC, ...CHECKOUT_CHECKS, ...httpCronChecks(), ...(await pgCronChecks())];
   return Promise.all(checks.map(timed));
 }

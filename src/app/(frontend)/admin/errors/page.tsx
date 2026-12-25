@@ -62,6 +62,8 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
   };
   const beatRows = [...beats.values()].sort((a, b) => Number(a.ok) - Number(b.ok) || a.check_name.localeCompare(b.check_name));
   const failingBeats = beatRows.filter((b) => !b.ok).length;
+  const checkout = beatRows.filter((b) => b.check_name.startsWith('checkout: '));
+  const failingCheckout = checkout.filter((b) => !b.ok).length;
 
   const sentryCount = sentry.configured && sentry.ok ? sentry.issues.length : null;
   const refusalTotal = db.refusals.reduce((n, r) => n + r.count, 0);
@@ -81,6 +83,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
 
       <Tiles>
         <Tile value={beatRows.length ? failingBeats : '—'} label="Heartbeat" hint={beatRows.length ? `failing of ${beatRows.length} checks` : 'not run yet'} />
+        <Tile warn={failingCheckout > 0} value={checkout.length ? failingCheckout || 'OK' : '—'} label="Checkout" hint={checkout.length ? `${failingCheckout ? 'failing of ' : ''}${checkout.length} checks` : 'not run yet'} />
         <Tile value={sentryCount ?? '—'} label="Unhandled" hint={<>{sentry.configured ? 'open in Sentry, 14d' : 'Sentry not readable'}</>} />
         <Tile value={refusalTotal} label="Turned away" hint="refused at /start" />
         <Tile value={emailTotal} label="Email lost" hint="failed or bounced" />
