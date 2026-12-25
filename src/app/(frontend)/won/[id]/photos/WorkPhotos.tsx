@@ -11,9 +11,9 @@ import ui from '@/app/(frontend)/app/app-ui.module.css';
 import s from './photos.module.css';
 
 /**
- * On the job (PRD task 9): before photos are required, after photos unlock
- * once there is a before, and "Mark job complete" starts the customer's
- * existing sign-off only when both are there.
+ * On the job: "Mark job complete" starts the customer's existing sign-off.
+ * Before and after photos are optional, in any order (they were required
+ * until 2026-12-25); any that are added show on the customer's job page.
  */
 export function WorkPhotos({ submissionId, photos, done }: { submissionId: string; photos: WorkPhoto[]; done: boolean }) {
   const [upState, upload, uploading] = useActionState(uploadWorkPhotoAction, emptyFormState);
@@ -60,34 +60,34 @@ export function WorkPhotos({ submissionId, photos, done }: { submissionId: strin
 
       <div className={s.head}>
         <h2 className={s.h2}>Before</h2>
-        <span className={`${s.pill} ${before.length ? s.pillOk : s.pillReq}`}>{before.length ? `${before.length} added` : 'Required'}</span>
+        <span className={`${s.pill} ${before.length ? s.pillOk : ''}`}>{before.length ? `${before.length} added` : 'Optional'}</span>
       </div>
-      <Grid list={before} which="before" locked={false} done={done} uploading={uploading} phase={phase} add={add} />
+      <Grid list={before} which="before" done={done} uploading={uploading} phase={phase} add={add} />
 
       <div className={s.head}>
         <h2 className={s.h2}>After</h2>
-        <span className={`${s.pill} ${after.length ? s.pillOk : ''}`}>{after.length ? `${after.length} added` : before.length ? 'When you finish' : 'After the before photos'}</span>
+        <span className={`${s.pill} ${after.length ? s.pillOk : ''}`}>{after.length ? `${after.length} added` : 'Optional'}</span>
       </div>
-      <Grid list={after} which="after" locked={before.length === 0} done={done} uploading={uploading} phase={phase} add={add} />
+      <Grid list={after} which="after" done={done} uploading={uploading} phase={phase} add={add} />
 
       {!done && (
         <form action={markDone}>
           <input type="hidden" name="submission_id" value={submissionId} />
           {doneState.error && <p className={f.error}>{doneState.error}</p>}
           <div className="appFooterCta">
-            <button type="submit" className={`${ui.btn} ${ui.btnYellow}`} disabled={marking || before.length === 0 || after.length === 0}>
+            <button type="submit" className={`${ui.btn} ${ui.btnYellow}`} disabled={marking || uploading}>
               {marking ? 'Sending…' : 'Mark job complete'}
             </button>
           </div>
         </form>
       )}
-      {done && <p className={ui.note}>Marked complete. The customer has been asked to check the photos and sign off; you&rsquo;re paid once they do and their balance clears.</p>}
+      {done && <p className={ui.note}>Marked complete. The customer has been asked to check the work and sign off; you&rsquo;re paid once they do and their balance clears.</p>}
     </>
   );
 }
 
 /** One of the two photo grids. Module level, so a state change does not remount the images. */
-function Grid({ list, which, locked, done, uploading, phase, add }: { list: WorkPhoto[]; which: 'before' | 'after'; locked: boolean; done: boolean; uploading: boolean; phase: 'before' | 'after'; add: (w: 'before' | 'after') => void }) {
+function Grid({ list, which, done, uploading, phase, add }: { list: WorkPhoto[]; which: 'before' | 'after'; done: boolean; uploading: boolean; phase: 'before' | 'after'; add: (w: 'before' | 'after') => void }) {
   return (
     <div className={s.grid}>
       {list.map((p) => (
@@ -103,7 +103,7 @@ function Grid({ list, which, locked, done, uploading, phase, add }: { list: Work
         </div>
       ))}
       {!done && (
-        <button type="button" className={`${s.add} ${locked ? s.addLocked : ''}`} onClick={() => add(which)} disabled={locked || uploading}>
+        <button type="button" className={s.add} onClick={() => add(which)} disabled={uploading}>
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
           <span>{uploading && phase === which ? 'Uploading…' : which === 'before' ? 'Before' : 'After'}</span>
         </button>

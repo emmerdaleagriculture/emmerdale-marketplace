@@ -33,12 +33,6 @@ export async function uploadWorkPhotoAction(_prev: FormState, formData: FormData
   if (!js || js.awarded_contractor_id !== user.id) return { error: 'This job isn’t yours.' };
   if (!ON_THE_JOB.includes(js.status)) return { error: 'This job is no longer open for photos.' };
 
-  // After photos only once there is a before: the point is the comparison.
-  if (phase === 'after') {
-    const { count } = await admin.from('job_work_photos').select('id', { count: 'exact', head: true }).eq('submission_id', submissionId).eq('phase', 'before');
-    if (!count) return { error: 'Add a before photo first.' };
-  }
-
   const path = `${submissionId}/work/${phase}-${Date.now()}.${ext}`;
   const { error: upErr } = await admin.storage
     .from('job-photos')

@@ -200,7 +200,7 @@ export function renderPush(kind: string, p: Record<string, unknown>, site: strin
       if (!p.client_token) return null;
       return {
         title: 'Your job is done',
-        body: `${clip(p.contractor_business_name || 'Your contractor', 30)} marked it complete. Check the photos and sign off.`,
+        body: `${clip(p.contractor_business_name || 'Your contractor', 30)} marked it complete. Check the work and sign off.`,
         url: `${site}/my/${p.client_token}`,
       };
     case 'sq_quotes_nudge_1':
