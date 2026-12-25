@@ -299,7 +299,7 @@ export default async function LandingPage() {
             </div>
             <div className={s.hayCta}>
               <CtaLink href="/hay-bales/buy" location="home_hay_band" className={`${s.btn} ${s.btnLg} ${s.btnYellow}`}>
-                Find hay near you
+                Find bales near you
               </CtaLink>
             </div>
           </div>
