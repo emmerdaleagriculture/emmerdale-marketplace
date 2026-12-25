@@ -10,9 +10,11 @@ import { useEffect } from 'react';
  * collected or sent — the session key exists only so one visitor's ten clicks
  * don't read as ten visitors, and it dies with the tab.
  *
- * Sent once, with sendBeacon, when the tab is hidden. A beacon survives the
+ * Sent with sendBeacon each time the tab is hidden. A beacon survives the
  * navigation a fetch would lose, which is the point: the visits worth
- * measuring are the ones that leave.
+ * measuring are the ones that leave. It used to be sent only the first time,
+ * so anyone who looked something up in another tab and came back to finish
+ * was lost from then on.
  */
 
 type Event = {
@@ -147,7 +149,8 @@ export function PageTracker({ path }: { path: string }) {
     active = buffer;
     const events = buffer.events;
     let deepestPx = 0;
-    let sent = false;
+    let clicks = 0;
+    let sentDepth = -1;
 
     const docHeight = () =>
       Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0, 1);
@@ -156,7 +159,8 @@ export function PageTracker({ path }: { path: string }) {
 
     const onClick = (e: MouseEvent) => {
       // Cap clicks only; a handful of milestones must always fit.
-      if (events.filter((ev) => ev.kind === 'click').length >= 30) return;
+      if (clicks >= 30) return;
+      clicks += 1;
       events.push({
         kind: 'click',
         // Both fractions of the DOCUMENT: pageX against clientWidth overflows
@@ -178,11 +182,12 @@ export function PageTracker({ path }: { path: string }) {
     };
 
     const flush = () => {
-      if (sent) return;
-      sent = true;
       const dh = docHeight();
       const depth = Math.round(Math.min(1, Math.max(0, deepestPx / dh)) * 100);
-      const batch: Event[] = [...events, { kind: 'depth', depth, vw: window.innerWidth, dh }];
+      // Leaving fires both pagehide and visibilitychange: send only what is new.
+      if (events.length === 0 && depth <= sentDepth) return;
+      sentDepth = Math.max(sentDepth, depth);
+      const batch: Event[] = [...events.splice(0), { kind: 'depth', depth, vw: window.innerWidth, dh }];
       try {
         navigator.sendBeacon?.(
           '/api/track',
