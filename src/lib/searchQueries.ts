@@ -1,21 +1,31 @@
 import type { GscRow } from '@/lib/gsc';
+import { expectedCtrForPosition } from '@/lib/seoAgent/types';
 
 /**
- * Searches seen often and clicked less than average.
- *
- * Average, not median: most searches get no click at all, which made the
- * median 0% and left nothing below it, so the page said all was well.
+ * Rough share of people who click a result at each place on page one. The
+ * first five are Cheatcode's benchmarks; the rest carry the same curve on.
+ * Rules of thumb, not our own figures.
  */
-export function belowAverageClicks(rows: GscRow[], minShown = 25, limit = 30) {
-  const shown = rows.reduce((n, r) => n + r.impressions, 0);
-  const average = shown > 0 ? rows.reduce((n, r) => n + r.clicks, 0) / shown : 0;
-  return {
-    average,
-    rows: rows
-      .filter((r) => r.impressions >= minShown && r.ctr < average)
-      .sort((a, b) => b.impressions - a.impressions)
-      .slice(0, limit),
-  };
+const pageOneRate = (position: number): number =>
+  expectedCtrForPosition(position) ?? ({ 6: 0.04, 7: 0.03, 8: 0.025, 9: 0.02, 10: 0.02 }[Math.round(position)] ?? 0);
+
+export type Missed = { row: GscRow; expected: number };
+
+/**
+ * Page-one searches that got well under the clicks their place usually earns.
+ *
+ * It used to compare every search with the site's own average rate, which is
+ * low enough that any search with no clicks qualified. Most of the list was
+ * then on page three or lower, where the problem is the place, not the title.
+ * At least one click must have been due, or none is no surprise.
+ */
+export function missedClicks(rows: GscRow[], limit = 30): Missed[] {
+  return rows
+    .filter((r) => r.position <= 10)
+    .map((row) => ({ row, expected: pageOneRate(row.position) * row.impressions }))
+    .filter((m) => m.expected >= 1 && m.row.clicks < m.expected * 0.7)
+    .sort((a, b) => b.expected - b.row.clicks - (a.expected - a.row.clicks))
+    .slice(0, limit);
 }
 
 export type Movement = { key: string; was: number; now: number; by: number };
