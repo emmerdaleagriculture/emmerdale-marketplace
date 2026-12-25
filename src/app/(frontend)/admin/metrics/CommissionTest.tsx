@@ -1,23 +1,21 @@
-import type { Metadata } from 'next';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
+import { Section } from '../Section';
 import { refreshAbTestsAction } from './actions';
 import {
   bookingRatePValue,
   emptyArm,
   getMarkupTest,
   type MarkupArm,
-} from './data';
-
-export const metadata: Metadata = { title: 'A/B tests · Admin' };
-export const dynamic = 'force-dynamic';
+} from './abTests';
 
 const n = (v: number | null | undefined) => (v === null || v === undefined ? '—' : v.toLocaleString('en-GB'));
 const gbp = (pence: number | null | undefined) => (pence == null ? '—' : formatGBP(pence));
 const pct = (num: number, den: number) => (den > 0 ? `${Math.round((100 * num) / den)}%` : '—');
 
-export default async function AbTestsPage() {
+/** The commission split test, read through a one-hour cache (abTests.ts). */
+export async function CommissionTest() {
   const [markupR] = await Promise.allSettled([getMarkupTest()]);
   const failures = [markupR]
     .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
@@ -36,8 +34,12 @@ export default async function AbTestsPage() {
     : null;
 
   return (
-    <div>
-      <h1 className={s.h1}>A/B tests</h1>
+    <Section
+      id="commission"
+      title="Commission test"
+      figure={failures.length ? 'could not be read' : !mt || !(mt.enabled || mt.arms.a || mt.arms.b) ? 'no test running' : mt.enabled ? 'running' : 'paused'}
+      warn={failures.length > 0}
+    >
       <form action={refreshAbTestsAction}>
         <p className={s.sub}>
           {asOf ? `Figures as of ${asOf}, kept for an hour. ` : ''}
@@ -105,6 +107,6 @@ export default async function AbTestsPage() {
           </>
         );
       })()}
-    </div>
+    </Section>
   );
 }

@@ -1,0 +1,46 @@
+/* A folded part of a page. The line shows the figure you would open it for. */
+.section {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  scroll-margin-top: 16px;
+}
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  position: relative;
+  padding: 14px 16px 14px 38px;
+  cursor: pointer;
+  list-style: none;
+}
+.summary::-webkit-details-marker { display: none; }
+.summary::before {
+  content: '▸';
+  position: absolute;
+  left: 16px;
+  color: var(--jd-green-dark);
+  transition: transform 0.15s;
+}
+.section[open] > .summary::before { transform: rotate(90deg); }
+.title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.figure {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.warn { color: #a02a2a; font-weight: 600; }
+.body {
+  padding: 4px 16px 18px;
+  border-top: 1px solid var(--rule);
+}
+.body > *:first-child { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .summary::before { transition: none; }
+}

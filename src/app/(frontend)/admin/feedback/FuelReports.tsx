@@ -1,14 +1,11 @@
-import type { Metadata } from 'next';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatDateTime, timeAgo } from '@/lib/time';
 import { operationById } from '@/lib/info/costData';
 import { tractorById, tractorLabel } from '@/lib/info/tractors';
-import { setFuelReportHiddenAction } from './actions';
+import { setFuelReportHiddenAction } from './fuel-actions';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
-
-export const metadata: Metadata = { title: 'Fuel reports · Admin' };
-export const dynamic = 'force-dynamic';
+import { Section } from '../Section';
 
 /**
  * What owners say their tractor burns on a job (Info › Cost of production).
@@ -28,7 +25,7 @@ type Row = {
   updated_at: string;
 };
 
-export default async function AdminFuelReportsPage() {
+export async function FuelReports() {
   const admin = createServiceRoleClient();
   const { data, error } = await admin
     .from('tractor_fuel_reports')
@@ -53,8 +50,12 @@ export default async function AdminFuelReportsPage() {
   const unlisted = new Map([...owners].map(([k, v]) => [k, v.size] as const));
 
   return (
-    <div>
-      <h1 className={s.h1}>Fuel reports</h1>
+    <Section
+      id="fuel"
+      title="Fuel figures from owners"
+      figure={error ? 'could not be read' : `${rows.length}${unlisted.size ? ` · ${unlisted.size} tractor${unlisted.size === 1 ? '' : 's'} to add` : ''}`}
+      warn={Boolean(error)}
+    >
       <p className={s.sub}>
         Litres an hour owners give on Info › Cost of production. {rows.length} {rows.length === 1 ? 'figure' : 'figures'}
         {unlisted.size > 0 ? `, ${unlisted.size} tractor${unlisted.size === 1 ? '' : 's'} we don’t list` : ''}.
@@ -79,7 +80,7 @@ export default async function AdminFuelReportsPage() {
       {rows.length > 0 && (
         <>
           <div className={s.sectionLabel}>Every figure</div>
-          <AdminTable head={['When', 'Who', 'Tractor', 'Job', 'L/h', '']}>
+          <AdminTable stack="fields" head={['When', 'Who', 'Tractor', 'Job', 'L/h', '']}>
             {rows.map((r) => {
               const t = tractorById(r.tractor_id);
               return (
@@ -104,6 +105,6 @@ export default async function AdminFuelReportsPage() {
           </AdminTable>
         </>
       )}
-    </div>
+    </Section>
   );
 }

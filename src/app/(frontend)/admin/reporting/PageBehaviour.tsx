@@ -1,14 +1,11 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { HeatOverlay } from './HeatOverlay';
 import { LANDING_FLOW_PATHS } from '@/lib/landingPaths';
-import s from '../../admin.module.css';
-import { AdminTable } from '../../ui';
-
-export const metadata: Metadata = { title: 'Journey · Admin' };
-export const dynamic = 'force-dynamic';
+import { deepestPerVisit } from '@/lib/visitDepths';
+import s from '../admin.module.css';
+import { AdminTable } from '../ui';
 
 const PATHS = [
   { path: '/', label: 'Home' },
@@ -24,13 +21,30 @@ const PATHS = [
  * key, which means nothing outside that tab — there is no identity here to
  * follow, by design.
  */
-export default async function JourneyPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ path?: string }>;
-}) {
-  const sp = await searchParams;
-  const path = PATHS.some((p) => p.path === sp.path) ? sp.path! : '/';
+export function isJourneyPath(path: string | undefined): path is string {
+  return PATHS.some((p) => p.path === path);
+}
+
+/** The choice of page. Nothing is read until one is picked: it is the heaviest read in the admin. */
+export function PageChoice({ path }: { path?: string }) {
+  return (
+    <div className={s.attention}>
+      {PATHS.map((p) => (
+        <Link
+          key={p.path}
+          href={`/admin/reporting?path=${encodeURIComponent(p.path)}#page`}
+          className={s.attentionItem}
+          aria-current={p.path === path ? 'true' : undefined}
+          style={p.path === path ? { borderColor: 'var(--jd-green)', fontWeight: 600 } : undefined}
+        >
+          {p.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export async function PageBehaviour({ path }: { path: string }) {
   const admin = createServiceRoleClient();
 
   // Paged (see fetchAll): the API returns 1000 rows per call at most, and
@@ -76,10 +90,9 @@ export default async function JourneyPage({
     (c): c is { x_pct: number; y_pct: number; label: string | null; viewport_w: number | null } =>
       c.x_pct !== null && c.y_pct !== null,
   );
-  const depths = depthsQ.filter((d) => d.depth_pct !== null);
-  // Visits are distinct tabs, not rows: /start unmounts and remounts the
-  // tracker around a failed parse, so one tab can flush twice.
-  const visits = new Set(depths.map((d) => d.session_key)).size;
+  // One row per visit from here on, so every share is of visits.
+  const depths = deepestPerVisit(depthsQ);
+  const visits = depths.length;
 
   // The overlay draws on a desktop render of the page. A phone click at x=0.5
   // of a 390px viewport is not at 640px of a 1280px layout — the element it hit
@@ -161,33 +174,11 @@ export default async function JourneyPage({
 
   return (
     <div>
-      <h1 className={s.h1}>Journey</h1>
-      <p className={s.sub}>
-        Where people click and how far they scroll. Aggregated per visit: a visit is
-        one browser tab, and nothing here identifies anyone.{' '}
-        <Link href="/admin/reporting">Funnel numbers are next door.</Link>
+      <p className={s.metricHint}>
+        {visits} visit{visits === 1 ? '' : 's'} · {clicks.length} clicks ·{' '}
+        {visits > 0 ? Math.round((100 * phones) / visits) : 0}% on a phone. A visit is one browser
+        tab; nothing here identifies anyone.
       </p>
-
-      <div className={s.sectionLabel}>Page</div>
-      <AdminTable>
-        <tr>
-          {PATHS.map((p) => (
-            <td key={p.path}>
-              {p.path === path ? (
-                <strong>{p.label}</strong>
-              ) : (
-                <Link href={`/admin/reporting/journey?path=${encodeURIComponent(p.path)}`}>
-                  {p.label}
-                </Link>
-              )}
-            </td>
-          ))}
-          <td>
-            {visits} visit{visits === 1 ? '' : 's'} · {clicks.length} clicks ·{' '}
-            {visits > 0 ? Math.round((100 * phones) / visits) : 0}% on a phone
-          </td>
-        </tr>
-      </AdminTable>
 
       {visits === 0 ? (
         <div className={s.empty}>
@@ -243,7 +234,7 @@ export default async function JourneyPage({
                   only trace of one.
                 </div>
               ) : (
-                <AdminTable head={['Step', 'Reason', 'Times', 'Most recent']}>
+                <AdminTable stack="fields" head={['Step', 'Reason', 'Times', 'Most recent']}>
                   {refusals.map((r) => (
                     <tr key={`${r.action}-${r.outcome}-${r.reason}`}>
                       <td>{r.action === 'parse' ? 'Step 1' : 'Step 2'}</td>
@@ -316,10 +307,13 @@ export default async function JourneyPage({
               ? ` ${phoneClicks} from narrow screens are left out: they were made on a different layout, so they'd land in the wrong place here.`
               : ''}
           </p>
-          <HeatOverlay
+          {/* Wider than a phone: it scrolls in its own box. */}
+          <div style={{ overflowX: 'auto' }}>
+            <HeatOverlay
             path={path}
             points={desktopClicks.map((c) => ({ x: c.x_pct, y: c.y_pct }))}
-          />
+            />
+          </div>
         </>
       )}
     </div>

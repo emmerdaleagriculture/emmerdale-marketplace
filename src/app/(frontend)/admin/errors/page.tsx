@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { loadAdminErrors } from '@/lib/adminErrors';
 import { groupChecks, triage, type Item, type Source } from '@/lib/errorTriage';
@@ -6,12 +7,16 @@ import { loadSentryIssues } from '@/lib/sentry/issues';
 import { heartbeatStatus } from '@/lib/heartbeat/run';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { ackErrorAction, resolveSentryAction, runHeartbeatAction } from './actions';
+import { CronsSection } from './CronsSection';
+import { EmailSection } from './EmailSection';
+import { ParseFailures } from './ParseFailures';
+import { Section } from '../Section';
 import { SubmitButton } from './SubmitButton';
 import s from '../admin.module.css';
 import e from './errors.module.css';
 import { AdminTable, ago } from '../ui';
 
-export const metadata: Metadata = { title: 'Errors · Admin' };
+export const metadata: Metadata = { title: 'Errors & health · Admin' };
 export const dynamic = 'force-dynamic';
 // Run checks now is a server action on this page: same allowance as the cron route.
 export const maxDuration = 120;
@@ -44,7 +49,10 @@ function Row({ item, lastOk }: { item: Item; lastOk?: string | null }) {
         <div className={e.meta}>{[seen, item.meta].filter(Boolean).join(' · ')}</div>
       </div>
       <div className={e.actions}>
-        {item.link && <Link href={item.link.href}>{item.link.label}</Link>}
+        {item.link && (item.link.href.startsWith('#')
+          // A plain anchor, so the browser fires hashchange and the section opens.
+          ? <a href={item.link.href}>{item.link.label}</a>
+          : <Link href={item.link.href}>{item.link.label}</Link>)}
         {item.external && <a href={item.external.href} target="_blank" rel="noreferrer">{item.external.label}</a>}
         {action?.type === 'resolve' && (
           <form action={resolveSentryAction}>
@@ -94,7 +102,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <h1 className={s.h1}>Errors</h1>
+      <h1 className={s.h1}>Errors &amp; health</h1>
 
       {msg && <div className={s.empty} role="status">{msg}</div>}
 
@@ -139,20 +147,18 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
 
       <div className={e.folds}>
         {t.info.length > 0 && (
-          <details className={s.fold}>
-            <summary>Good to know, nothing to do ({t.info.length})</summary>
+          <Section id="good-to-know" title="Good to know, nothing to do" figure={t.info.length}>
             <ul className={e.list}>
               {t.info.map((i) => <Row key={i.id} item={i} />)}
             </ul>
-          </details>
+          </Section>
         )}
         {heartbeat.checks.length > 0 && (
-          <details className={s.fold}>
-            <summary>All {heartbeat.checks.length} checks</summary>
+          <Section id="checks" title="All checks" figure={totals.checksFailing ? `${totals.checksFailing} of ${heartbeat.checks.length} failing` : `${heartbeat.checks.length}, all ok`} warn={totals.checksFailing > 0}>
             {groupChecks(heartbeat.checks).map((g) => (
               <div key={g.name}>
                 <h3 className={e.groupName}>{g.name}</h3>
-                <AdminTable head={['Check', 'State', 'Detail']}>
+                <AdminTable stack="fields" head={['Check', 'State', 'Detail']}>
                   {g.checks.map((c) => (
                     <tr key={c.check_name}>
                       <td>{c.check_name}</td>
@@ -163,8 +169,11 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
                 </AdminTable>
               </div>
             ))}
-          </details>
+          </Section>
         )}
+        <Suspense fallback={<Section id="email-loading" title="Email" figure="Loading…" />}><EmailSection /></Suspense>
+        <Suspense fallback={<Section id="scheduled-loading" title="Scheduled jobs" figure="Loading…" />}><CronsSection /></Suspense>
+        <Suspense fallback={<Section id="parsing-loading" title="Job descriptions we could not read" figure="Loading…" />}><ParseFailures /></Suspense>
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ function refresh(id: string) {
   revalidatePath(`/admin/submissions/${id}`);
   revalidatePath('/admin/submissions');
   revalidatePath('/admin/ops');
-  revalidatePath('/admin/queues');
+  revalidatePath('/admin/metrics');
 }
 
 /**
@@ -555,7 +555,7 @@ export async function deleteJobAction(_prev: FormState, formData: FormData): Pro
 
   revalidatePath('/admin/submissions');
   revalidatePath('/admin/ops');
-  revalidatePath('/admin/queues');
+  revalidatePath('/admin/metrics');
   revalidatePath('/');
   redirect('/admin/submissions');
 }

@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatDateTime, timeAgo } from '@/lib/time';
 import { setFeedbackHandledAction } from './actions';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
+import { Section } from '../Section';
+import { FuelReports } from './FuelReports';
 
-export const metadata: Metadata = { title: 'Problem reports · Admin' };
+export const metadata: Metadata = { title: 'Feedback · Admin' };
 export const dynamic = 'force-dynamic';
 
 /**
@@ -55,7 +58,7 @@ export default async function AdminFeedbackPage() {
 
   return (
     <div>
-      <h1 className={s.h1}>Problem reports</h1>
+      <h1 className={s.h1}>Feedback</h1>
       <p className={s.sub}>
         From the tab on every page, the line under every thread and the home page&rsquo;s &ldquo;Ask us&rdquo; form. {open.length} to look at
         {done.length > 0 ? `, ${done.length} dealt with` : ''}.
@@ -63,63 +66,70 @@ export default async function AdminFeedbackPage() {
 
       {error && <div className={s.blocked}>Couldn’t load reports: {error.message}</div>}
 
-      {open.length === 0 && done.length === 0 && (
-        <div className={s.empty}>Nothing yet.</div>
+      {!error && open.length === 0 && <div className={s.empty}>Nothing to look at.</div>}
+
+      {open.length > 0 && (
+        <>
+          <div className={s.sectionLabel}>To look at</div>
+          <Reports list={open} handled={false} />
+        </>
       )}
 
-      {[
-        ['To look at', open, false] as const,
-        ['Dealt with', done, true] as const,
-      ].map(([label, list, handled]) =>
-        list.length === 0 ? null : (
-          <div key={label}>
-            <div className={s.sectionLabel}>{label}</div>
-            <AdminTable head={['When', 'Who', 'Page', 'What they said', '']}>
-              {list.map((r) => (
-                <tr key={r.id}>
-                  <td title={formatDateTime(r.created_at)}>{timeAgo(r.created_at)}</td>
-                  <td>
-                    {r.contact_name ? <strong>{r.contact_name}</strong> : (ROLE_LABEL[r.role] ?? r.role)}
-                    {r.contact_name && (
-                      <>
-                        <br />
-                        {ROLE_LABEL[r.role] ?? r.role}
-                      </>
-                    )}
-                    {r.email && (
-                      <>
-                        <br />
-                        <a href={`mailto:${r.email}`}>{r.email}</a>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    {r.path ?? '—'}
-                    {r.submission_id && (
-                      <>
-                        <br />
-                        <a href={`/admin/submissions/${r.submission_id}${r.invitation_id ? '#messages' : ''}`}>
-                          Open the job
-                        </a>
-                      </>
-                    )}
-                  </td>
-                  <td style={{ whiteSpace: 'pre-wrap', maxWidth: 480 }}>{r.message}</td>
-                  <td>
-                    <form action={setFeedbackHandledAction}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <input type="hidden" name="handled" value={handled ? 'no' : 'yes'} />
-                      <button type="submit" className={handled ? s.btnSuspend : s.btnApprove}>
-                        {handled ? 'Reopen' : 'Done'}
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </AdminTable>
-          </div>
-        ),
+      <div className={s.sectionLabel}>More</div>
+      {done.length > 0 && (
+        <Section id="done" title="Dealt with" figure={done.length}>
+          <Reports list={done} handled />
+        </Section>
       )}
+      <Suspense fallback={<Section id="fuel-loading" title="Fuel figures from owners" figure="Loading…" />}><FuelReports /></Suspense>
     </div>
+  );
+}
+
+function Reports({ list, handled }: { list: Row[]; handled: boolean }) {
+  return (
+    <AdminTable stack="fields" head={['When', 'Who', 'Page', 'What they said', '']}>
+      {list.map((r) => (
+        <tr key={r.id}>
+          <td title={formatDateTime(r.created_at)}>{timeAgo(r.created_at)}</td>
+          <td>
+            {r.contact_name ? <strong>{r.contact_name}</strong> : (ROLE_LABEL[r.role] ?? r.role)}
+            {r.contact_name && (
+              <>
+                <br />
+                {ROLE_LABEL[r.role] ?? r.role}
+              </>
+            )}
+            {r.email && (
+              <>
+                <br />
+                <a href={`mailto:${r.email}`}>{r.email}</a>
+              </>
+            )}
+          </td>
+          <td>
+            {r.path ?? '—'}
+            {r.submission_id && (
+              <>
+                <br />
+                <a href={`/admin/submissions/${r.submission_id}${r.invitation_id ? '#messages' : ''}`}>
+                  Open the job
+                </a>
+              </>
+            )}
+          </td>
+          <td style={{ whiteSpace: 'pre-wrap', maxWidth: 480 }}>{r.message}</td>
+          <td>
+            <form action={setFeedbackHandledAction}>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="handled" value={handled ? 'no' : 'yes'} />
+              <button type="submit" className={handled ? s.btnSuspend : s.btnApprove}>
+                {handled ? 'Reopen' : 'Done'}
+              </button>
+            </form>
+          </td>
+        </tr>
+      ))}
+    </AdminTable>
   );
 }

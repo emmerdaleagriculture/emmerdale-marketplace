@@ -1,11 +1,8 @@
-import type { Metadata } from 'next';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { timeAgo } from '@/lib/time';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
-
-export const metadata: Metadata = { title: 'Email · Admin' };
-export const dynamic = 'force-dynamic';
+import { Section } from '../Section';
 
 const GIVE_UP_AT = 5; // send-emails stops retrying here
 const PROBLEM = new Set(['bounced', 'complained', 'failed', 'suppressed']);
@@ -19,17 +16,17 @@ const PROBLEM = new Set(['bounced', 'complained', 'failed', 'suppressed']);
  * Nothing surfaced any of it: whether mail was flowing could only be answered
  * with psql. An empty queue looks the same whether the drain is healthy or
  * dead, so the drain reports separately from the queue — that distinction is
- * the whole point of the page.
+ * the whole point of this section.
  *
  * Delivery is a third thing again. `status` says Resend accepted the message;
  * `delivery_status`, filled in by the webhook at /api/email-events, says
  * whether it reached anyone. A job once went to a domain that did not exist
  * and showed two green rows here while the customer waited.
  */
-export default async function AdminEmailPage() {
+export async function EmailSection() {
   const admin = createServiceRoleClient();
 
-  const [counts, recent, stuck, undelivered, drain] = await Promise.all([
+  const [counts, recent, stuck, undelivered, drain, week] = await Promise.all([
     // Counted in SQL. Reading the rows to count them here stopped being
     // honest when the table passed the API's 1000-row cap.
     admin.rpc('email_queue_counts'),
@@ -56,6 +53,8 @@ export default async function AdminEmailPage() {
       // Over-fetched: rows that were retried are dropped below.
       .limit(75),
     admin.rpc('email_drain_health', { p_limit: 5 }),
+    // Only for the week's delivery split, which nothing else counts.
+    admin.rpc('admin_dashboard'),
   ]);
 
   // One line per message, at its newest attempt. A delivery retry is a new
@@ -89,16 +88,24 @@ export default async function AdminEmailPage() {
   // Cron runs every minute; more than five without a call means it isn't running.
   const drainStale =
     !lastTick || Date.now() - new Date(lastTick.called_at).getTime() > 5 * 60 * 1000;
+  const wk = (week.data as { email?: Record<string, number> } | null)?.email ?? null;
+  const readError = [counts, recent, stuck, undelivered, drain].find((r) => r.error)?.error?.message ?? null;
   const drainBad = drainStale || ticks.some((t) => t.status_code >= 300);
 
   return (
-    <div>
-      <h1 className={s.h1}>Email</h1>
-      <p className={s.sub}>
-        What the funnel has sent, what it is waiting to send, whether any of it
-        actually arrived, and whether the drain is running at all.
-      </p>
-
+    <Section
+      id="email"
+      title="Email"
+      figure={readError ? 'could not be read' : drainBad ? 'sending has a problem' : `sending normally · ${sentWeek} sent in 7 days · ${pending} waiting`}
+      warn={Boolean(readError) || drainBad}
+    >
+      {readError && <p className={s.blocked}>Some of this could not be read: {readError}</p>}
+      {wk && (
+        <p className={s.metricHint}>
+          Last 7 days: {wk.sent_7d} sent, {wk.delivered_7d} delivered, {wk.bounced_7d} bounced or failed,{' '}
+          {Math.max(0, wk.sent_7d - wk.delivered_7d - wk.bounced_7d)} with no verdict yet.
+        </p>
+      )}
       <div className={s.sectionLabel}>The drain</div>
       <div className={s.empty} style={{ borderLeft: `3px solid ${drainBad ? '#a02a2a' : '#2e6b4f'}` }}>
         {!lastTick ? (
@@ -139,7 +146,7 @@ export default async function AdminEmailPage() {
           <div className={s.sectionLabel}>
             Given up: {GIVE_UP_AT} attempts reached, these will never send
           </div>
-          <AdminTable head={['Kind', 'To', 'Attempts', 'Age']}>
+          <AdminTable stack="fields" head={['Kind', 'To', 'Attempts', 'Age']}>
             {(stuck.data ?? []).map((r) => (
               <tr key={r.id}>
                 <td>{r.kind}</td>
@@ -157,7 +164,7 @@ export default async function AdminEmailPage() {
           <div className={s.sectionLabel}>
             Did not arrive: accepted by Resend, then rejected by the recipient
           </div>
-          <AdminTable head={['Kind', 'To', 'What happened', 'Reason', 'When']}>
+          <AdminTable stack="fields" head={['Kind', 'To', 'What happened', 'Reason', 'When']}>
             {notArrived.map((r) => (
               <tr key={r.id}>
                 <td>{r.kind}</td>
@@ -175,7 +182,7 @@ export default async function AdminEmailPage() {
       {(recent.data ?? []).length === 0 ? (
         <div className={s.empty}>Nothing queued yet.</div>
       ) : (
-        <AdminTable head={['Kind', 'To', 'Status', 'Delivery', 'Attempts', 'Queued', 'Sent']}>
+        <AdminTable stack="fields" head={['Kind', 'To', 'Status', 'Delivery', 'Attempts', 'Queued', 'Sent']}>
           {(recent.data ?? []).map((r) => (
             <tr key={r.id}>
               <td>{r.kind}</td>
@@ -191,6 +198,6 @@ export default async function AdminEmailPage() {
           ))}
         </AdminTable>
       )}
-    </div>
+    </Section>
   );
 }

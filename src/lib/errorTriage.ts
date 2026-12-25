@@ -81,7 +81,7 @@ function refusalItem(r: Refusal): Item {
     meta: `${r.action === 'parse' ? 'Step 1' : 'Step 2'} · ${r.reason}`,
     count: r.count,
     last: r.last,
-    link: { href: '/admin/reporting/journey?path=/start', label: 'See the journey' },
+    link: { href: '/admin/reporting?path=%2Fstart#page', label: 'See the journey' },
     external: null,
     action: { type: 'ack', section: 'refusal', keys: [refusalKey(r)] },
   };
@@ -125,7 +125,7 @@ function emailItems(emails: EmailFailure[]): Item[] {
       meta: [...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ×${n}`).join(', '),
       count: rows.reduce((n, r) => n + r.count, 0),
       last: rows.reduce((m, r) => (r.last > m ? r.last : m), ''),
-      link: { href: '/admin/email', label: 'See who' },
+      link: { href: '#email', label: 'See who' },
       external: null,
       action: { type: 'ack' as const, section: 'email' as const, keys: rows.map(emailKey) },
     };
@@ -168,8 +168,8 @@ function crashItem(i: SentryIssue): Item {
 }
 
 function checkLink(name: string): Item['link'] {
-  if (name.startsWith('cron: ')) return { href: '/admin/crons', label: 'Scheduled jobs' };
-  if (name.startsWith('email queue')) return { href: '/admin/email', label: 'Email' };
+  if (name.startsWith('cron: ')) return { href: '#scheduled', label: 'Scheduled jobs' };
+  if (name.startsWith('email queue')) return { href: '#email', label: 'Email' };
   if (name.startsWith('checkout: ')) return { href: '/admin/money', label: 'Money' };
   if (name.startsWith('hay: ')) return { href: '/admin/hay', label: 'Hay shop' };
   return null;

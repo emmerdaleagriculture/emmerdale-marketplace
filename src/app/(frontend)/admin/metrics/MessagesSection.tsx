@@ -1,12 +1,9 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
-import s from '../../admin.module.css';
-import { AdminTable, Tile, Tiles, ago } from '../../ui';
-
-export const metadata: Metadata = { title: 'Messages · Admin' };
-export const dynamic = 'force-dynamic';
+import s from '../admin.module.css';
+import { AdminTable, Tile, Tiles, ago } from '../ui';
+import { Section } from '../Section';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEKS = 8;
@@ -36,7 +33,7 @@ function weekStart(iso: string): string {
  * which is the difference between a feature people talk through and one
  * that collects unanswered questions.
  */
-export default async function MessagesReportPage() {
+export async function MessagesSection() {
   const admin = createServiceRoleClient();
   const [msgsQ, alertsQ] = await Promise.all([
     fetchAll((from, to) => admin
@@ -130,8 +127,12 @@ export default async function MessagesReportPage() {
   );
 
   return (
-    <>
-      <h1 className={s.h1}>Messages</h1>
+    <Section
+      id="messages"
+      title="Messages between customers and contractors"
+      figure={msgsQ.error ? 'could not be read' : `${since(30)} in 30 days · ${pct(answered, all.length)} answered${unreadOld ? ` · ${unreadOld} unread over a day` : ''}`}
+      warn={Boolean(msgsQ.error) || unreadOld > 0}
+    >
       <p className={s.sub}>
         Messages between customers and contractors on the job pages. A conversation is one
         customer and one contractor on one job; answered means both have written in it.
@@ -167,7 +168,7 @@ export default async function MessagesReportPage() {
       </Tiles>
 
       <div className={s.sectionLabel}>By week</div>
-      <AdminTable head={['Week of', 'Messages', 'From customers', 'From contractors', 'Conversations']}>
+      <AdminTable stack="figures" head={['Week of', 'Messages', 'From customers', 'From contractors', 'Conversations']}>
         {[...weeks].reverse().map((w) => {
           const r = byWeek.get(w)!;
           return (
@@ -191,7 +192,7 @@ export default async function MessagesReportPage() {
       {recent.length === 0 ? (
         <p className={s.sub}>No messages yet.</p>
       ) : (
-        <AdminTable head={['Last message', 'Job', 'Contractor', 'Messages', 'Last from', 'Unread']}>
+        <AdminTable stack="fields" head={['Last message', 'Job', 'Contractor', 'Messages', 'Last from', 'Unread']}>
           {recent.map((t) => (
             <tr key={t.invitationId}>
               <td>{ago(t.last.created_at)}</td>
@@ -210,6 +211,6 @@ export default async function MessagesReportPage() {
           ))}
         </AdminTable>
       )}
-    </>
+    </Section>
   );
 }

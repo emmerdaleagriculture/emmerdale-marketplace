@@ -24,7 +24,7 @@ import c from '../agriculturalcontractors/contractors.module.css';
  *
  * Sign-up links carry ?from=paddock-care, and /signup records it with the
  * ad tags in contractors.signup_source, so the campaign is judged by who
- * signs up. Clicks and scroll depth are on /admin/reporting/journey.
+ * signs up. Clicks and scroll depth are on /admin/reporting.
  *
  * Copy follows /terms §2 and §4 and the insurance wording on
  * /agriculturalcontractors — the cover is ours, and we do not check

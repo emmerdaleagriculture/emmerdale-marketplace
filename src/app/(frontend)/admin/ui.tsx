@@ -85,18 +85,29 @@ export function Tile({
  * and the one that forgets it pushes the whole admin off a laptop screen.
  * Headings are passed rather than written, so a column count cannot drift
  * from its header row.
+ *
+ * `stack` is for a table too wide for a phone, where scrolling sideways would
+ * hide a button or the point of the row. Below 620px each row becomes a card
+ * headed by its first cell: 'fields' puts label and value on a line (text),
+ * 'figures' sets them two across (numbers). The labels are the headings,
+ * handed to the stylesheet as --h1, --h2 and so on (eight at most).
  */
 export function AdminTable({
   head,
+  stack,
   children,
 }: {
   /** Omitted for the handful of tables that are really labelled rows. */
   head?: React.ReactNode[];
+  stack?: 'fields' | 'figures';
   children: React.ReactNode;
 }) {
+  const labels = stack
+    ? (Object.fromEntries((head ?? []).flatMap((h, i) => (typeof h === 'string' && h ? [[`--h${i + 1}`, JSON.stringify(h)]] : []))) as React.CSSProperties)
+    : undefined;
   return (
-    <div className={s.tableWrap}>
-      <table className={s.table}>
+    <div className={`${s.tableWrap} ${stack ? s.stack : ''} ${stack === 'figures' ? s.stackFigures : ''}`}>
+      <table className={s.table} style={labels}>
         {head ? (
           <thead>
             <tr>

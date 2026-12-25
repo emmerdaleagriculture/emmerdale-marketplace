@@ -98,7 +98,7 @@ async function run() {
 
 /**
  * Recorded in cron_runs, so a cron that stops firing is visible as a gap on
- * /admin/crons rather than as drafts quietly going unchased. Unauthorised
+ * /admin/errors rather than as drafts quietly going unchased. Unauthorised
  * calls are NOT recorded — they are somebody knocking, not a run.
  */
 async function handle(request: Request) {

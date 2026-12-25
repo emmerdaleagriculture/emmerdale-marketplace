@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 
 /**
- * Insight › A/B tests: every split test's results in one place, read through
+ * The split tests on Insight › Overview, read through
  * a one-hour cache. Both summaries scan a month of rows and nothing here needs
  * to be to-the-minute; the Refresh button (actions.ts) drops the cache when it
  * does. A test that fails to load throws, so a failure is never cached.
