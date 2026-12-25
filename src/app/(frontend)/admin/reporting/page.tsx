@@ -8,7 +8,7 @@ import { AdminTable, Tile, Tiles } from '../ui';
 import { Section } from '../Section';
 import { AllTimeSources } from './AllTimeSources';
 import { isJourneyPath, PageBehaviour, PageChoice } from './PageBehaviour';
-import { TypedNotSent } from './TypedNotSent';
+import { StartedNotSent } from './StartedNotSent';
 
 export const metadata: Metadata = { title: 'Visitors · Admin' };
 export const dynamic = 'force-dynamic';
@@ -341,8 +341,8 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           ))}
         </AdminTable>
       </Section>
-      <Suspense fallback={<Section id="typed-loading" title="Typed a job but never sent it" figure="Loading…" />}>
-        <TypedNotSent cutoff={cutoff} />
+      <Suspense fallback={<Section id="typed-loading" title="Began a job but never sent step 1" figure="Loading…" />}>
+        <StartedNotSent cutoff={cutoff} />
       </Suspense>
       <Section id="referrers" title="Sites that sent them" figure={topReferrers[0] ? `top: ${topReferrers[0][0]}` : 'none yet'}>
       <AdminTable stack="fields" head={['Referrer', 'Arrivals']}>

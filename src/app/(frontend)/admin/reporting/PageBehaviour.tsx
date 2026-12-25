@@ -4,6 +4,7 @@ import { fetchAll } from '@/lib/supabase/fetchAll';
 import { HeatOverlay } from './HeatOverlay';
 import { LANDING_FLOW_PATHS } from '@/lib/landingPaths';
 import { deepestPerVisit } from '@/lib/visitDepths';
+import { finishByRoute, visitsFromSteps, type Route } from '@/lib/jobSteps';
 import s from '../admin.module.css';
 import { AdminTable } from '../ui';
 
@@ -12,6 +13,12 @@ const PATHS = [
   { path: '/start', label: 'Job creation' },
   { path: '/paddock-care', label: 'Paddock contractors' },
 ];
+
+const ROUTE_LABEL: Record<Route, string> = {
+  auto: 'Submitted itself, from the home or a service page',
+  hand: 'Filled in by hand',
+  unknown: 'Not recorded',
+};
 
 /**
  * How people move through a page, as opposed to whether they arrived: clicks
@@ -119,39 +126,40 @@ export async function PageBehaviour({ path }: { path: string }) {
 
   const phones = depths.filter((d) => (d.viewport_w ?? 0) > 0 && (d.viewport_w ?? 0) < 700).length;
 
-  // Milestones, as a retention curve through the flow. Each is counted once
-  // per visit (the beacon dedupes) and ordered the way the flow runs, so the
-  // first big drop is where people stop. Median seconds says how long they
-  // spent getting there.
-  const MILESTONES: { key: string; label: string }[] = [
-    { key: 'typed', label: 'Started typing' },
-    { key: 'send', label: 'Pressed Send' },
-    { key: 'parsed', label: 'Saw step 2' },
+  // Milestones, each counted once per visit and ordered the way the flow
+  // runs. The first three are ways in, not steps one after another, and some
+  // later ones are optional, so only those with `after` are a share of another.
+  const MILESTONES: { key: string; label: string; after?: string }[] = [
+    { key: 'auto_send', label: 'Step 1 submitted itself (from the home or a service page)' },
+    { key: 'picked', label: 'Picked a service here' },
+    { key: 'typed', label: 'Typed details here' },
+    { key: 'send', label: 'Submitted step 1' },
+    { key: 'parsed', label: 'Saw step 2', after: 'send' },
     { key: 'map_drawn', label: 'Drew the field' },
-    { key: 'contact', label: 'Started contact details' },
+    { key: 'contact', label: 'Started contact details', after: 'parsed' },
     { key: 'send_bar_shown', label: 'Saw the pinned Send bar' },
-    { key: 'send_bar_pressed', label: 'Pressed the pinned Send' },
-    { key: 'sent', label: 'Sent the job' },
+    { key: 'send_bar_pressed', label: 'Pressed the pinned Send', after: 'send_bar_shown' },
+    { key: 'sent', label: 'Sent the job', after: 'contact' },
   ];
   const ERRORS: { key: string; label: string }[] = [
     { key: 'parse_error', label: 'Step 1 came back with an error' },
     { key: 'confirm_error', label: 'Step 2 came back with an error' },
   ];
-  const steps = stepsQ;
-  const stepVisits = new Set(steps.map((r) => r.session_key));
-  const allVisits = new Set([...depths.map((d) => d.session_key), ...stepVisits]).size;
+  const stepVisits = visitsFromSteps(stepsQ);
+  const allVisits = new Set([...depths.map((d) => d.session_key), ...stepVisits.keys()]).size;
   const median = (xs: number[]) => {
     if (xs.length === 0) return null;
     const a = [...xs].sort((x, y) => x - y);
     return a[Math.floor(a.length / 2)];
   };
   const milestone = (key: string) => {
-    const rows = steps.filter((r) => r.label === key);
+    const reached = [...stepVisits.values()].filter((v) => v.has(key));
     return {
-      visits: new Set(rows.map((r) => r.session_key)).size,
-      seconds: median(rows.map((r) => r.seconds).filter((x): x is number => x !== null)),
+      visits: reached.length,
+      seconds: median(reached.map((v) => v.get(key) ?? null).filter((x): x is number => x !== null)),
     };
   };
+  const routes = finishByRoute(stepVisits.values());
   const fmtSecs = (sec: number | null) =>
     sec === null ? '—' : sec < 90 ? `${sec}s` : `${Math.round(sec / 60)}m`;
 
@@ -197,10 +205,10 @@ export async function PageBehaviour({ path }: { path: string }) {
                   was added; the first rows appear once those visits end.
                 </div>
               ) : (
-                <AdminTable head={['Milestone', 'Visits', 'Of all visits', 'Of previous', 'Median time in']}>
-                  {MILESTONES.map((m, i) => {
+                <AdminTable head={['Milestone', 'Visits', 'Of all visits', 'Of the step before', 'Median time in']}>
+                  {MILESTONES.map((m) => {
                     const cur = milestone(m.key);
-                    const prev = i === 0 ? allVisits : milestone(MILESTONES[i - 1].key).visits;
+                    const prev = m.after ? milestone(m.after).visits : 0;
                     return (
                       <tr key={m.key}>
                         <td>{m.label}</td>
@@ -224,6 +232,23 @@ export async function PageBehaviour({ path }: { path: string }) {
                     );
                   })}
                 </AdminTable>
+              )}
+
+              {routes.some((r) => r.submitted > 0) && (
+                <>
+                  <div className={s.sectionLabel}>Who finished, by how step 1 was done</div>
+                  <AdminTable stack="figures" head={['Step 1', 'Submitted step 1', 'Started contact details', 'Sent the job', 'Finished']}>
+                    {routes.map((r) => (
+                      <tr key={r.route}>
+                        <td>{ROUTE_LABEL[r.route]}</td>
+                        <td>{r.submitted}</td>
+                        <td>{r.contact}</td>
+                        <td>{r.sent}</td>
+                        <td>{r.submitted > 0 ? `${Math.round((100 * r.sent) / r.submitted)}%` : '—'}</td>
+                      </tr>
+                    ))}
+                  </AdminTable>
+                </>
               )}
 
               <div className={s.sectionLabel}>Why those errors happened</div>
