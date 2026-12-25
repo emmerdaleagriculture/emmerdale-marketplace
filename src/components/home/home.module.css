@@ -598,6 +598,8 @@
 /* Contractors and the hay shop, side by side at every width so they compare. */
 .coverageMaps {
   display: flex;
+  /* Bottoms level, so a title that wraps on a phone does not drop its map. */
+  align-items: flex-end;
   justify-content: center;
   gap: 16px;
 }

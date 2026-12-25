@@ -90,7 +90,7 @@ export function CoverageSection({
           />
           {hayCount > 0 && (
             <CoverageMap
-              title="Hay & straw"
+              title="Hay, straw & haylage"
               src="/hay-coverage-map.svg"
               alt={`Map of the UK shaded by hay, straw and haylage suppliers in reach: ${hayCount} of ${UK_COUNTY_NAMES.length} counties have one`}
             />
