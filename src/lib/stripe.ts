@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { revalidateDirectory } from '@/lib/directory';
+import { THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
 import { computeMrr, type Mrr, type MrrSubscription } from '@/lib/mrr';
 
 /** Stripe client — throws if the key isn't set (paid tier not configured yet). */
@@ -233,6 +234,8 @@ export async function premiumCheckoutUrl(
     mode: 'subscription',
     customer: customerId,
     line_items: [{ price: await membershipPriceId(stripe, tier, plan), quantity: 1 }],
+    // The card is kept for renewals, which are taken with nobody there.
+    payment_method_options: THREE_DS_SAVING_CARD,
     subscription_data: { metadata: { contractor_id: contractorId, plan, tier } },
     success_url: membershipReturnUrl(returnPath, 'success'),
     cancel_url: membershipReturnUrl(returnPath, 'cancelled'),

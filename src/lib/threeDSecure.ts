@@ -9,7 +9,7 @@ import type Stripe from 'stripe';
  */
 
 /**
- * Where the card is being saved to charge later (the deposit): ask for the
+ * Where the card is being saved to charge later (the deposit, a membership): ask for the
  * full challenge, the approval in the banking app or the texted code. A later
  * charge with the customer away can only be exempt from the bank's check if
  * the card was authenticated when it was saved. Not a guarantee: the bank may
