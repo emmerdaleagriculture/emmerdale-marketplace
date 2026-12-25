@@ -7,6 +7,7 @@ import { notifyAdmins } from '@/lib/adminNotify';
 import { issueMembershipReceipt } from '@/lib/receipts';
 import { grantPackFromSession, voidRefundedPack } from '@/lib/books/askPacks.server';
 import { PACK_KIND } from '@/lib/books/askTokens';
+import { cardAuthenticated } from '@/lib/threeDSecure';
 
 /**
  * POST /api/stripe/webhook — Stripe events, one endpoint for both flows:
@@ -112,9 +113,13 @@ export async function POST(request: Request) {
           let customerId: string | null =
             typeof session.customer === 'string' ? session.customer : (session.customer?.id ?? null);
           let paymentMethodId: string | null = null;
+          let authenticated = false;
           if (intentId) {
             try {
-              const pi = await stripe.paymentIntents.retrieve(intentId);
+              const pi = await stripe.paymentIntents.retrieve(intentId, {
+                expand: ['latest_charge'],
+              });
+              authenticated = cardAuthenticated(pi.latest_charge);
               paymentMethodId =
                 typeof pi.payment_method === 'string'
                   ? pi.payment_method
@@ -135,6 +140,18 @@ export async function POST(request: Request) {
               .eq('stripe_checkout_session_id', session.id);
             if (intentError) {
               console.error('[stripe] could not store the payment intent:', intentError);
+            }
+            // Whether the bank checked the cardholder (3D Secure). Only such a
+            // card is ever charged for the balance unattended (sq_open_balance).
+            // Its own write, so a failure here can't lose the intent above.
+            if (authenticated) {
+              const { error: authError } = await admin
+                .from('job_payments')
+                .update({ card_authenticated: true })
+                .eq('stripe_checkout_session_id', session.id);
+              if (authError) {
+                console.error('[stripe] could not store the 3DS result:', authError);
+              }
             }
           }
 

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/stripe';
+import { THREE_DS } from '@/lib/threeDSecure';
 import { resolveCounty, storedPostcode } from '@/lib/postcodes';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { formatGBP } from '@/lib/sealedQuotes/money';
@@ -309,6 +310,7 @@ async function openCheckout(o: {
           },
         },
       ],
+      payment_method_options: THREE_DS,
       metadata: o.metadata,
       payment_intent_data: { description: `${o.ref} ${o.what}`, metadata: o.metadata },
       // Stripe's shortest; the order's own expiry is a few minutes later so
