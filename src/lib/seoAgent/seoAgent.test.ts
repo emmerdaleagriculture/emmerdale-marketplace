@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupByQuery, isBrandQuery, triageRow } from './triage';
+import { automatedQueries, groupByQuery, isBrandQuery, triageRow } from './triage';
 import { normalisePath, parsePageContext } from './pageContext';
 import { trimMeta, trimTitle, validateArticle, validateOnPage } from './generate';
 import { verdictFor } from './outcomes';
@@ -53,6 +53,31 @@ it('treats the brand as navigational noise', () => {
   expect(isBrandQuery('emmerdale agriculture')).toBe(true);
   expect(isBrandQuery('Emmerdale Agriculture reviews')).toBe(true);
   expect(isBrandQuery('hedge cutting cost')).toBe(false);
+});
+
+describe('automatedQueries', () => {
+  const row = (query: string, clicks = 0) => ({ keys: [query, 'https://x.test/p'], clicks, impressions: 12, ctr: 0, position: 6 });
+  const over = (names: string[], f: (n: string) => string) => names.map((n) => row(f(n)));
+  const towns = ['brechin', 'buckie', 'dufftown', 'huntly', 'turriff'];
+  const hedge = (t: string) => `agricultural hedge cutting ${t} aberdeenshire`;
+
+  it('skips one long phrase repeated over five towns with no clicks', () => {
+    expect(automatedQueries(over(towns, hedge)).size).toBe(5);
+    expect(automatedQueries(over(towns.slice(0, 4), hedge)).size).toBe(0);
+  });
+  it('keeps them all once anyone has clicked, on any page', () => {
+    expect(automatedQueries([...over(towns, hedge), row(hedge('huntly'), 1)]).size).toBe(0);
+  });
+  it('keeps short county searches and near me', () => {
+    const counties = ['essex', 'kent', 'surrey', 'suffolk', 'berkshire', 'oxfordshire'];
+    expect(automatedQueries(over(counties, (c) => `paddock maintenance ${c}`)).size).toBe(0);
+    const sizes = ['small', 'large', 'big', 'round', 'square'];
+    expect(automatedQueries(over(sizes, (s) => `${s} hay bales for sale near me`)).size).toBe(0);
+  });
+  it('skips the known checker places until someone clicks', () => {
+    expect([...automatedQueries([row('rent a tractor for farming near warboys')])]).toHaveLength(1);
+    expect(automatedQueries([row('rent a tractor for farming near warboys', 1)]).size).toBe(0);
+  });
 });
 
 describe('parsePageContext', () => {

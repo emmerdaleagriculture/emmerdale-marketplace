@@ -37,6 +37,10 @@ export const PART_B: ServiceContent[] = [
     ],
     faqs: [
       {
+        q: 'How much does hedge cutting cost?',
+        a: 'On real jobs posted through Emmerdale Agriculture in autumn 2026, a 200 metre hedge mostly drew prices of £385 to £690, or roughly £2 to £3.50 a metre, and 700 metres mostly £865 to £1,650. Contractors who priced by time charged £60 to £75 an hour for the tractor, flail and driver. On a short hedge the contractor’s minimum charge sets the price. More detail in [hedge cutting prices per metre and per hour](/notes/hedge-cutting-cost).',
+      },
+      {
         q: 'When can you cut hedges in the UK?',
         a: 'Most hedges are cut between September and the end of February, outside the main bird nesting season. In England, farmers covered by the hedgerow regulations must not cut between 1 March and 31 August except in limited circumstances. Anyone, at any time of year, must avoid damaging an active nest, so check current guidance before cutting in spring or summer.',
       },
