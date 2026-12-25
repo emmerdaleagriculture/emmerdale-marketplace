@@ -25,7 +25,7 @@ export async function ParseFailures() {
       {rows.length === 0 ? (
         <div className={s.empty}>No failed parses recently.</div>
       ) : (
-        <AdminTable head={['Submission', 'Error', 'When']}>
+        <AdminTable stack="fields" head={['Submission', 'Error', 'When']}>
           {rows.map((r, i) => (
             <tr key={i}>
               <td><Link href={`/admin/submissions/${r.submission_id}`}>view</Link></td>

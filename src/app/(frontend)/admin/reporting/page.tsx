@@ -258,7 +258,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           live. Steps below it are still sound; the landing→job rate is not.
         </div>
       )}
-      <AdminTable head={['Step', 'Reached', 'Of the step before', 'Lost here', '']}>
+      <AdminTable stack="figures" head={['Step', 'Reached', 'Of the step before', 'Lost here', '']}>
         {funnel.map((row, i) => {
           const prev = i === 0 ? null : funnel[i - 1].n;
           const lost = prev === null ? null : prev - row.n;
@@ -281,7 +281,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
       </AdminTable>
 
       <div className={s.sectionLabel}>By source</div>
-      <AdminTable head={['Source', 'Landings', 'Started', 'Still draft', 'Confirmed', 'Via our pages', 'Landing → job', '']}>
+      <AdminTable stack="figures" head={['Source', 'Landings', 'Started', 'Still draft', 'Confirmed', 'Via our pages', 'Landing → job', '']}>
         {sourceRows.map(([source, row]) => {
           const share = views.length > 0 ? (100 * row.views) / views.length : 0;
           return (
@@ -345,7 +345,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
         <TypedNotSent cutoff={cutoff} />
       </Suspense>
       <Section id="referrers" title="Sites that sent them" figure={topReferrers[0] ? `top: ${topReferrers[0][0]}` : 'none yet'}>
-      <AdminTable head={['Referrer', 'Arrivals']}>
+      <AdminTable stack="fields" head={['Referrer', 'Arrivals']}>
         {topReferrers.map(([ref, n]) => (
           <tr key={ref}>
             <td>

@@ -146,7 +146,7 @@ export async function EmailSection() {
           <div className={s.sectionLabel}>
             Given up: {GIVE_UP_AT} attempts reached, these will never send
           </div>
-          <AdminTable head={['Kind', 'To', 'Attempts', 'Age']}>
+          <AdminTable stack="fields" head={['Kind', 'To', 'Attempts', 'Age']}>
             {(stuck.data ?? []).map((r) => (
               <tr key={r.id}>
                 <td>{r.kind}</td>
@@ -164,7 +164,7 @@ export async function EmailSection() {
           <div className={s.sectionLabel}>
             Did not arrive: accepted by Resend, then rejected by the recipient
           </div>
-          <AdminTable head={['Kind', 'To', 'What happened', 'Reason', 'When']}>
+          <AdminTable stack="fields" head={['Kind', 'To', 'What happened', 'Reason', 'When']}>
             {notArrived.map((r) => (
               <tr key={r.id}>
                 <td>{r.kind}</td>
@@ -182,7 +182,7 @@ export async function EmailSection() {
       {(recent.data ?? []).length === 0 ? (
         <div className={s.empty}>Nothing queued yet.</div>
       ) : (
-        <AdminTable head={['Kind', 'To', 'Status', 'Delivery', 'Attempts', 'Queued', 'Sent']}>
+        <AdminTable stack="fields" head={['Kind', 'To', 'Status', 'Delivery', 'Attempts', 'Queued', 'Sent']}>
           {(recent.data ?? []).map((r) => (
             <tr key={r.id}>
               <td>{r.kind}</td>

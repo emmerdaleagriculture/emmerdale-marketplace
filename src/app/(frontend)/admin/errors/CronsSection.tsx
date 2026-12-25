@@ -110,7 +110,7 @@ export async function CronsSection() {
         {HTTP_CRONS.length} on Vercel ({runs.length} runs recorded, last 30 each), {pgRows.length} in Postgres.
       </p>
       <div className={s.sectionLabel}>Vercel Cron: the app&rsquo;s own endpoints</div>
-      <AdminTable head={['Job', 'Schedule', 'Last run', 'Took', 'Result', 'State']}>
+      <AdminTable stack="fields" head={['Job', 'Schedule', 'Last run', 'Took', 'Result', 'State']}>
         {httpRows.map(({ job, last, verdict, failures }) => (
           <tr key={job.name}>
             <td>
@@ -143,7 +143,7 @@ export async function CronsSection() {
       </AdminTable>
 
       <div className={s.sectionLabel}>pg_cron: jobs running inside the database</div>
-      <AdminTable head={['Job', 'Schedule', 'Last run', 'Outcome', '24h', 'State']}>
+      <AdminTable stack="fields" head={['Job', 'Schedule', 'Last run', 'Outcome', '24h', 'State']}>
         {pgRows.map((j) => {
           return (
             <tr key={j.jobname}>

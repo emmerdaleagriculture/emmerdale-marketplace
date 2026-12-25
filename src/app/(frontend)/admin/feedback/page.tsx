@@ -88,7 +88,7 @@ export default async function AdminFeedbackPage() {
 
 function Reports({ list, handled }: { list: Row[]; handled: boolean }) {
   return (
-    <AdminTable head={['When', 'Who', 'Page', 'What they said', '']}>
+    <AdminTable stack="fields" head={['When', 'Who', 'Page', 'What they said', '']}>
       {list.map((r) => (
         <tr key={r.id}>
           <td title={formatDateTime(r.created_at)}>{timeAgo(r.created_at)}</td>

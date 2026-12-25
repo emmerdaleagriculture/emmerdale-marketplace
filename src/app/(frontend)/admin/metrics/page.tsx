@@ -441,7 +441,7 @@ export default async function AdminDashboard() {
           {ps.contractors.length > 0 && (
             <>
               <div className={s.sectionLabel}>Passed on most: two or more passes in 30 days</div>
-              <AdminTable head={['Contractor', 'Passes', 'As too expensive', 'Prices sent', 'Pass rate']}>
+              <AdminTable stack="figures" head={['Contractor', 'Passes', 'As too expensive', 'Prices sent', 'Pass rate']}>
                 {ps.contractors.map((c) => (
                   <tr key={c.id}>
                     <td>
@@ -513,7 +513,7 @@ export default async function AdminDashboard() {
             </p>
           )}
           {pm.members.length > 0 ? (
-            <AdminTable head={['Member', 'Plan', 'Since', 'Renews / ends', 'Offered first, 30d', 'Details seen, 30d', 'Priced, 30d', 'Won, 30d']}>
+            <AdminTable stack="figures" head={['Member', 'Plan', 'Since', 'Renews / ends', 'Offered first, 30d', 'Details seen, 30d', 'Priced, 30d', 'Won, 30d']}>
               {pm.members.map((m) => (
                 <tr key={m.id}>
                   <td>
@@ -636,7 +636,7 @@ export default async function AdminDashboard() {
         <Fold summary={`${d.counties.length > 25 ? 'Top 25 counties' : `All ${d.counties.length} counties`}, in a table`}>
         <div className={s.mapRow}>
           <div>
-            <AdminTable head={['County', 'Jobs', '30d', 'Customers', 'Contractors', 'Unmatched', 'Taken']}>
+            <AdminTable stack="figures" head={['County', 'Jobs', '30d', 'Customers', 'Contractors', 'Unmatched', 'Taken']}>
               {d.counties.slice(0, 25).map((c) => {
                 // Demand with nobody to send it to is the row to act on.
                 const gap = c.jobs > 0 && c.contractors === 0;

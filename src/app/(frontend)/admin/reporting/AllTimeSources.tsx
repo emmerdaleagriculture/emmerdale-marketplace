@@ -76,7 +76,7 @@ export async function AllTimeSources() {
       {failed && <p className={s.blocked}>Some of this could not be read, so the figures are too low.</p>}
       <PieCard title="Jobs sent, by where the customer came from" slices={sourceSlices} centre="jobs sent" empty="No jobs sent yet." />
       <Fold summary={`By channel, in a table (${channelRows.length} channels)`}>
-        <AdminTable head={['Channel', 'Jobs', '30d', 'Traced by IP']}>
+        <AdminTable stack="figures" head={['Channel', 'Jobs', '30d', 'Traced by IP']}>
           {channelRows.map(([channel, r]) => (
             <tr key={channel}>
               <td>{channel}<span className={s.metricHint}> {groupOf(channel)}</span></td>

@@ -803,3 +803,136 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
+
+/* ── Phones ──────────────────────────────────────────────────────────────
+   Last in the file on purpose: same specificity as the rules above. */
+@media (max-width: 620px) {
+  /* A finger needs about 40px; the bar's links were 19. */
+  .group {
+    padding: 10px 0 8px;
+  }
+  .pageRow {
+    gap: 0 16px;
+    padding-bottom: 4px;
+  }
+  .page {
+    padding: 11px 0;
+    font-size: 13px;
+  }
+  .btnApprove,
+  .btnSuspend,
+  .sub button {
+    min-height: 40px;
+  }
+  /* Inline, so the padding widens the target without moving the text. */
+  .metricHint a {
+    padding: 12px 0;
+  }
+
+  /* Two tiles across: one across made the Overview five screens of boxes. */
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metric {
+    padding: 12px;
+    overflow-wrap: break-word;
+  }
+  .metricValue {
+    font-size: 24px;
+  }
+  .metricLabel {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+
+  /* Twelve dates do not fit under twelve bars. */
+  .week:nth-child(even) .weekLabel {
+    display: none;
+  }
+
+  .table {
+    font-size: 13px;
+  }
+  .table th,
+  .table td {
+    padding: 10px 8px;
+  }
+  .table th {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .table td a {
+    display: inline-block;
+    padding: 8px 0;
+  }
+
+  /* A wide table as cards: see AdminTable's `stack`. */
+  .stack .table,
+  .stack tbody,
+  .stack tr {
+    display: block;
+  }
+  .stack thead {
+    display: none;
+  }
+  .stack tr {
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .stack tr:last-child {
+    border-bottom: 0;
+  }
+  .stack .table td {
+    display: block;
+    position: relative;
+    width: auto !important; /* cells set a desktop width inline */
+    padding: 4px 0 4px 104px;
+    border: 0;
+    min-height: 28px;
+    overflow-wrap: anywhere;
+  }
+  /* The taller target must not push the link below its label. */
+  .stack .table td a {
+    margin: -8px 0;
+  }
+  .stack .table td:first-child,
+  .stack .table td[colspan] {
+    padding-left: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .stack td::before {
+    position: absolute;
+    left: 0;
+    width: 96px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .stack td:nth-child(2)::before { content: var(--h2, ''); }
+  .stack td:nth-child(3)::before { content: var(--h3, ''); }
+  .stack td:nth-child(4)::before { content: var(--h4, ''); }
+  .stack td:nth-child(5)::before { content: var(--h5, ''); }
+  .stack td:nth-child(6)::before { content: var(--h6, ''); }
+  .stack td:nth-child(7)::before { content: var(--h7, ''); }
+  .stack td:nth-child(8)::before { content: var(--h8, ''); }
+  .stackFigures tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+  }
+  .stackFigures .table td {
+    padding: 4px 0;
+  }
+  .stackFigures .table td:first-child,
+  .stackFigures .table td[colspan],
+  .stackFigures .table td[style*='width'] {
+    grid-column: 1 / -1;
+  }
+  .stackFigures td::before {
+    position: static;
+    display: block;
+    width: auto;
+  }
+}

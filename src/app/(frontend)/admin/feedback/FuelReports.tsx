@@ -80,7 +80,7 @@ export async function FuelReports() {
       {rows.length > 0 && (
         <>
           <div className={s.sectionLabel}>Every figure</div>
-          <AdminTable head={['When', 'Who', 'Tractor', 'Job', 'L/h', '']}>
+          <AdminTable stack="fields" head={['When', 'Who', 'Tractor', 'Job', 'L/h', '']}>
             {rows.map((r) => {
               const t = tractorById(r.tractor_id);
               return (

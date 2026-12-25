@@ -112,5 +112,6 @@
     margin-top: 8px;
     flex-wrap: wrap;
   }
+  .actions a { padding: 10px 0; }
   .button { min-height: 40px; }
 }

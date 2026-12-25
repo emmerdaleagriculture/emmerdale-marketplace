@@ -80,7 +80,7 @@ export async function TypedNotSent({ cutoff }: { cutoff: string }) {
         These people never became a job, so no other figure here includes them.
         {behaviourUnattributed > 0 && ` ${behaviourUnattributed} of ${behaviourSessions} visits recorded no source and are under “Not recorded”.`}
       </p>
-      <AdminTable head={['Source', 'Typed', 'Pressed send', 'Finished', 'Gave up after typing']}>
+      <AdminTable stack="figures" head={['Source', 'Typed', 'Pressed send', 'Finished', 'Gave up after typing']}>
         {behaviour.map((b) => (
           <tr key={b.channel}>
             <td>{b.channel}</td>

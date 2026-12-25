@@ -44,7 +44,7 @@ export function WaitingJobs({ unmatched, expiring, error }: Awaited<ReturnType<t
       {unmatched.length === 0 ? (
         <div className={s.empty}>Nothing waiting.</div>
       ) : (
-        <AdminTable head={['In their words', 'Customer', 'County', 'Age']}>
+        <AdminTable stack="fields" head={['In their words', 'Customer', 'County', 'Age']}>
           {unmatched.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/submissions/${r.id}`}>{r.service_verbatim ?? '(none)'}</Link></td>
@@ -60,7 +60,7 @@ export function WaitingJobs({ unmatched, expiring, error }: Awaited<ReturnType<t
       {expiring.length === 0 ? (
         <div className={s.empty}>Nothing near expiry.</div>
       ) : (
-        <AdminTable head={['Job', 'Status', 'Customer', 'Expires']}>
+        <AdminTable stack="fields" head={['Job', 'Status', 'Customer', 'Expires']}>
           {expiring.map((r) => (
             <tr key={r.id}>
               <td><Link href={`/admin/submissions/${r.id}`}>{(r.service as { name: string } | null)?.name ?? '—'}</Link></td>

@@ -168,7 +168,7 @@ export async function MessagesSection() {
       </Tiles>
 
       <div className={s.sectionLabel}>By week</div>
-      <AdminTable head={['Week of', 'Messages', 'From customers', 'From contractors', 'Conversations']}>
+      <AdminTable stack="figures" head={['Week of', 'Messages', 'From customers', 'From contractors', 'Conversations']}>
         {[...weeks].reverse().map((w) => {
           const r = byWeek.get(w)!;
           return (
@@ -192,7 +192,7 @@ export async function MessagesSection() {
       {recent.length === 0 ? (
         <p className={s.sub}>No messages yet.</p>
       ) : (
-        <AdminTable head={['Last message', 'Job', 'Contractor', 'Messages', 'Last from', 'Unread']}>
+        <AdminTable stack="fields" head={['Last message', 'Job', 'Contractor', 'Messages', 'Last from', 'Unread']}>
           {recent.map((t) => (
             <tr key={t.invitationId}>
               <td>{ago(t.last.created_at)}</td>

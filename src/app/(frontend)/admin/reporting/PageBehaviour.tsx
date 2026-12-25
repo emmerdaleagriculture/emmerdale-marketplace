@@ -234,7 +234,7 @@ export async function PageBehaviour({ path }: { path: string }) {
                   only trace of one.
                 </div>
               ) : (
-                <AdminTable head={['Step', 'Reason', 'Times', 'Most recent']}>
+                <AdminTable stack="fields" head={['Step', 'Reason', 'Times', 'Most recent']}>
                   {refusals.map((r) => (
                     <tr key={`${r.action}-${r.outcome}-${r.reason}`}>
                       <td>{r.action === 'parse' ? 'Step 1' : 'Step 2'}</td>
@@ -307,10 +307,13 @@ export async function PageBehaviour({ path }: { path: string }) {
               ? ` ${phoneClicks} from narrow screens are left out: they were made on a different layout, so they'd land in the wrong place here.`
               : ''}
           </p>
-          <HeatOverlay
+          {/* Wider than a phone: it scrolls in its own box. */}
+          <div style={{ overflowX: 'auto' }}>
+            <HeatOverlay
             path={path}
             points={desktopClicks.map((c) => ({ x: c.x_pct, y: c.y_pct }))}
-          />
+            />
+          </div>
         </>
       )}
     </div>

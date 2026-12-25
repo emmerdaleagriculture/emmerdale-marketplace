@@ -158,7 +158,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Promi
             {groupChecks(heartbeat.checks).map((g) => (
               <div key={g.name}>
                 <h3 className={e.groupName}>{g.name}</h3>
-                <AdminTable head={['Check', 'State', 'Detail']}>
+                <AdminTable stack="fields" head={['Check', 'State', 'Detail']}>
                   {g.checks.map((c) => (
                     <tr key={c.check_name}>
                       <td>{c.check_name}</td>
