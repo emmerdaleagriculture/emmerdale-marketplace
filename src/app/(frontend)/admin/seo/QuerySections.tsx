@@ -3,7 +3,7 @@ import s from '../admin.module.css';
 import { AdminTable } from '../ui';
 import { Section } from '../Section';
 import { fmtNumber, fmtPct, fmtPosition, Moved } from './format';
-import { belowAverageClicks, movements } from '@/lib/searchQueries';
+import { missedClicks, movements } from '@/lib/searchQueries';
 
 const nameOf = (r: GscRow) => r.keys?.[0] ?? '—';
 
@@ -15,7 +15,7 @@ export function QuerySections({ now, prev, days }: { now: GscRow[] | null; prev:
     .filter((r) => r.position >= 4 && r.position <= 10 && r.impressions > 0)
     .sort((a, b) => b.impressions - a.impressions)
     .slice(0, 30);
-  const { average, rows: missed } = belowAverageClicks(now);
+  const missed = missedClicks(now);
   const { up, down } = movements(now, prev ?? []);
   const all = [...now].sort((a, b) => b.clicks - a.clicks);
 
@@ -29,12 +29,30 @@ export function QuerySections({ now, prev, days }: { now: GscRow[] | null; prev:
         <QueryTable rows={almost} empty="Nothing in this range yet." />
       </Section>
 
-      <Section id="missed" title="Shown but not clicked" figure={`${missed.length} searches below the average click rate`}>
+      <Section
+        id="missed"
+        title="Shown but not clicked"
+        figure={`${missed.length} page-one ${missed.length === 1 ? 'search' : 'searches'} short of clicks`}
+      >
         <p className={s.metricHint}>
-          Shown at least 25 times and clicked less than the average of {fmtPct(average)}. Up to 30, most shown first. Usually
-          the title or description, or a position too low to be seen.
+          On page one, but clicked well under what that place usually gets. Most missed first, up to 30. Look at the title
+          and description first. Usual clicks are a rule of thumb, so treat small numbers with care.
         </p>
-        <QueryTable rows={missed} empty="None." />
+        {missed.length === 0 ? (
+          <div className={s.empty}>None.</div>
+        ) : (
+          <AdminTable stack="figures" head={['Search', 'Position', 'Shown', 'Clicks', 'Usual clicks']}>
+            {missed.map(({ row, expected }) => (
+              <tr key={nameOf(row)}>
+                <td>{nameOf(row)}</td>
+                <td>{fmtPosition(row.position)}</td>
+                <td>{fmtNumber(row.impressions)}</td>
+                <td>{fmtNumber(row.clicks)}</td>
+                <td>{fmtNumber(Math.round(expected))}</td>
+              </tr>
+            ))}
+          </AdminTable>
+        )}
       </Section>
 
       <Section
