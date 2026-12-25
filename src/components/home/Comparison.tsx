@@ -2,16 +2,18 @@ import { ViewOnce } from './Track';
 import s from './home.module.css';
 
 /**
- * "You could find someone yourself. Here's what that looks like."
+ * Finding a contractor yourself, against booking one through us.
  *
  * The page's main persuasion block. It replaced an earlier draft built around
  * "your number doesn't get passed round a list" — a jab at lead-generation
  * sites that Nav rejected, because it isn't what landowners actually worry
- * about. What they worry about is getting several prices, the work being done
- * properly, and the contractor being insured.
+ * about. What they worry about is someone turning up, getting several prices,
+ * the work being done properly, and it being insured.
  *
- * Six of the seven rows describe things the platform already does. The
- * exception is the sixth — see the note by it.
+ * Every promise here has something written behind it: the new date or deposit
+ * back is customer terms 9.5, the 24-hour call is the service charter, and
+ * putting work right within 7 days is terms 8.3. Before and after photos came
+ * out on 2026-12-25: they are no longer taken.
  */
 
 type Row = { bad: string; good: React.ReactNode };
@@ -27,20 +29,21 @@ const ROWS: Row[] = [
     ),
   },
   {
-    bad: 'Three calls, one call back, and you’re still waiting on Thursday.',
+    bad: 'They said Tuesday. It’s Friday, nobody’s been and nobody’s rung.',
     good: (
       <>
-        <b>Several prices back, usually inside 24 hours.</b> The job goes to
-        every approved operator covering your patch.
+        <b>Someone who turns up when they say.</b> Your contractor rings within
+        24 hours to agree a day. If they can’t make it, you get a new date
+        within 7 days or your deposit back.
       </>
     ),
   },
   {
-    bad: 'One number, and no idea whether it’s fair.',
+    bad: 'Three calls, one call back, and no idea if the price is fair.',
     good: (
       <>
-        <b>Prices side by side</b>, with each operator’s rating and how far away
-        they are. Sort by price or by rating.
+        <b>Several prices side by side, usually inside 24 hours</b>, with each
+        operator’s rating and how far away they are.
       </>
     ),
   },
@@ -68,27 +71,12 @@ const ROWS: Row[] = [
       </>
     ),
   },
-  // NOTE: this row is the one thing on the page with nothing written behind
-  // it. The design flags it: what actually happens, who pays for a remedial
-  // visit, and what the operator agreement says are all unwritten. An unbacked
-  // guarantee is worse than no guarantee — the first customer who invokes it
-  // and gets nothing writes the review that follows the brand around. Cut this
-  // row or write the policy before the page goes live.
   {
     bad: 'If it’s done badly, it’s between you and a bloke with a tractor.',
     good: (
       <>
-        <b>If it’s not right, you raise it with us</b> and we sort it with the
-        operator. You’re not chasing anyone.
-      </>
-    ),
-  },
-  {
-    bad: 'You need to be there, or take their word for it.',
-    good: (
-      <>
-        <b>Before and after photos</b> land on your job page. Handy if the field
-        is nowhere near the house.
+        <b>If it’s not right, tell us.</b> We get it put right within 7 days at
+        no cost to you, or take money off the price.
       </>
     ),
   },
@@ -115,15 +103,11 @@ export function Comparison() {
   return (
     <section className={s.vs} id="why">
       <div className={s.container}>
-        <p className={s.eyebrow}>Why not just ring round</p>
-        <h2 className={s.sectionH}>
-          You could find someone yourself. Here&rsquo;s what that looks like.
-        </h2>
+        <p className={s.eyebrow}>Why use Emmerdale</p>
+        <h2 className={s.sectionH}>Get the job done, without the chasing.</h2>
         <p className={s.lede}>
-          Most people with a few acres have done this the hard way at least
-          once. The difference isn&rsquo;t that we know contractors you
-          don&rsquo;t: it&rsquo;s what sits behind the job once you&rsquo;ve
-          picked one.
+          Finding a contractor is one thing. Getting one who turns up, does it
+          properly and is insured is another.
         </p>
 
         {/* The main persuasion block — the question worth answering is whether

@@ -86,9 +86,8 @@ export function Reviews() {
   return (
     <section className={s.reviews} aria-labelledby="reviews-title">
       <div className={s.container}>
-        <p className={s.eyebrow}>What people say</p>
-        <h2 id="reviews-title" className={s.sectionH}>
-          In their own words
+        <h2 id="reviews-title" className={s.eyebrow}>
+          What people say
         </h2>
         <ul className={s.reviewList}>
           {REVIEWS.map((r) => (
