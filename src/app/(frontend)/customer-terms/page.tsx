@@ -40,7 +40,7 @@ export default function CustomerTermsPage() {
             as Emmerdale Agriculture at emmerdaleagriculture.com (<strong>we</strong>,{' '}
             <strong>us</strong>, <strong>Emmerdale Agriculture</strong>).
             <br />
-            <strong>Version 2.7, 24 December 2026</strong>
+            <strong>Version 2.8, 25 December 2026</strong>
           </p>
 
           <p>
@@ -157,9 +157,7 @@ export default function CustomerTermsPage() {
               window starts and offered a new date within 7 days.
             </li>
             <li>
-              The Contractor will walk the site with you if you are present, and will take{' '}
-              <strong>before and after photographs</strong> of the work, which you can see on
-              your Job page.
+              The Contractor will walk the site with you if you are present.
             </li>
             <li>
               The Contractor will carry out the Job with reasonable skill and care, respect
@@ -213,8 +211,7 @@ export default function CustomerTermsPage() {
 
           <h2>7. Confirming completion and paying the balance</h2>
           <p>
-            7.1 When the Contractor marks the Job complete, with photographs uploaded, we will
-            email you. You then have <strong>3 working days</strong> to either confirm
+            7.1 When the Contractor marks the Job complete, we will email you. You then have <strong>3 working days</strong> to either confirm
             completion or tell us about a problem.
           </p>
           <p>

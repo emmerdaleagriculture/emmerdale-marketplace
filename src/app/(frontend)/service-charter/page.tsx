@@ -29,7 +29,7 @@ export default function ServiceCharterPage() {
           <h1>What to expect from us</h1>
           <p className={l.updated}>
             Emmerdale Agriculture: Customer Service Charter ·{' '}
-            <strong>Version 2.2, 24 October 2026</strong>
+            <strong>Version 2.3, 25 December 2026</strong>
           </p>
           <p>
             You are dealing with one company for the whole job: us. This is what that means
@@ -78,12 +78,6 @@ export default function ServiceCharterPage() {
           <p>
             <strong>A walk round first.</strong> If you&rsquo;re there, the contractor will
             walk the site with you: boundaries, gates, hazards, livestock, anything to avoid.
-          </p>
-          <p>
-            <strong>Photographs before and after.</strong> The contractor photographs the site
-            before starting and again when finished (same angles) and they&rsquo;re uploaded
-            to your job page the same day. You can see exactly what was done, even if you
-            weren&rsquo;t there.
           </p>
           <p>
             <strong>Respect for your property.</strong> Gates closed. Agreed routes kept to. No
