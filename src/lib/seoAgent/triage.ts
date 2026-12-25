@@ -104,3 +104,52 @@ const BRAND = /\bemmerdale\b|\bhampshire paddock management\b/i;
 export function isBrandQuery(query: string): boolean {
   return BRAND.test(query);
 }
+
+/**
+ * Searches that look like a rank checker, not a customer: one long phrase
+ * repeated over many towns ("agricultural hedge cutting <town>
+ * aberdeenshire"), shown but never clicked. No page edit wins a click from
+ * these, and they were taking places from real searches in the monthly run.
+ *
+ * Deliberately narrow, because real county searches also share a phrase:
+ *  - four or more words the same, so "paddock maintenance <county>" is safe;
+ *  - five or more versions, and not one click between them;
+ *  - never "near me", which is how people do search.
+ */
+const TEMPLATE_MIN_FIXED_WORDS = 4;
+const TEMPLATE_MIN_VERSIONS = 5;
+
+/**
+ * Small places that turn up in search after stiffly worded search for
+ * services across the board, with no clicks. The wording differs each time,
+ * so the template rule can't see them. Checked in Search Console, Dec 2026.
+ */
+const CHECKER_PLACES = /\b(warboys|dalzell)\b/i;
+
+export function automatedQueries(rows: GscRow[]): Set<string> {
+  // Clicks across every page: a click on a secondary page still means a person.
+  const clicks = new Map<string, number>();
+  for (const r of rows) {
+    const query = r.keys?.[0];
+    if (query) clicks.set(query, (clicks.get(query) ?? 0) + r.clicks);
+  }
+
+  const out = new Set<string>();
+  const templates = new Map<string, string[]>();
+  for (const [query, n] of clicks) {
+    if (n === 0 && CHECKER_PLACES.test(query)) out.add(query);
+    if (/\bnear me\b/i.test(query)) continue;
+    const words = query.toLowerCase().split(/\s+/);
+    if (words.length <= TEMPLATE_MIN_FIXED_WORDS) continue;
+    words.forEach((_, i) => {
+      const key = words.map((w, j) => (j === i ? '*' : w)).join(' ');
+      templates.set(key, [...(templates.get(key) ?? []), query]);
+    });
+  }
+  for (const versions of templates.values()) {
+    if (versions.length < TEMPLATE_MIN_VERSIONS) continue;
+    if (versions.some((q) => clicks.get(q)! > 0)) continue;
+    versions.forEach((q) => out.add(q));
+  }
+  return out;
+}

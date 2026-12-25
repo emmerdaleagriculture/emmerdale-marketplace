@@ -25,7 +25,7 @@ import {
   loadSiteDocs,
   type Db,
 } from './persist';
-import { articleScore, groupByQuery, isBrandQuery, triageRow } from './triage';
+import { articleScore, automatedQueries, groupByQuery, isBrandQuery, triageRow } from './triage';
 import {
   expectedCtrForPosition,
   isoWeekLabel,
@@ -95,7 +95,7 @@ export async function runAgent(db: Db, opts: RunOptions = {}): Promise<AgentRunS
     weekIdentified,
     dryRun,
     gscRange,
-    counts: { rowsFromGsc: 0, candidates: 0, classified: 0, metaRewrites: 0, onPageTweaks: 0, newArticles: 0, deferred: 0, heldBack: 0 },
+    counts: { rowsFromGsc: 0, automatedSkipped: 0, candidates: 0, classified: 0, metaRewrites: 0, onPageTweaks: 0, newArticles: 0, deferred: 0, heldBack: 0 },
     opportunities: [],
     heldBack: [],
     outcomes: [],
@@ -125,10 +125,13 @@ export async function runAgent(db: Db, opts: RunOptions = {}): Promise<AgentRunS
   const siteMap: SitePage[] = docs.map((d) => ({ path: d.path, title: d.title }));
   const existingNotes = docs.filter((d) => d.kind === 'note').map((d) => d.title);
 
-  // 3) Triage. The brand is most of the clicks and lands where it should.
+  // 3) Triage. The brand is most of the clicks and lands where it should;
+  //    rank checkers never click at all.
+  const automated = automatedQueries(rows);
+  summary.counts.automatedSkipped = automated.size;
   const grouped = groupByQuery(rows);
   const candidates = grouped
-    .filter((r) => !isBrandQuery(r.query))
+    .filter((r) => !isBrandQuery(r.query) && !automated.has(r.query))
     .map((row) => ({ row, verdict: triageRow(row) }))
     .flatMap((c) => (c.verdict.candidate ? [{ row: c.row, type: c.verdict.type }] : []))
     .sort((a, b) => b.row.impressions - a.row.impressions)

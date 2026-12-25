@@ -169,7 +169,7 @@ export const PART_A: ServiceContent[] = [
     faqs: [
       {
         q: 'When is the best time to harrow a paddock?',
-        a: 'Early spring, when the ground has dried enough to take a tractor but before the grass is growing strongly. A second harrow in dry summer weather, after grazing, helps spread and dry out droppings.',
+        a: 'Early spring, when the ground has dried enough to take a tractor but before the grass is growing strongly. A second harrow in dry summer weather, after grazing, helps spread and dry out droppings. There is more on timing in [when to harrow a paddock](/notes/september-is-time-to-harrow).',
       },
       {
         q: 'How often should you harrow a field?',

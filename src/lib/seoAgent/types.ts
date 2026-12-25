@@ -91,6 +91,8 @@ export type AgentRunSummary = {
   gscRange: { start: string; end: string };
   counts: {
     rowsFromGsc: number;
+    /** Searches that look like rank checkers, left out before triage. */
+    automatedSkipped: number;
     candidates: number;
     classified: number;
     metaRewrites: number;
