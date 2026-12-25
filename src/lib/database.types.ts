@@ -3184,6 +3184,7 @@ export type Database = {
         Row: {
           amount_pence: number
           attempts: number
+          card_authenticated: boolean
           client_quote_id: string
           created_at: string
           currency: string
@@ -3206,6 +3207,7 @@ export type Database = {
         Insert: {
           amount_pence: number
           attempts?: number
+          card_authenticated?: boolean
           client_quote_id: string
           created_at?: string
           currency?: string
@@ -3228,6 +3230,7 @@ export type Database = {
         Update: {
           amount_pence?: number
           attempts?: number
+          card_authenticated?: boolean
           client_quote_id?: string
           created_at?: string
           currency?: string

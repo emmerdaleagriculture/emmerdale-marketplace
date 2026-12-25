@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/stripe';
+import { THREE_DS, THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
 import { isTokenFormat } from '@/lib/sealedQuotes/tokens';
 import { cancellationQuote } from '@/lib/sealedQuotes/cancellation';
 import { formatGBP } from '@/lib/sealedQuotes/money';
@@ -147,9 +148,10 @@ export async function acceptQuoteAction(
               : `${serviceName}: ${quote.contractor_display_label}`,
             description: takingDeposit
               ? `${formatGBP(plan.deposit_pence)} now of ${formatGBP(plan.total_pence)}. ` +
-                `The remaining ${formatGBP(plan.balance_pence)} is requested once you've confirmed ` +
-                `the work is done and your contractor has invoiced, and is due ` +
-                `${plan.terms_days > 0 ? `within ${plan.terms_days} days of that` : 'on receipt'}.`
+                `The remaining ${formatGBP(plan.balance_pence)} is due once you've confirmed ` +
+                `the work is done and your contractor has invoiced` +
+                `${plan.terms_days > 0 ? `, within ${plan.terms_days} days of that` : ''}. ` +
+                `We'll take it from this card or ask you to pay it then.`
               : undefined,
           },
         },
@@ -161,6 +163,7 @@ export async function acceptQuoteAction(
     // A Customer and a saved card, or there is nothing to charge the balance
     // to later. Both are no-ops while the deposit is the whole price.
     customer_creation: 'always',
+    payment_method_options: takingDeposit ? THREE_DS_SAVING_CARD : THREE_DS,
     metadata: { kind: 'sq_job_payment', submission_id: js.id, client_quote_id: quote.id },
     payment_intent_data: {
       setup_future_usage: takingDeposit ? 'off_session' : undefined,
@@ -268,6 +271,7 @@ export async function payBalanceAction(
     // the same Stripe record; otherwise just their email.
     customer: bal.stripe_customer_id ?? undefined,
     customer_email: bal.stripe_customer_id ? undefined : (js.contact_email ?? undefined),
+    payment_method_options: THREE_DS,
     metadata: { kind: 'sq_balance_payment', payment_id: bal.id, submission_id: js.id },
     payment_intent_data: {
       metadata: { kind: 'sq_balance_payment', payment_id: bal.id, submission_id: js.id },

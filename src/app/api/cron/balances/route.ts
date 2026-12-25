@@ -7,6 +7,7 @@ import { recordCronRun } from '@/lib/cron/record';
 import type { Json } from '@/lib/database.types';
 import { formatGBP } from '@/lib/sealedQuotes/money';
 import { cronAuthorised } from '@/lib/cronAuth';
+import { needsCardholder } from '@/lib/threeDSecure';
 
 /**
  * POST|GET /api/cron/balances — charge the balances that sign-off made due.
@@ -119,7 +120,8 @@ async function run(request: Request) {
       } else {
         // requires_action and friends: the cardholder has to be present, which
         // by definition this worker is not. That is the link's job.
-        const isFinal = claim.attempts >= claim.max_attempts;
+        const isFinal =
+          intent.status === 'requires_action' || claim.attempts >= claim.max_attempts;
         await admin.rpc('sq_fail_balance', {
           p_payment_id: claim.payment_id,
           p_error: `intent ${intent.status}`,
@@ -139,7 +141,8 @@ async function run(request: Request) {
       ]
         .filter(Boolean)
         .join(': ');
-      const isFinal = claim.attempts >= claim.max_attempts;
+      // A bank asking for the customer will ask again in an hour: hand over now.
+      const isFinal = needsCardholder(err) || claim.attempts >= claim.max_attempts;
 
       // A declined card is this worker doing its job: recorded on the row,
       // retried, and handed over to the customer's own "Pay balance" link once
