@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import type Stripe from 'stripe';
-import { getStripe, syncSubscription } from '@/lib/stripe';
+import { clearRenewal3ds, getStripe, syncSubscription } from '@/lib/stripe';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { issueMembershipReceipt } from '@/lib/receipts';
@@ -232,6 +232,7 @@ export async function POST(request: Request) {
               : session.subscription.id;
           const sub = await stripe.subscriptions.retrieve(subId);
           await syncSubscription(sub);
+          await clearRenewal3ds(sub);
         }
         break;
       }

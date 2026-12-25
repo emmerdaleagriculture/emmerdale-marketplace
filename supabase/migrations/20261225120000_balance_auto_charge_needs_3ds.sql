@@ -18,7 +18,7 @@ alter table public.job_payments
   add column if not exists card_authenticated boolean not null default false;
 
 comment on column public.job_payments.card_authenticated is
-  'Deposit rows: the cardholder passed 3D Secure when the card was saved.';
+  'Deposit rows: the cardholder passed a 3D Secure challenge when the card was saved.';
 
 CREATE OR REPLACE FUNCTION public.sq_open_balance(p_submission_id uuid)
  RETURNS integer

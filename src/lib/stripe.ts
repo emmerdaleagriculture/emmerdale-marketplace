@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { revalidateDirectory } from '@/lib/directory';
-import { THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
+import { rejected3dsOption, renewalsAskFor3ds, THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
 import { computeMrr, type Mrr, type MrrSubscription } from '@/lib/mrr';
 
 /** Stripe client — throws if the key isn't set (paid tier not configured yet). */
@@ -230,18 +230,52 @@ export async function premiumCheckoutUrl(
   const stripe = getStripe();
   const customerId = await stripeCustomerFor(contractorId);
 
-  const session = await stripe.checkout.sessions.create({
+  const params: Stripe.Checkout.SessionCreateParams = {
     mode: 'subscription',
     customer: customerId,
     line_items: [{ price: await membershipPriceId(stripe, tier, plan), quantity: 1 }],
-    // The card is kept for renewals, which are taken with nobody there.
-    payment_method_options: THREE_DS_SAVING_CARD,
     subscription_data: { metadata: { contractor_id: contractorId, plan, tier } },
     success_url: membershipReturnUrl(returnPath, 'success'),
     cancel_url: membershipReturnUrl(returnPath, 'cancelled'),
     allow_promotion_codes: true,
-  });
+  };
+  // 3DS because the card is kept for renewals, taken with nobody there. Stripe
+  // doesn't say it accepts the option for a subscription: if it won't, they
+  // still get to join.
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.create({
+      ...params,
+      payment_method_options: THREE_DS_SAVING_CARD,
+    });
+  } catch (err) {
+    if (!rejected3dsOption(err)) throw err;
+    console.error('[stripe] membership checkout without 3DS, option refused:', err);
+    session = await stripe.checkout.sessions.create(params);
+  }
   return session.url!;
+}
+
+/**
+ * Keep the 3DS request to the join itself: off the subscription, so a renewal
+ * never waits on a challenge. Never throws; the membership already stands.
+ */
+export async function clearRenewal3ds(sub: Stripe.Subscription): Promise<void> {
+  if (!renewalsAskFor3ds(sub)) return;
+  try {
+    await getStripe().subscriptions.update(sub.id, {
+      payment_settings: {
+        payment_method_options: { card: { request_three_d_secure: 'automatic' } },
+      },
+    });
+  } catch (err) {
+    console.error('[stripe] could not clear 3DS from the renewals:', err);
+    await notifyAdmins(
+      'Membership renewals may ask for 3D Secure',
+      `Subscription ${sub.id} carries a 3D Secure request that could not be cleared, so its ` +
+        `renewals may fail waiting for the member to approve them. Set it to automatic in Stripe.`,
+    );
+  }
 }
 
 /**
