@@ -4,6 +4,7 @@ import { markBacklinkDoneAction, saveBacklinkCountsAction, undoBacklinkDoneActio
 import { fits, nextAnchor, NO_LINKS, PAGE_TYPE_LABEL, type Anchor, type AnchorKind, type BacklinkTarget, type LinkCounts } from '@/lib/seoAgent/backlinks';
 import s from '../../admin.module.css';
 import styles from '../seo.module.css';
+import { Section } from '../../Section';
 
 const KIND: Record<AnchorKind, string> = {
   brand: 'Brand',
@@ -54,10 +55,9 @@ export async function BacklinksSection() {
     data = await loadBacklinkTargets();
   } catch (err) {
     return (
-      <section className={styles.error}>
-        <h2>Couldn’t read Search Console</h2>
-        <pre>{err instanceof Error ? err.message : String(err)}</pre>
-      </section>
+      <Section id="links" title="Backlinks" figure="could not be read" warn>
+        <p className={s.blocked}>Search Console could not be read: {err instanceof Error ? err.message : String(err)}</p>
+      </Section>
     );
   }
   const { from, to, leads } = data;
@@ -90,9 +90,27 @@ export async function BacklinksSection() {
   const pct = (n: number) => `${Math.round((100 * n) / allTotal)}%`;
 
   return (
-    <>
-      <section className={s.card} style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 17 }}>How to read this</h2>
+    <Section
+      id="links"
+      title="Backlinks"
+      figure={`${targets.length} pages to win links for · ${allTotal} ${allTotal === 1 ? 'link' : 'links'} so far`}
+    >
+      <p className={s.metricHint}>
+        Pages where a link from another site is likely to win the most {leadsOk ? 'enquiries' : 'clicks'}, best first. Open one
+        for the words to use and to count the links it has had.
+      </p>
+      {!leadsOk && (
+        <p style={{ margin: '4px 0', color: '#a35b00' }}>
+          ⚠ Ranked on clicks, not enquiries: Google Analytics couldn’t be read ({leads.error}).
+        </p>
+      )}
+      {allTotal > 0 && (
+        <p className={s.metricHint}>
+          All pages so far: brand {all.brand} ({pct(all.brand)}) · bare URL {all.url} ({pct(all.url)}) · descriptive{' '}
+          {all.partial} ({pct(all.partial)}) · exact {all.exact} ({pct(all.exact)})
+        </p>
+      )}
+      <Section id="links-how" title="How to read this">
         <p style={{ margin: '4px 0' }}>
           Pages that already rank for real searches but sit below the clicks (positions 3–40), from the last {BACKLINK_DAYS}{' '}
           days of Search Console ({fmtDate(from)} – {fmtDate(to)}), brand searches left out. They are ranked by the{' '}
@@ -117,11 +135,6 @@ export async function BacklinksSection() {
           anchors is what Google’s link-spam systems look for, and it can sink the page instead of lifting it. Vary the wording
           around the link too.
         </p>
-        {!leadsOk && (
-          <p style={{ margin: '4px 0', color: '#a35b00' }}>
-            ⚠ Ranked on clicks, not enquiries: Google Analytics couldn’t be read ({leads.error}).
-          </p>
-        )}
         <p className={styles.dim} style={{ margin: '4px 0' }}>
           {snapWeeks > 0
             ? `Positions and link counts recorded weekly since ${fmtDate(firstSnap!.week)} (${snapWeeks} ${snapWeeks === 1 ? 'week' : 'weeks'}), to measure what links actually do and replace the guessed odds above.`
@@ -135,23 +148,20 @@ export async function BacklinksSection() {
           then shows the mix so far and which anchor the next link should use: brand and bare address first, the descriptive
           one from the 4th link, the exact phrase not before the 10th.
         </p>
-        {allTotal > 0 && (
-          <p className={styles.dim} style={{ margin: '4px 0' }}>
-            All pages so far: {allTotal} {allTotal === 1 ? 'link' : 'links'} · brand {all.brand} ({pct(all.brand)}) · bare URL{' '}
-            {all.url} ({pct(all.url)}) · descriptive {all.partial} ({pct(all.partial)}) · exact {all.exact} ({pct(all.exact)})
-          </p>
-        )}
-      </section>
+      </Section>
 
       {targets.length === 0 && <p className={styles.muted}>No page is in range yet.</p>}
 
       {targets.map((t, i) => (
-        <section key={t.page} className={`${s.card} ${styles.opp}`}>
-          <h2 style={{ margin: 0, fontSize: 17 }}>
-            {i + 1}. <a href={t.page}>{t.path}</a>
-          </h2>
+        <Section
+          key={t.page}
+          id={`link-${i + 1}`}
+          title={`${i + 1}. ${t.path}`}
+          figure={`≈${t.leads !== null ? `${fmtLeads(t.leads)} more leads` : `${Math.round(t.likely)} more clicks`} · ${sum(countsOf(t.path))} built`}
+        >
+          <div className={styles.opp}>
           <p className={styles.dim} style={{ margin: '4px 0' }}>
-            pos {t.position.toFixed(1)} · {t.impressions} impr · {t.clicks} {t.clicks === 1 ? 'click' : 'clicks'} over the {BACKLINK_DAYS} days
+            <a href={t.page}>Open the page</a> · pos {t.position.toFixed(1)} · {t.impressions} impr · {t.clicks} {t.clicks === 1 ? 'click' : 'clicks'} over the {BACKLINK_DAYS} days
           </p>
           <p style={{ margin: '4px 0' }}>
             {t.leads !== null && t.lead ? (
@@ -185,12 +195,12 @@ export async function BacklinksSection() {
               Mark done
             </button>
           </form>
-        </section>
+          </div>
+        </Section>
       ))}
 
       {done.length > 0 && (
-        <section className={s.card} style={{ marginTop: 24 }}>
-          <h2 style={{ marginTop: 0, fontSize: 17 }}>Done ({done.length})</h2>
+        <Section id="links-done" title="Links built" figure={done.length}>
           <p className={styles.dim} style={{ margin: '4px 0 8px' }}>
             Off the list above, so the next page moves up. Where Search Console still has the page, its position now is shown, to
             see whether the links moved it.
@@ -220,9 +230,9 @@ export async function BacklinksSection() {
               </form>
             );
           })}
-        </section>
+        </Section>
       )}
-    </>
+    </Section>
   );
 }
 
@@ -244,14 +254,13 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
       {KINDS.filter((k) => !anchors.some((a) => a.kind === k)).map((k) => (
         <input key={k} type="hidden" name={k} value={c[k]} />
       ))}
-      <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', margin: '8px 0', width: '100%' }}>
+      <table className={styles.anchors}>
         <thead>
           <tr>
-            <th style={{ textAlign: 'left', padding: '4px 8px 4px 0' }}>Anchor text</th>
-            <th style={{ textAlign: 'left', padding: '4px 8px' }}>Kind</th>
-            <th style={{ textAlign: 'left', padding: '4px 8px' }}>Share of links</th>
-            <th style={{ textAlign: 'left', padding: '4px 0 4px 8px' }}>Links built</th>
+            <th>Anchor text</th>
+            <th>Kind</th>
+            <th>Share of links</th>
+            <th>Links built</th>
           </tr>
         </thead>
         <tbody>
@@ -259,11 +268,11 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
             const wait = fits(a.kind, c) ? 0 : linksUntil(a.kind, c);
             return (
               <tr key={a.kind} className={a.kind === next ? styles.nextAnchor : undefined}>
-                <td style={{ padding: '4px 8px 4px 0' }}>
+                <td>
                   <code>{a.text}</code>
                 </td>
-                <td style={{ padding: '4px 8px' }}>{KIND[a.kind]}</td>
-                <td style={{ padding: '4px 8px' }}>
+                <td>{KIND[a.kind]}</td>
+                <td>
                   {a.share}
                   {total > 0 && <span className={styles.dim}> · now {Math.round((100 * c[a.kind]) / total)}%</span>}
                   {wait > 0 && (
@@ -273,7 +282,7 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
                     </span>
                   )}
                 </td>
-                <td style={{ padding: '4px 0 4px 8px' }}>
+                <td>
                   <input
                     type="number"
                     name={a.kind}
@@ -291,7 +300,6 @@ function CountsForm({ path, anchors, counts: c }: { path: string; anchors: Ancho
           })}
         </tbody>
       </table>
-      </div>
       <div className={styles.decide} style={{ marginTop: 0 }}>
         <span style={{ flex: '1 1 220px' }}>
           <strong>

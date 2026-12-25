@@ -85,10 +85,9 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
   {
     name: 'Search',
     items: [
-      { href: '/admin/seo', label: 'Overview' },
-      { href: '/admin/seo/trends', label: 'Trends' },
-      { href: '/admin/seo/queries', label: 'Queries' },
-      { href: '/admin/seo/pages', label: 'Pages' },
+      // Was Overview, Trends, Queries and Pages: one set of Google figures
+      // spread over four tabs. The old addresses redirect (next.config.mjs).
+      { href: '/admin/seo', label: 'Performance' },
       { href: '/admin/seo/opportunities', label: 'Cheatcode' },
       { href: '/admin/notes', label: 'Notes' },
     ],
@@ -105,7 +104,7 @@ const GROUPS: { name: string; items: { href: string; label: string }[] }[] = [
   },
 ];
 
-/** Longest matching href wins, so /admin/seo/pages marks SEO, not /admin. */
+/** Longest matching href wins, so /admin/seo/opportunities marks Cheatcode, not Performance. */
 function activeHref(pathname: string): string | null {
   const all = GROUPS.flatMap((g) => g.items.map((i) => i.href));
   const hits = all.filter((h) => pathname === h || pathname.startsWith(`${h}/`));
