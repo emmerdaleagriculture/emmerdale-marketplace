@@ -23,20 +23,29 @@ export type HayReachRow = {
   collect: boolean;
   delivers: boolean;
   delivery_radius_miles: number | null;
+  delivery_min_bales: number | null;
+  /** What they have on sale now. */
+  hay_listings: { stock_bales: number }[];
 };
 
 /**
  * Each yard with the straight-line miles it serves: the further of how far it
  * delivers and how far the shop will send a customer to collect. Both settings
  * are road miles, which the shop reckons as straight line × roadFactor
- * (hay_road_miles, hay_offers), hence the division.
+ * (hay_road_miles, hay_offers), hence the division. Delivery counts only while
+ * some listing has enough stock to meet the supplier's minimum: hay_price
+ * refuses it otherwise.
  */
 export function hayReach(rows: HayReachRow[], roadFactor: number, collectMaxMiles: number) {
-  return rows.map((r) => ({
-    lat: Number(r.yard_lat),
-    lng: Number(r.yard_lng),
-    miles:
-      Math.max(r.collect ? collectMaxMiles : 0, r.delivers ? (r.delivery_radius_miles ?? 0) : 0) /
-      roadFactor,
-  }));
+  return rows.map((r) => {
+    const canDeliver =
+      r.delivers && r.hay_listings.some((l) => l.stock_bales >= (r.delivery_min_bales ?? 1));
+    return {
+      lat: Number(r.yard_lat),
+      lng: Number(r.yard_lng),
+      miles:
+        Math.max(r.collect ? collectMaxMiles : 0, canDeliver ? (r.delivery_radius_miles ?? 0) : 0) /
+        roadFactor,
+    };
+  });
 }

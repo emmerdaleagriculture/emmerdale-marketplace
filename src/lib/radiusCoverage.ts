@@ -210,7 +210,9 @@ export function averageReachByCounty(
       const mid = unproject((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2);
       average = reaching(mid.lat, mid.lng);
     }
-    if (average > 0) out[name] = average;
+    // Rounded, or three suppliers everywhere sums to 2.9999… and misses a band
+    // that starts at 3; floored, so a sliver never rounds away to nobody.
+    if (average > 0) out[name] = Math.max(Math.round(average * 1e6) / 1e6, 1e-6);
   }
   return out;
 }

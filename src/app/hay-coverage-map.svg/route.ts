@@ -8,8 +8,9 @@ import { getHayCoverage } from '@/lib/hay/coverage.server';
  * Shaded by county only: suppliers' yards stay private.
  */
 
-// Hourly, matching the landing page that embeds it.
-export const revalidate = 3600;
+// Not prerendered: getHayCoverage throws on a failed read, which would fail the
+// build. The CDN header and getHayCoverage's own cache keep it to hourly work.
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const coverage = await getHayCoverage();
