@@ -35,7 +35,7 @@ export function UKCoverageMap({
       role="img"
       aria-label={coverageMapLabel(counts, label)}
     >
-      {coverageShapes(counts, showCounts, unit, bins).map((c) => (
+      {coverageShapes(counts, { showCounts, unit, bins }).map((c) => (
         <path
           key={c.name}
           d={c.d}

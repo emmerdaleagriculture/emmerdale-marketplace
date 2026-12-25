@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { UK_COUNTY_NAMES, coverageBinsInUse } from '@/lib/coverage';
+import { HAY_COVERAGE_BINS } from '@/lib/hay/coverage';
 import type { CountyRef } from '@/lib/verticals';
 import s from './home.module.css';
 
@@ -9,24 +10,28 @@ const MAP_W = 730;
 const MAP_H = 1357;
 
 /**
- * "Where we work" — the coverage choropleth on the front page, with the public
- * labels (no per-county contractor numbers) and every covered county linked to
- * its paddock page.
+ * "Where we work" — contractor coverage and the hay shop's reach side by side,
+ * with public labels (no per-county contractor numbers) and every covered
+ * county linked to its paddock page.
  *
- * The map itself is the /coverage-map.svg route rather than inline SVG: the
- * path data is far too heavy to sit in the landing page's HTML. Unoptimized
+ * The maps are the /coverage-map.svg and /hay-coverage-map.svg routes rather
+ * than inline SVG: the path data is far too heavy for the landing page's HTML. Unoptimized
  * because it is already an SVG, and lazy because it sits below the fold.
  */
 export function CoverageSection({
   coverage,
+  hayCoverage,
   counties,
 }: {
   coverage: Record<string, number>;
+  /** Hay suppliers in reach per county; empty leaves the second map out. */
+  hayCoverage: Record<string, number>;
   /** All counties with a landing page — used to link the covered ones. */
   counties: CountyRef[];
 }) {
   // Counted off the map's own county list, so the heading and the map agree.
   const coveredCount = UK_COUNTY_NAMES.filter((n) => (coverage[n] ?? 0) > 0).length;
+  const hayCount = UK_COUNTY_NAMES.filter((n) => (hayCoverage[n] ?? 0) > 0).length;
   const everywhere = coveredCount === UK_COUNTY_NAMES.length;
   const linked = counties
     .filter((c) => (coverage[c.name] ?? 0) > 0)
@@ -59,14 +64,12 @@ export function CoverageSection({
               </>
             )}
           </p>
-          <ul className={s.coverageLegend}>
-            {coverageBinsInUse(coverage).map((b) => (
-              <li key={b.publicLabel}>
-                <span className={s.coverageSwatch} style={{ background: b.fill }} />
-                {b.publicLabel}
-              </li>
-            ))}
-          </ul>
+          {hayCount > 0 && (
+            <p className={s.coverageCopy}>
+              The yellow map is our <Link href="/hay-bales/buy">hay shop</Link>: where suppliers
+              with hay, straw or haylage in stock can deliver, or are close enough to collect from.
+            </p>
+          )}
           {linked.length > 0 && (
             <details className={s.coverageList}>
               <summary>Counties we cover</summary>
@@ -80,15 +83,51 @@ export function CoverageSection({
             </details>
           )}
         </div>
-        <Image
-          src="/coverage-map.svg"
-          alt={`Map of the UK shaded by contractor coverage: ${coveredCount} of ${UK_COUNTY_NAMES.length} counties covered`}
-          width={MAP_W}
-          height={MAP_H}
-          unoptimized
-          className={s.coverageMap}
-        />
+        <div className={s.coverageMaps}>
+          <CoverageMap
+            title="Contractors"
+            src="/coverage-map.svg"
+            alt={`Map of the UK shaded by contractor coverage: ${coveredCount} of ${UK_COUNTY_NAMES.length} counties covered`}
+            legend={coverageBinsInUse(coverage).map((b) => ({ fill: b.fill, label: b.publicLabel }))}
+          />
+          {hayCount > 0 && (
+            <CoverageMap
+              title="Hay & straw"
+              src="/hay-coverage-map.svg"
+              alt={`Map of the UK shaded by hay, straw and haylage suppliers in reach: ${hayCount} of ${UK_COUNTY_NAMES.length} counties have one`}
+              legend={coverageBinsInUse(hayCoverage, HAY_COVERAGE_BINS)}
+            />
+          )}
+        </div>
       </div>
     </section>
+  );
+}
+
+/** One map with its own name above and key below. */
+function CoverageMap({
+  title,
+  src,
+  alt,
+  legend,
+}: {
+  title: string;
+  src: string;
+  alt: string;
+  legend: { fill: string; label: string }[];
+}) {
+  return (
+    <figure className={s.coverageFigure}>
+      <figcaption>{title}</figcaption>
+      <Image src={src} alt={alt} width={MAP_W} height={MAP_H} unoptimized className={s.coverageMap} />
+      <ul className={s.coverageLegend}>
+        {legend.map((b) => (
+          <li key={b.label}>
+            <span className={s.coverageSwatch} style={{ background: b.fill }} />
+            {b.label}
+          </li>
+        ))}
+      </ul>
+    </figure>
   );
 }

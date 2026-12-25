@@ -20,6 +20,7 @@ import { UK_COUNTY_NAMES } from '@/lib/coverage';
 import { HOME_SERVICES } from '@/lib/home/services';
 import { HAY_CARD_SLUG } from '@/lib/hay/handoff';
 import { HEADLINE, KICKER, OPERATOR_QUESTION, PROMISES, STANDFIRST, TICKER } from '@/lib/home/proposition';
+import { getHayCoverage } from '@/lib/hay/coverage.server';
 import { getCountyCoverage } from '@/lib/reference';
 import { allCountyRefs } from '@/lib/verticals';
 import {
@@ -195,7 +196,15 @@ const Tick = () => (
 );
 
 export default async function LandingPage() {
-  const [coverage, counties] = await Promise.all([getCountyCoverage(), allCountyRefs()]);
+  const [coverage, counties, hayCoverage] = await Promise.all([
+    getCountyCoverage(),
+    allCountyRefs(),
+    // An extra: if it can't be read the page goes out without the hay map.
+    getHayCoverage().catch((err) => {
+      console.error('[home] hay coverage failed:', err);
+      return {};
+    }),
+  ]);
   const coveredCounties = UK_COUNTY_NAMES.filter((n) => (coverage[n] ?? 0) > 0);
 
   // Service schema — what can be booked, where, and the route to a price.
@@ -388,7 +397,7 @@ export default async function LandingPage() {
             the whole UK where the design says England only.
             That contradiction is Tom's to settle; a true claim is not narrowed
             to a false one here. */}
-        <CoverageSection coverage={coverage} counties={counties} />
+        <CoverageSection coverage={coverage} hayCoverage={hayCoverage} counties={counties} />
 
         {/* Tom, as reassurance rather than as the headline. */}
         <section className={s.tom} id="about">

@@ -169,6 +169,52 @@ export function landCoverage(
   };
 }
 
+/** SVG space → lat/lng: `project` run backwards. */
+function unproject(x: number, y: number): { lat: number; lng: number } {
+  return {
+    lat: (2 * Math.atan(Math.exp((TY - y) / K)) - Math.PI / 2) / DEG,
+    lng: (x - TX) / K / DEG,
+  };
+}
+
+/**
+ * How many of `points` reach a typical spot in each county, each point with
+ * its own radius: the count at every land cell, averaged over the county. An
+ * average rather than "whose circle touches it", so clipping one corner of a
+ * county doesn't count as covering it. Counties nobody reaches are left out.
+ */
+export function averageReachByCounty(
+  points: { lat: number; lng: number; miles: number }[],
+): Record<string, number> {
+  const reaching = (lat: number, lng: number) =>
+    points.filter(
+      (p) =>
+        Math.abs(p.lat - lat) <= p.miles / 69 && withinMiles(lat, lng, p.lat, p.lng, p.miles),
+    ).length;
+
+  const totals: Record<string, { land: number; reach: number }> = {};
+  for (const cell of landCells()) {
+    const t = (totals[cell.county] ??= { land: 0, reach: 0 });
+    t.land += cell.weight;
+    t.reach += cell.weight * reaching(cell.lat, cell.lng);
+  }
+
+  const out: Record<string, number> = {};
+  for (const { name, bbox } of parseShapes()) {
+    const t = totals[name];
+    let average: number;
+    if (t) {
+      average = t.reach / t.land;
+    } else {
+      // Too small to catch a grid cell (the City of London): use its middle.
+      const mid = unproject((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2);
+      average = reaching(mid.lat, mid.lng);
+    }
+    if (average > 0) out[name] = average;
+  }
+  return out;
+}
+
 /**
  * The counties a contractor based at (lat, lng) reaches within `miles`: every
  * county with land inside the circle. For the app's apply screen, which asks

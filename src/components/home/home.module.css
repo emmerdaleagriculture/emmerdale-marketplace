@@ -590,35 +590,53 @@
   max-width: 52ch;
   margin: 0 0 22px;
 }
-/* Sized by height, not width: Great Britain is nearly twice as tall as it is
-   wide, so a width-led map runs off the bottom of the section. */
+/* Contractors and the hay shop, side by side at every width so they compare. */
+.coverageMaps {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.coverageFigure {
+  flex: 0 1 270px;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.coverageFigure figcaption {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+  margin-bottom: 12px;
+}
 .coverageMap {
-  width: auto;
-  height: 320px;
-  max-width: 100%;
-  justify-self: center;
+  width: 100%;
+  height: auto;
   /* The land reads as a shape on the tinted ground, not a cut-out. */
   filter: drop-shadow(0 1px 2px rgba(26, 43, 30, 0.12));
 }
-@media (min-width: 900px) {
-  .coverageMap {
-    height: 500px;
-  }
-}
 .coverageLegend {
   list-style: none;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+  flex-direction: column;
+  gap: 8px;
   font-size: 0.875rem;
   color: var(--muted);
 }
 .coverageLegend li {
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+@media (max-width: 480px) {
+  .coverageLegend {
+    font-size: 0.8125rem;
+  }
 }
 .coverageSwatch {
   width: 14px;
@@ -1976,8 +1994,7 @@
     margin-right: auto;
   }
   .byline,
-  .workChips,
-  .coverageLegend {
+  .workChips {
     justify-content: center;
   }
   .service,

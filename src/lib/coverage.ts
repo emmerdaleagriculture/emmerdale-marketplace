@@ -48,11 +48,18 @@ export const UK_COUNTY_NAMES = Object.keys(UK_COUNTY_PATHS);
  */
 export function coverageShapes(
   counts: Record<string, number>,
-  showCounts = false,
-  unit: { one: string; many: string; none: string } = {
-    one: 'contractor', many: 'contractors', none: 'no coverage yet',
-  },
-  bins: MapBins = COVERAGE_BINS,
+  {
+    showCounts = false,
+    unit = { one: 'contractor', many: 'contractors', none: 'no coverage yet' },
+    bins = COVERAGE_BINS,
+    words = { covered: 'covered', none: 'not covered yet' },
+  }: {
+    showCounts?: boolean;
+    unit?: { one: string; many: string; none: string };
+    bins?: MapBins;
+    /** The public tooltip, when showCounts is off. */
+    words?: { covered: string; none: string };
+  } = {},
 ) {
   return UK_COUNTY_NAMES.map((name) => {
     const n = counts[name] ?? 0;
@@ -63,7 +70,7 @@ export function coverageShapes(
       /** Admin only — public pages must not reveal per-county contractor numbers. */
       title: showCounts
         ? `${name}: ${n === 0 ? unit.none : `${n} ${n === 1 ? unit.one : unit.many}`}`
-        : `${name}: ${n === 0 ? 'not covered yet' : 'covered'}`,
+        : `${name}: ${n === 0 ? words.none : words.covered}`,
     };
   });
 }
@@ -73,9 +80,12 @@ export function coverageShapes(
  * nowhere on the map — "Not covered yet" once every county is covered — sends
  * the reader hunting for something that isn't there.
  */
-export function coverageBinsInUse(counts: Record<string, number>) {
-  const fills = new Set(UK_COUNTY_NAMES.map((n) => coverageFill(counts[n] ?? 0)));
-  return COVERAGE_BINS.filter((b) => fills.has(b.fill));
+export function coverageBinsInUse<B extends MapBins = typeof COVERAGE_BINS>(
+  counts: Record<string, number>,
+  bins: B = COVERAGE_BINS as unknown as B,
+): B[number][] {
+  const fills = new Set(UK_COUNTY_NAMES.map((n) => coverageFill(counts[n] ?? 0, bins)));
+  return bins.filter((b) => fills.has(b.fill));
 }
 
 /** Alt/aria text for the whole map. */

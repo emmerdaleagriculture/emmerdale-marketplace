@@ -1,5 +1,5 @@
-import { UK_MAP_VIEWBOX } from '@/lib/ukCountyPaths';
 import { coverageMapLabel, coverageShapes } from '@/lib/coverage';
+import { mapSvgResponse } from '@/lib/coverageSvg';
 import { getCountyCoverage } from '@/lib/reference';
 
 /**
@@ -17,26 +17,7 @@ import { getCountyCoverage } from '@/lib/reference';
 // Hourly, matching the landing page that embeds it.
 export const revalidate = 3600;
 
-const esc = (v: string) =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 export async function GET() {
   const coverage = await getCountyCoverage();
-  const paths = coverageShapes(coverage)
-    .map(
-      (c) =>
-        `<path d="${c.d}" fill="${c.fill}" stroke="#fff" stroke-width="1"><title>${esc(c.title)}</title></path>`,
-    )
-    .join('');
-
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${UK_MAP_VIEWBOX}" role="img"` +
-    ` aria-label="${esc(coverageMapLabel(coverage))}">${paths}</svg>`;
-
-  return new Response(svg, {
-    headers: {
-      'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
-    },
-  });
+  return mapSvgResponse(coverageShapes(coverage), coverageMapLabel(coverage));
 }

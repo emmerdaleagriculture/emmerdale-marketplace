@@ -37,7 +37,7 @@ describe('coverageShapes', () => {
   it('shades job counts on their own, smaller scale', () => {
     const unit = { one: 'job', many: 'jobs', none: 'no jobs yet' };
     const by = Object.fromEntries(
-      coverageShapes({ Hampshire: 12, Devon: 2 }, true, unit, JOB_BINS).map((s) => [s.name, s]),
+      coverageShapes({ Hampshire: 12, Devon: 2 }, { showCounts: true, unit, bins: JOB_BINS }).map((s) => [s.name, s]),
     );
     expect(by.Hampshire.fill).toBe(JOB_BINS[0].fill);
     expect(by.Hampshire.title).toBe('Hampshire: 12 jobs');
@@ -60,10 +60,10 @@ describe('coverageShapes', () => {
   });
 
   it('gives the admin the numbers, correctly pluralised', () => {
-    const by = Object.fromEntries(coverageShapes(counts, true).map((s) => [s.name, s.title]));
+    const by = Object.fromEntries(coverageShapes(counts, { showCounts: true }).map((s) => [s.name, s.title]));
     expect(by.Hampshire).toBe('Hampshire: 107 contractors');
     expect(by.Cornwall).toBe('Cornwall: no coverage yet');
-    expect(coverageShapes({ Wiltshire: 1 }, true).find((s) => s.name === 'Wiltshire')!.title).toBe(
+    expect(coverageShapes({ Wiltshire: 1 }, { showCounts: true }).find((s) => s.name === 'Wiltshire')!.title).toBe(
       'Wiltshire: 1 contractor',
     );
   });
