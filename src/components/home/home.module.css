@@ -598,8 +598,6 @@
 /* Contractors and the hay shop, side by side at every width so they compare. */
 .coverageMaps {
   display: flex;
-  /* Bottoms level, so a title that wraps on a phone does not drop its map. */
-  align-items: flex-end;
   justify-content: center;
   gap: 16px;
 }
@@ -621,6 +619,8 @@
 .coverageMap {
   width: 100%;
   height: auto;
+  /* Titles start level and maps end level, even when one title wraps. */
+  margin-top: auto;
   /* The land reads as a shape on the tinted ground, not a cut-out. */
   filter: drop-shadow(0 1px 2px rgba(26, 43, 30, 0.12));
 }
