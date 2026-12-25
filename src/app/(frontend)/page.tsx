@@ -445,7 +445,7 @@ export default async function LandingPage() {
               </blockquote>
               <div className={s.byline}>
                 <span className={s.bylineAvatar} aria-hidden="true">
-                  TO
+                  <Image src="/images/brand/ea-mark-white.png" alt="" width={28} height={14} />
                 </span>
                 <span>
                   <a

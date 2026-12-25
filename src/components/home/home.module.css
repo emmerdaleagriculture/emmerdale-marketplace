@@ -1862,13 +1862,15 @@
   height: 42px;
   border-radius: 999px;
   background: var(--green);
-  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.9375rem;
   flex: none;
+}
+.bylineAvatar img {
+  display: block;
+  width: 28px;
+  height: auto;
 }
 .bylineName {
   display: block;
