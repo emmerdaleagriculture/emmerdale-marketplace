@@ -90,7 +90,7 @@ export function Tile({
  * hide a button or the point of the row. Below 620px each row becomes a card
  * headed by its first cell: 'fields' puts label and value on a line (text),
  * 'figures' sets them two across (numbers). The labels are the headings,
- * handed to the stylesheet as --h1, --h2 and so on (eight at most).
+ * handed to the stylesheet as --h1, --h2 and so on (nine at most).
  */
 export function AdminTable({
   head,

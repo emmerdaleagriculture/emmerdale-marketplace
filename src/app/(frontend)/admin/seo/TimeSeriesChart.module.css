@@ -11,6 +11,17 @@
   height: auto;
   display: block;
 }
+.narrow {
+  display: none;
+}
+@media (max-width: 620px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: block;
+  }
+}
 
 .gridLine {
   stroke: #ece9dd;
@@ -39,7 +50,8 @@
 
 .legend {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
   font-size: 13px;
   color: #5f5e5a;
   margin-top: 0.75rem;

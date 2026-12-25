@@ -90,12 +90,6 @@
   background: #2a5e22;
 }
 
-.connectedAs {
-  font-size: 13px;
-  color: #888780;
-  margin-top: 1rem;
-}
-
 .totals {
   display: grid;
   /* 150px, not 170px: two tiles abreast on a 390px phone rather than a
@@ -139,12 +133,6 @@
 .deltaUp { color: #2a5e22; }
 .deltaDown { color: #c63b1f; }
 .deltaFlat { color: #888780; }
-
-.deltaSub {
-  font-size: 11px;
-  color: #888780;
-  margin: 0.125rem 0 0;
-}
 
 .twoCol {
   display: grid;
@@ -196,17 +184,6 @@
   padding: 1rem;
   background: #fafaf7;
   border: 1px solid #ece9dd;
-  border-radius: 6px;
-}
-
-.notice {
-  background: #fafaf7;
-  border: 1px solid #ece9dd;
-  border-left: 3px solid #ffde00;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
-  font-size: 14px;
-  color: #5f5e5a;
   border-radius: 6px;
 }
 
@@ -278,8 +255,7 @@
 }
 
 /* Cheatcode opportunities: inline grey text (.muted is a padded box and
-   overlapped when used inside a line), a readable "why" block, tabs that
-   wrap as pills, and a decision row that stacks on a phone. */
+   overlapped when used inside a line), a readable "why" block, and a decision row that stacks on a phone. */
 .dim {
   color: #5f5e57;
   font-size: 14px;
@@ -295,30 +271,15 @@
   padding: 10px 12px;
   margin: 8px 0;
 }
-.oppTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 16px;
-}
-.oppTabs a {
-  padding: 6px 12px;
-  border: 1px solid #ece9dd;
-  border-radius: 999px;
-  font-size: 14px;
-  color: #2c2c2a;
-  text-decoration: none;
-  background: #fff;
-}
-.oppTabs a[aria-current='page'] {
-  background: #17330d;
-  border-color: #17330d;
-  color: #fff;
-}
 .opp {
   margin-bottom: 16px;
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+.opp a {
+  color: #2a5e22;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .opp h2 {
   overflow-wrap: anywhere;
@@ -355,4 +316,51 @@
 }
 .nextAnchor {
   background: rgba(240, 200, 60, 0.2);
+}
+
+/* Backlinks: a page's anchors. On a phone each one is a block, because four
+   columns pushed the count box off the side. */
+.anchors {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+}
+.anchors th,
+.anchors td {
+  padding: 4px 8px;
+  text-align: left;
+}
+@media (max-width: 620px) {
+  .anchors,
+  .anchors tbody,
+  .anchors tr {
+    display: block;
+  }
+  .anchors thead {
+    display: none;
+  }
+  .anchors tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .anchors td {
+    display: inline-block;
+  }
+  .anchors td:first-child {
+    display: block;
+  }
+  .anchors td:last-child::before {
+    content: 'Links built ';
+    font-size: 13px;
+    color: #5f5e57;
+  }
+  /* Inline: a bigger target without moving the text. */
+  .opp a {
+    padding: 10px 0;
+  }
+  .opp button,
+  .countInput,
+  .decideNote {
+    min-height: 40px;
+  }
 }

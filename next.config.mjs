@@ -188,6 +188,10 @@ const nextConfig = {
         ['/admin/fuel-reports', '/admin/feedback#fuel'],
         ['/admin/email', '/admin/errors#email'],
         ['/admin/crons', '/admin/errors#scheduled'],
+        // Search went from six to three the same day.
+        ['/admin/seo/trends', '/admin/seo'],
+        ['/admin/seo/queries', '/admin/seo#queries'],
+        ['/admin/seo/pages', '/admin/seo#pages'],
       ].map(([source, destination]) => ({ source, destination, permanent: false })),
       // Short direct store links. Emails and texts now carry /apps (the
       // (frontend)/apps page picks the store by device); these stay for

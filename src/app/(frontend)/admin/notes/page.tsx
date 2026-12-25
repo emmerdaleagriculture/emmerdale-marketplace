@@ -36,7 +36,7 @@ export default async function AdminNotesPage() {
       {rows.length === 0 ? (
         <div className={s.empty}>No notes yet. Write the first one.</div>
       ) : (
-        <AdminTable head={['Title', 'Tag', 'Status', 'Published', 'Updated']}>
+        <AdminTable stack="fields" head={['Title', 'Tag', 'Status', 'Published', 'Updated']}>
           {rows.map((r) => (
             <tr key={r.id}>
               <td>
