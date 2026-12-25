@@ -95,7 +95,7 @@ const orgJsonLd = {
   founder: {
     '@type': 'Person',
     name: 'Tom Oswald',
-    jobTitle: 'Managing Director',
+    jobTitle: 'Co-founder and CEO',
     sameAs: [LINKEDIN_URL],
     // The other company he founded — the same credibility the card claims.
     affiliation: { '@type': 'Organization', name: 'Lumenira', url: LUMENIRA_URL },
@@ -456,7 +456,7 @@ export default async function LandingPage() {
                   >
                     Tom Oswald
                   </a>
-                  <span className={s.bylineRole}>Managing Director</span>
+                  <span className={s.bylineRole}>Co-founder and CEO</span>
                 </span>
               </div>
             </div>
