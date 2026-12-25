@@ -461,8 +461,9 @@ export default async function LandingPage() {
               <p className={`${s.eyebrow} ${s.eyebrowLight}`}>For operators</p>
               <h2 className={`${s.sectionH} ${s.operatorsH}`}>{OPERATOR_QUESTION}</h2>
               <p className={s.operatorsCopy}>
-                We bring you the customer and handle the payment. You set your
-                own price and do the work you&rsquo;re good at.
+                We do the marketing, take the payment and do all the chasing.
+                You set your own price, do the work you&rsquo;re good at and get
+                paid.
               </p>
             </div>
             <div className={s.operatorsCta}>
