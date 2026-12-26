@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { revalidateDirectory } from '@/lib/directory';
 import { rejected3dsOption, renewalsAskFor3ds, THREE_DS_SAVING_CARD } from '@/lib/threeDSecure';
+import { MEMBERSHIP_NAMES } from '@/lib/membership';
 import { computeMrr, type Mrr, type MrrSubscription } from '@/lib/mrr';
 
 /** Stripe client — throws if the key isn't set (paid tier not configured yet). */
@@ -176,9 +177,9 @@ export async function syncSubscription(sub: Stripe.Subscription) {
       .eq('id', existing.contractor_id)
       .maybeSingle();
     await notifyAdmins(
-      `New ${tier} member: ${ct?.business_name ?? existing.contractor_id}`,
+      `New ${MEMBERSHIP_NAMES[tier]} member: ${ct?.business_name ?? existing.contractor_id}`,
       `${ct?.business_name ?? 'A contractor'} has started a ${interval === 'year' ? 'yearly' : 'monthly'} ` +
-        `${tier} membership.` +
+        `${MEMBERSHIP_NAMES[tier]} membership.` +
         (tier === 'open'
           ? ' As a Premium member they see customer contact details on every job they are invited to.'
           : '') +
@@ -348,8 +349,8 @@ export async function changeMembershipTier(
   await syncSubscription(updated);
   const { data: ct } = await admin.from('contractors').select('business_name').eq('id', contractorId).maybeSingle();
   await notifyAdmins(
-    `Membership changed to ${tier}: ${ct?.business_name ?? contractorId}`,
-    `${ct?.business_name ?? 'A contractor'} moved their membership to ${tier} (${plan}).` +
+    `Membership changed to ${MEMBERSHIP_NAMES[tier]}: ${ct?.business_name ?? contractorId}`,
+    `${ct?.business_name ?? 'A contractor'} moved their membership to ${MEMBERSHIP_NAMES[tier]} (${plan === 'annual' ? 'yearly' : 'monthly'}).` +
       (tier === 'open'
         ? ' As a Premium member they now see customer contact details on every job they are invited to.'
         : ' They no longer see customer contact details before a job is booked.') +
@@ -372,7 +373,7 @@ export async function refundUnapprovedPremium(contractorId: string): Promise<num
     admin.from('contractors').select('vetted_at, business_name').eq('id', contractorId).maybeSingle(),
     admin
       .from('subscriptions')
-      .select('stripe_customer_id')
+      .select('stripe_customer_id, tier')
       .eq('contractor_id', contractorId)
       .maybeSingle(),
   ]);
@@ -403,9 +404,10 @@ export async function refundUnapprovedPremium(contractorId: string): Promise<num
     .update({ status: 'canceled', cancel_at_period_end: false, ended_at: new Date().toISOString() })
     .eq('contractor_id', contractorId);
   if (refunded) {
+    const name = MEMBERSHIP_NAMES[isMembershipTier(sub.tier) ? sub.tier : 'premium'];
     await notifyAdmins(
-      `Pro refunded: ${ct.business_name}`,
-      `${ct.business_name} paid for Pro at sign-up and was not approved. The membership is ` +
+      `${name} refunded: ${ct.business_name}`,
+      `${ct.business_name} paid for ${name} at sign-up and was not approved. The membership is ` +
         `cancelled and £${(refunded / 100).toFixed(2)} refunded to their card.`,
     );
   }
