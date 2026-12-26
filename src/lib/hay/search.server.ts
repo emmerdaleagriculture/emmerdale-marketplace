@@ -1,5 +1,5 @@
 import { resolveCounty, normalisePostcode } from '@/lib/postcodes';
-import { isBaleSize, isForage, MAX_ORDER_BALES, type BaleSize, type Forage } from './catalog';
+import { currentForage, isBaleSize, isForage, MAX_ORDER_BALES, type BaleSize, type Forage } from './catalog';
 
 export type HayQuery = {
   postcode: string;
@@ -24,7 +24,7 @@ export async function readHayQuery(sp: Record<string, string | string[] | undefi
     const v = sp[k];
     return (Array.isArray(v) ? v[0] : v ?? '').trim();
   };
-  const partial = { postcode: one('pc'), forage: one('forage') || 'hay', size: one('size') || 'small', bales: one('bales') };
+  const partial = { postcode: one('pc'), forage: currentForage(one('forage')) || 'hay', size: one('size') || 'small', bales: one('bales') };
   // No bale count yet is a form to fill in, not a mistake: the box is
   // required, so only a hand-off (the home page, /start) arrives without one.
   if (!partial.bales) return { ok: false, error: null, partial };

@@ -222,7 +222,6 @@ const HAY_QUESTIONS: ConditionQuestion[] = [
       { value: 'hay', label: 'Hay' },
       { value: 'straw', label: 'Straw' },
       { value: 'haylage', label: 'Haylage' },
-      { value: 'wrapped_haylage', label: 'Wrapped haylage' },
     ],
   },
   {

@@ -23,10 +23,8 @@ export function baleHints(text: string | null | undefined): Record<string, strin
   const n = t.match(/\b(\d{1,4})\s*(?:x\s*)?(?:[a-z()]+\s+){0,3}?bales?\b/);
   if (n) out.bale_count = String(Number(n[1]));
   // The first named wins: "hay, and some straw" searches for hay.
-  // "wrapped haylage" is its own product, and starts earlier than the
-  // "haylage" inside it, so it wins the tie the sort would otherwise give it.
-  const forage = ([['wrapped_haylage', 'wrapped haylage'], ['haylage', 'haylage'], ['straw', 'straw'], ['hay', 'hay']] as const)
-    .map(([w, word]) => ({ w, at: t.search(new RegExp(`\\b${word}\\b`)) }))
+  const forage = (['haylage', 'straw', 'hay'] as const)
+    .map((w) => ({ w, at: t.search(new RegExp(`\\b${w}\\b`)) }))
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at)[0];
   if (forage) out.forage = forage.w;

@@ -1,7 +1,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetchAll';
 import { HAY_SHOP_PATHS } from '@/lib/landingPaths';
-import { forageLabel } from '@/lib/hay/catalog';
+import { currentForage, forageLabel } from '@/lib/hay/catalog';
 import h from '@/components/hay/hay.module.css';
 
 const DAYS = 30;
@@ -58,7 +58,7 @@ export async function ShopVisits({ paidOrders }: { paidOrders: number }) {
     .filter((r) => r.label?.startsWith('asked '))
     .map((r) => {
       const m = /^asked (\S+) (\S+) (\S+) (\d+) = (\d+)$/.exec(r.label!);
-      return m && { at: r.created_at, district: m[1], forage: m[2], size: m[3], bales: Number(m[4]), offers: Number(m[5]) };
+      return m && { at: r.created_at, district: m[1], forage: currentForage(m[2]), size: m[3], bales: Number(m[4]), offers: Number(m[5]) };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 

@@ -9,10 +9,9 @@
 export const FORAGES = [
   { value: 'hay', label: 'Hay' },
   { value: 'straw', label: 'Straw' },
+  // Haylage is wrapped by default: there is no separate "wrapped haylage"
+  // (user, 2026-12-26; it was one for three days, see currentForage).
   { value: 'haylage', label: 'Haylage' },
-  // A product of its own, beside Haylage: suppliers list it separately and
-  // customers search for it by name (user, 2026-12-23).
-  { value: 'wrapped_haylage', label: 'Wrapped haylage' },
 ] as const;
 
 export const BALE_SIZES = [
@@ -28,10 +27,13 @@ export type Forage = (typeof FORAGES)[number]['value'];
  * short of hay may well feed haylage instead (user, 2026-12-24).
  */
 export const FORAGE_SUBSTITUTES: Partial<Record<Forage, Forage[]>> = {
-  hay: ['haylage', 'wrapped_haylage'],
+  hay: ['haylage'],
 };
 export type BaleSize = (typeof BALE_SIZES)[number]['value'];
 export type Fulfilment = 'delivery' | 'collect';
+
+/** Links and search records from 23–26 Dec 2026 can still say wrapped_haylage. */
+export const currentForage = (v: string) => (v === 'wrapped_haylage' ? 'haylage' : v);
 
 export const isForage = (v: unknown): v is Forage => FORAGES.some((f) => f.value === v);
 export const isBaleSize = (v: unknown): v is BaleSize => BALE_SIZES.some((b) => b.value === v);
@@ -39,10 +41,9 @@ export const isBaleSize = (v: unknown): v is BaleSize => BALE_SIZES.some((b) => 
 export const forageLabel = (v: string) => FORAGES.find((f) => f.value === v)?.label ?? v;
 export const sizeLabel = (v: string) => BALE_SIZES.find((b) => b.value === v)?.label ?? v;
 
-/** "25 small bales of hay" / "1 round bale of wrapped haylage". */
+/** "25 small bales of hay" / "1 round bale of haylage". */
 export function balesPhrase(bales: number, size: string, forage: string): string {
   const s = BALE_SIZES.find((b) => b.value === size)?.short ?? size;
-  // The label, not the stored value: "wrapped_haylage" is not a phrase.
   const what = (FORAGES.find((f) => f.value === forage.toLowerCase())?.label ?? forage).toLowerCase();
   return `${bales} ${s} bale${bales === 1 ? '' : 's'} of ${what}`;
 }
