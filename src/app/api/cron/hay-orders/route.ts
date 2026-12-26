@@ -6,6 +6,7 @@ import { cronAuthorised } from '@/lib/cronAuth';
 import { notifyAdmins } from '@/lib/adminNotify';
 import { refundHayOrder } from '@/lib/hay/refund.server';
 import { orderRef } from '@/lib/hay/catalog';
+import { syncCountyStock } from '@/lib/hay/countyStock.server';
 import type { Json } from '@/lib/database.types';
 
 /**
@@ -16,6 +17,9 @@ import type { Json } from '@/lib/database.types';
  * supplier, and a delivered order unanswered for 3 days confirms itself (the
  * payout is then owed). What SQL can't do is refund, so orders paid 7 days
  * ago and still not delivered or collected are refunded here, in full.
+ *
+ * Last, the county pages' stock figures. A failure there is reported but never
+ * fails the job: the orders matter more.
  */
 async function run(): Promise<Json> {
   const admin = createServiceRoleClient();
@@ -41,7 +45,11 @@ async function run(): Promise<Json> {
         (failed.length ? `\n\nThese could NOT be refunded and need a human on /admin/hay: ${failed.join(', ')}.` : ''),
     );
   }
-  return { tick: tick as Json, refunded, failed };
+  const counties = await syncCountyStock().catch((err: unknown) => {
+    Sentry.captureException(err, { tags: { cron: 'hay-orders', step: 'county-stock' } });
+    return 'failed' as const;
+  });
+  return { tick: tick as Json, refunded, failed, counties };
 }
 
 async function handle(request: Request) {

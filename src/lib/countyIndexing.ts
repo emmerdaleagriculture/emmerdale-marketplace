@@ -17,10 +17,11 @@ import type { VerticalKey } from '@/lib/verticals';
  *    never found are held back.
  *  - Paddock: out of season, and the pages that bring the most leads. None.
  *
- * To put a page back, delete its slug. Do that once it has something local to
- * show: a hay supplier in reach, or two or more jobs there. Look at the
- * tractor and paddock pages again at the end of September 2027, after a full
- * season.
+ * A hay page opens by itself once bales are in reach of the county, and stays
+ * open for 60 days after the last of them goes (hay/countyStock.ts, run by the
+ * hourly hay-orders job). Any page can be opened for good by deleting its slug:
+ * do that once it has two or more jobs there. Look at the tractor and paddock
+ * pages again at the end of September 2027, after a full season.
  */
 export const HELD_BACK: Record<VerticalKey, ReadonlySet<string>> = {
   'hay-bales': new Set([
@@ -47,6 +48,7 @@ export const HELD_BACK: Record<VerticalKey, ReadonlySet<string>> = {
   ]),
 };
 
-export function isHeldBack(vertical: VerticalKey, slug: string): boolean {
-  return HELD_BACK[vertical].has(slug);
+/** `inStock`: the county has, or lately had, hay in reach (hay_county_stock.open). */
+export function isHeldBack(vertical: VerticalKey, slug: string, inStock = false): boolean {
+  return HELD_BACK[vertical].has(slug) && !inStock;
 }

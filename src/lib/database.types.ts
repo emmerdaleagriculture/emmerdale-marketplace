@@ -2141,6 +2141,12 @@ export type Database = {
         }
         Relationships: []
       }
+      hay_county_stock: {
+        Row: { county: string; lines: Json; open: boolean; last_in_reach_at: string | null; updated_at: string }
+        Insert: { county: string; lines?: Json; open?: boolean; last_in_reach_at?: string | null; updated_at?: string }
+        Update: { county?: string; lines?: Json; open?: boolean; last_in_reach_at?: string | null; updated_at?: string }
+        Relationships: []
+      }
       hay_stock_invites: {
         Row: { contractor_id: string; submission_id: string | null; created_at: string }
         Insert: { contractor_id: string; submission_id?: string | null; created_at?: string }

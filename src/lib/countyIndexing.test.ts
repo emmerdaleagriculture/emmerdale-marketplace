@@ -13,4 +13,7 @@ describe('county pages held back from Google', () => {
     expect(isHeldBack('hay-bales', 'kent')).toBe(true);
     expect(isHeldBack('tractor-hire', 'kent')).toBe(false);
   });
+  it('lets a page go once there are bales in reach', () => {
+    expect(isHeldBack('hay-bales', 'kent', true)).toBe(false);
+  });
 });
