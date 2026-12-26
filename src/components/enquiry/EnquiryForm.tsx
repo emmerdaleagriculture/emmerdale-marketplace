@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
 import { submitEnquiryAction } from './actions';
+import { EnquiryLeadTracker } from './EnquiryLeadTracker';
 import { emptyFormState } from '@/lib/form';
 import { readFirstTouch, visitAttribution, type VisitAttribution } from '@/lib/firstTouch';
 import { EmailField } from '@/components/forms/EmailField';
@@ -68,6 +69,7 @@ export function EnquiryForm({
   if (state.ok) {
     return (
       <div className={a.card}>
+        {state.saved && <EnquiryLeadTracker category={category} />}
         <p className={f.success} style={{ fontSize: 16, margin: 0 }}>
           {state.message}
         </p>

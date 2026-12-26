@@ -140,7 +140,7 @@ export async function submitEnquiryAction(_prev: FormState, formData: FormData):
       `Review in the leads queue: ${siteUrl}/admin/leads`,
   );
 
-  return { ok: true, message: SUCCESS_MESSAGE };
+  return { ok: true, saved: true, message: SUCCESS_MESSAGE };
 }
 
 /** Enough words to be a real enquiry rather than a test or a slip — unless the required answers already say what it is. */
