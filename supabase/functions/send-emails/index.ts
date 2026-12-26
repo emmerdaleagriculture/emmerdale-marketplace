@@ -84,6 +84,8 @@ const SQ_CONTRACTOR_KINDS = new Set([
   'sq_price_withdrawn', 'sq_contact_warning', 'directory_enquiry', 'sq_members_first_notice', 'sq_pro_offer',
   // The hay shop's supplier emails (migration 20261217120000_hay_shop).
   'hay_order_new', 'hay_fulfil_reminder', 'hay_refunded_supplier', 'hay_order_confirmed', 'hay_payout_sent',
+  // Priced a hay job with no bales listed (20261226150000).
+  'hay_stock_invite',
 ]);
 
 /** The customer's reason for passing on a price, in the contractor's email. */
@@ -1377,6 +1379,29 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
     }
 
     // The supplier's new order: everything they need to deliver or hand over.
+    // Once per contractor, on their first hay price with nothing listed.
+    case 'hay_stock_invite': {
+      const name = p.contact_name ? String(p.contact_name).trim().split(/\s+/)[0] : '';
+      return {
+        subject: 'Got bales to sell? List them in our hay shop',
+        text:
+          `${name ? `Hi ${name}` : 'Hello'},\n\n` +
+          // Backdated: they priced before this email existed, and the job may be long closed.
+          (p.backdated
+            ? `You’ve priced hay, straw or haylage work through us, so we thought you’d want to know about this.\n\n`
+            : `Thanks for pricing this job. Your price has gone to the customer, and there’s nothing more to do on it for now.\n\n`) +
+          `You don’t have any bales listed in our hay shop at the moment. Customers put in their postcode, see the hay, ` +
+          `straw and haylage they can have delivered or collect, and buy it there and then, so you can sell ` +
+          `without pricing each job.\n\n` +
+          `- You set your price per bale, any discounts for bigger orders, and how far you deliver.\n` +
+          `- Our fee is added to the customer’s price, not taken from yours.\n` +
+          `- The customer pays us up front, and we pay you once they’ve had their bales.\n\n` +
+          `${p.has_yard ? 'Your yard is already set up, so you only need to add your bales' : 'It takes about five minutes to set up'}:\n` +
+          `${SITE_URL}/account/hay\n\n` +
+          `You can change your stock or pause your listings whenever you like. We’ll only send this once.`,
+      };
+    }
+
     case 'hay_order_new':
       return {
         subject: `New order: ${hayBales(p)}, ${p.fulfilment === 'delivery' ? `deliver to ${p.postcode_district ?? ''}` : 'for collection'}`,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useKeptForm } from '@/lib/keptForm';
 import { submitQuoteAction, type QuoteActionState } from './actions';
 import { PriceKeypad } from './PriceKeypad';
@@ -23,6 +23,7 @@ export function QuoteForm({
   open = false,
   premiumRate = 0.05,
   summary = '',
+  afterSent = null,
 }: {
   token: string;
   areaPriced: boolean;
@@ -39,6 +40,8 @@ export function QuoteForm({
   premiumRate?: number;
   /** "Paddock topping · 4 acres · Lymington", over the keypad. */
   summary?: string;
+  /** Shown under "Price sent". */
+  afterSent?: ReactNode;
 }) {
   // Success swaps the form for a message; a failed send keeps what was typed.
   const [state, , pending, form] = useKeptForm(submitQuoteAction, EMPTY);
@@ -54,11 +57,14 @@ export function QuoteForm({
   }
   if (state.ok) {
     return (
-      <div className={a.card}>
-        <p className={f.success} style={{ fontSize: 16, margin: 0 }}>
-          {state.message}
-        </p>
-      </div>
+      <>
+        <div className={a.card} style={afterSent ? { marginBottom: 20 } : undefined}>
+          <p className={f.success} style={{ fontSize: 16, margin: 0 }}>
+            {state.message}
+          </p>
+        </div>
+        {afterSent}
+      </>
     );
   }
 
