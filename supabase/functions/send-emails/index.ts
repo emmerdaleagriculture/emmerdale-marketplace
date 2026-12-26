@@ -84,7 +84,7 @@ const SQ_CONTRACTOR_KINDS = new Set([
   'sq_price_withdrawn', 'sq_contact_warning', 'directory_enquiry', 'sq_members_first_notice', 'sq_pro_offer',
   // The hay shop's supplier emails (migration 20261217120000_hay_shop).
   'hay_order_new', 'hay_fulfil_reminder', 'hay_refunded_supplier', 'hay_order_confirmed', 'hay_payout_sent',
-  // Priced a hay job without ever listing bales (20261226150000).
+  // Priced a hay job with no bales listed (20261226150000).
   'hay_stock_invite',
 ]);
 
@@ -1390,7 +1390,7 @@ function render(kind: string, p: Record<string, unknown>): { subject: string; te
           (p.backdated
             ? `You’ve priced hay, straw or haylage work through us, so we thought you’d want to know about this.\n\n`
             : `Thanks for pricing this job. Your price has gone to the customer, and there’s nothing more to do on it for now.\n\n`) +
-          `You don’t have any bales listed in our hay shop yet. Customers put in their postcode, see the hay, ` +
+          `You don’t have any bales listed in our hay shop at the moment. Customers put in their postcode, see the hay, ` +
           `straw and haylage they can have delivered or collect, and buy it there and then, so you can sell ` +
           `without pricing each job.\n\n` +
           `- You set your price per bale, any discounts for bigger orders, and how far you deliver.\n` +

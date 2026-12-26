@@ -89,7 +89,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
     visitBlocked(invitation.id, 'contractor'),
     getPassOnCurrentPrice(js.id, invitation.contractor_id),
     admin.from('contractors').select('status, paid_only_since').eq('id', invitation.contractor_id).maybeSingle(),
-    // Any listing at all, removed or off sale included: they know the shop.
+    // Any listing row, sold out or off sale included: they know the shop.
     service?.id === HAY_SERVICE_ID
       ? admin.from('hay_listings').select('id').eq('contractor_id', invitation.contractor_id).limit(1)
       : null,

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import q from './quote.module.css';
 
 /**
- * For a contractor who has priced a hay job but never listed bales in the hay
+ * For a contractor who has priced a hay job but has no bales listed in the hay
  * shop. The email version (hay_stock_invite) goes once; this shows each time.
  */
 export function HayStockInvite() {

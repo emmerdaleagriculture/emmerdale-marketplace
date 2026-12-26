@@ -1,9 +1,10 @@
--- A contractor who prices a hay, straw or haylage job but has never listed
--- bales in the hay shop is invited to list them (kind hay_stock_invite).
+-- A contractor who prices a hay, straw or haylage job but has nothing listed
+-- in the hay shop is invited to list their bales (kind hay_stock_invite).
 --
 -- Once per contractor, not per job: the pricing page carries the same
--- invitation every time, so the email needn't repeat. "Never listed" counts
--- removed and off-sale listings too: they know the shop, and chose.
+-- invitation every time, so the email needn't repeat. Sold-out and off-sale
+-- listings, and removed ones that had orders, count as listed. A removed one
+-- that never had an order is deleted, so that supplier is invited again.
 --
 -- A trigger on the price, not a line in submit_contractor_quote: a price
 -- sent by email goes live through confirm_email_quote instead.
