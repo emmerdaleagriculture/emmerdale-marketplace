@@ -81,20 +81,13 @@ export default function HayBalesPage() {
       <SiteHeader />
       <main className={a.main}>
         <div className={a.wide}>
-          <Breadcrumb items={[{ label: 'Hay, straw & haylage' }]} />
+          <Breadcrumb tone="light" items={[{ label: 'Hay, straw & haylage' }]} />
           <div className={a.eyebrow}>Hay · Straw · Haylage</div>
           <h1 className={a.title}>
             Hay, straw &amp; haylage, <em>matched to a supplier near you.</em>
           </h1>
-          <p className={a.sub}>
-            Whether you need a few small bales for the ponies or a full load of big
-            bales for the yard, put in your postcode and see what suppliers near you
-            have for sale, delivered or to collect, and buy it there and then. Nothing
-            listed near you? Send an enquiry and we’ll find a supplier, across{' '}
-            {SERVICE_AREA}.
-          </p>
+          <p className={a.sub}>See who has bales in stock near you, and what they cost.</p>
 
-          <div className={a.groupTitle}>Buy bales near you</div>
           <HaySearch />
 
           <div className={a.groupTitle} style={{ marginTop: 28 }}>
@@ -106,6 +99,14 @@ export default function HayBalesPage() {
             detailsPlaceholder="e.g. good meadow hay for two horses, needed by the end of the month. Access is fine for a tractor and trailer"
             submitLabel="Send hay enquiry"
           />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>
+            Whether you need a few small bales for the ponies or a full load of big
+            bales for the yard, put in your postcode and see what suppliers near you
+            have for sale, delivered or to collect, and buy it there and then. Nothing
+            listed near you? Send an enquiry and we’ll find a supplier, across{' '}
+            {SERVICE_AREA}.
+          </p>
         </div>
       </main>
 

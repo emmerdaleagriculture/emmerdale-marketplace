@@ -133,6 +133,33 @@ export default async function CostPerAcrePage() {
           <h1 className={a.title}>
             What agricultural work costs <em>per acre, county by county.</em>
           </h1>
+          {hasData && (
+            <p className={a.sub}>Pick a job and a county to see what customers were quoted.</p>
+          )}
+        </div>
+
+        {hasData && (
+          <div className={s.sectionInner}>
+            {/* Grid areas: the explorer renders the chips, caption and
+                panel cells; the map is a server-rendered sibling it finds
+                by id, so the outlines stay out of the JavaScript bundle.
+                It is coloured for the explorer's default pick (the busiest
+                service) here, so the first paint and a crawler see the
+                shading the heading promises, not grey. */}
+            <div className={css.explorer}>
+              <CostExplorer snapshot={snapshot} servicePaths={paths} />
+              <div
+                id={MAP_ID}
+                className={`${css.mapWrap} ${css.areaMap}`}
+                style={mapVars(countyAverages(snapshot, services[0]?.serviceId ?? 0), null) as CSSProperties}
+              >
+                <CountyMap />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={a.wide}>
           <p className={a.sub}>
             Every figure on this page is a price a customer was actually quoted by a contractor in our
             network, divided by the acres the job covered. Not a guide, not an estimate: what people
@@ -190,35 +217,6 @@ export default async function CostPerAcrePage() {
 
           <section className={s.section}>
             <div className={s.sectionInner}>
-              <div className={s.kicker}>By county</div>
-              <h2 className={s.sectionTitle}>
-                Pick a job, <em>then a county.</em>
-              </h2>
-              <p className={s.sectionLede}>
-                Shaded counties have at least one priced job for the chosen work. Tap one to see every job
-                priced there, beside the figures for its region.
-              </p>
-              {/* Grid areas: the explorer renders the chips, caption and
-                  panel cells; the map is a server-rendered sibling it finds
-                  by id, so the outlines stay out of the JavaScript bundle.
-                  It is coloured for the explorer's default pick (the busiest
-                  service) here, so the first paint and a crawler see the
-                  shading the heading promises, not grey. */}
-              <div className={css.explorer}>
-                <CostExplorer snapshot={snapshot} servicePaths={paths} />
-                <div
-                  id={MAP_ID}
-                  className={`${css.mapWrap} ${css.areaMap}`}
-                  style={mapVars(countyAverages(snapshot, services[0]?.serviceId ?? 0), null) as CSSProperties}
-                >
-                  <CountyMap />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className={`${s.section} ${s.sectionAlt}`}>
-            <div className={s.sectionInner}>
               <div className={s.kicker}>Every figure we have</div>
               <h2 className={s.sectionTitle}>
                 Cost per acre <em>in every county with a priced job.</em>
@@ -235,7 +233,7 @@ export default async function CostPerAcrePage() {
         </>
       )}
 
-      <section className={s.section}>
+      <section className={`${s.section} ${s.sectionAlt}`}>
         <div className={s.sectionInner}>
           <div className={s.kicker}>How it is worked out</div>
           <h2 className={s.sectionTitle}>

@@ -1,0 +1,115 @@
+/* The search boxes and lookups that open a page. */
+.find {
+  margin: 18px 0 0;
+}
+.card {
+  margin: 18px 0 0;
+  padding: 20px;
+  background: var(--cream);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.input {
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 16px; /* under 16px makes iOS zoom in on tap */
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+}
+.input:focus {
+  outline: 2px solid var(--jd-green);
+  outline-offset: 0;
+  border-color: var(--jd-green);
+}
+.status {
+  min-height: 20px;
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.none {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.none a {
+  color: var(--jd-green-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* One row per result: the whole row is the link. */
+.results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.row:hover {
+  border-color: var(--jd-green);
+}
+.rowName {
+  display: block;
+  font-weight: 600;
+  color: var(--jd-green-deep);
+}
+.rowBlurb {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* County lookup */
+.answer {
+  margin: 14px 0 16px;
+  color: var(--ink-2);
+}
+.answer p {
+  margin: 0;
+}
+.answer strong {
+  color: var(--jd-green-deep);
+}
+.jobs {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.jobs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+}
+.size {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--ink-3);
+}

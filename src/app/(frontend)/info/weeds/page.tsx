@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ALSO_POISONOUS, WEEDS, WEEDS_CHECKED } from '@/lib/info/weeds';
+import { FilterList } from '@/components/find/FilterList';
+import find from '@/components/find/find.module.css';
 import { InfoHelp } from '../InfoHelp';
 import { InfoFrame } from '../InfoFrame';
 import { WeedPhoto } from './WeedPhoto';
@@ -28,6 +30,26 @@ export default function WeedsPage() {
       }
       sub="Each weed has its timing and the herbicides for it, sifted by what grazes the field: several of the best-known may not go on a horse paddock at all."
     >
+      <FilterList
+        label="Which weed?"
+        placeholder="Search, e.g. dock, ragwort"
+        onlyWhenTyped
+        items={WEEDS.map((w) => ({
+          id: w.slug,
+          text: `${w.name} ${w.latin}`,
+          node: (
+            <Link href={`/info/weeds/${w.slug}`} className={find.row} prefetch={false}>
+              <span>
+                <span className={find.rowName}>{w.name}</span>
+                <em className={find.rowBlurb}>{w.latin}</em>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          ),
+        }))}
+        none="Not one we hold notes on. Try another name, or see the list below."
+      />
+
       <WeedPhoto names={names} />
 
       <h2 className={css.h2}>Pick it from the list</h2>

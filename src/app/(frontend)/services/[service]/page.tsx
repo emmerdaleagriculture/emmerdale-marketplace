@@ -105,8 +105,10 @@ export default async function ServicePage({ params }: { params: Promise<Params> 
           <Breadcrumb tone="light" items={[{ label: 'Services', href: '/services' }, { label: card.name }]} />
           <div className={a.eyebrow}>{card.name}</div>
           <h1 className={a.title}>{page.h1}</h1>
-          <p className={a.sub}>{page.intro}</p>
+          <p className={a.sub}>Contractors near you send their prices. Free, no obligation.</p>
           <ServicePostcodeForm slug={card.slug} name={card.name} />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>{page.intro}</p>
         </div>
       </main>
 

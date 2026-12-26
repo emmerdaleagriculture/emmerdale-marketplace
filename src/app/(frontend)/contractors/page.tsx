@@ -76,12 +76,7 @@ export default async function ContractorsPage() {
           <h1 className={a.title}>
             Find a contractor <em>to contact directly.</em>
           </h1>
-          <p className={`${a.sub} ${s.intro}`}>
-            Vetted members of our network who take enquiries straight from you. Write to one
-            and you agree the work between you, with nothing added on top. Or{' '}
-            <Link href="/start">send the job through us</Link> and every contractor covering your
-            county can price it.
-          </p>
+          <p className={a.sub}>Pick a county, then write to them yourself.</p>
 
           {members.length === 0 ? (
             <div className={s.empty}>
@@ -91,6 +86,13 @@ export default async function ContractorsPage() {
           ) : (
             <DirectoryBrowser members={members} counties={counties} />
           )}
+
+          <p className={`${a.sub} ${s.intro}`} style={{ marginTop: 28 }}>
+            Vetted members of our network who take enquiries straight from you. Write to one
+            and you agree the work between you, with nothing added on top. Or{' '}
+            <Link href="/start">send the job through us</Link> and every contractor covering your
+            county can price it.
+          </p>
 
           <p className={s.cta}>
             {DIRECT_DISCLAIMER} A contractor who wants to be listed here takes{' '}

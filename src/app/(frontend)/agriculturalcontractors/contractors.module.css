@@ -36,21 +36,6 @@
   color: var(--ink-2);
 }
 
-/* Hero call to action. */
-.heroCta {
-  margin-top: 30px;
-  display: flex;
-  align-items: center;
-  gap: 16px 20px;
-  flex-wrap: wrap;
-}
-.heroMeta {
-  font-size: 14px;
-  color: var(--ink-2);
-  max-width: 320px;
-  line-height: 1.5;
-}
-
 /* The four things we take off their hands. Two up, one up on a phone. */
 .reasons {
   display: grid;

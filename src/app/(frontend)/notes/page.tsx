@@ -7,6 +7,8 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { jsonLd } from '@/lib/jsonld';
 import { getNotesData, countByTag } from '@/lib/notes/data';
+import { FilterList } from '@/components/find/FilterList';
+import find from '@/components/find/find.module.css';
 import { NotesClient } from './NotesClient';
 import { FilterBar } from './FilterBar';
 import { formatMonth } from './PostCard';
@@ -93,6 +95,26 @@ export default async function NotesIndexPage() {
             written from the seat of a tractor.
           </p>
         </div>
+      </section>
+
+      {/* ===== SEARCH ===== */}
+      <section className={styles.searchWrap} aria-label="Search the notes">
+        <FilterList
+          label="What do you want to know?"
+          placeholder="Search, e.g. ragwort, hay, cost"
+          onlyWhenTyped
+          items={all.map((p) => ({
+            id: p.id,
+            text: `${p.title} ${p.excerpt ?? ''} ${p.tags.join(' ')}`,
+            node: (
+              <Link href={`/notes/${p.slug}`} className={find.row} prefetch={false}>
+                <span className={find.rowName}>{p.title}</span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            ),
+          }))}
+          none="Nothing on that yet. Try another word, or browse the topics below."
+        />
       </section>
 
       {/* ===== FEATURED ===== */}

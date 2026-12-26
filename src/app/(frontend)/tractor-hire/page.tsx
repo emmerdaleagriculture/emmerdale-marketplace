@@ -80,25 +80,26 @@ export default function TractorHirePage() {
       <SiteHeader />
       <main className={a.main}>
         <div className={a.wide}>
-          <Breadcrumb items={[{ label: 'Tractor hire' }]} />
+          <Breadcrumb tone="light" items={[{ label: 'Tractor hire' }]} />
           <div className={a.eyebrow}>Tractor hire · Events</div>
           <h1 className={a.title}>
             A tractor for your big day, <em>matched to an operator near you.</em>
           </h1>
-          <p className={a.sub}>
-            Arriving at your wedding on a tractor and trailer, a vintage tractor for
-            the prom, or a proper farm tractor for a photoshoot or parade. Tell us
-            the occasion and we’ll match you with an experienced operator near you,
-            across {SERVICE_AREA}. Driver included, no obligation.
-          </p>
+          <p className={a.sub}>Driver included. Tell us the occasion; no obligation.</p>
 
-          <div className={a.groupTitle}>Send an enquiry</div>
           <EnquiryForm
             category="tractor-hire"
             detailsLabel="What’s the occasion?"
             detailsPlaceholder="e.g. Vintage tractor + trailer to bring the bride to a wedding near SO21 on 14 June, about 2 miles"
             submitLabel="Send tractor enquiry"
           />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>
+            Arriving at your wedding on a tractor and trailer, a vintage tractor for
+            the prom, or a proper farm tractor for a photoshoot or parade. Tell us
+            the occasion and we’ll match you with an experienced operator near you,
+            across {SERVICE_AREA}. Driver included, no obligation.
+          </p>
         </div>
       </main>
 

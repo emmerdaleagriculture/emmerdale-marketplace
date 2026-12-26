@@ -158,6 +158,7 @@ export default async function PaddockCountyPage({
       <main className={a.main}>
         <div className={a.wide}>
           <Breadcrumb
+            tone="light"
             items={[
               { label: 'Paddock maintenance', href: '/paddock-maintenance' },
               { label: name },
@@ -169,6 +170,12 @@ export default async function PaddockCountyPage({
             <em>tell us what needs doing.</em>
           </h1>
           <p className={a.sub}>
+            Describe the job and contractors near you send prices. Free, no obligation.
+          </p>
+
+          <StartJobForm />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>
             An overgrown paddock, a field of docks and nettles, grass that got
             away from you over the summer. Describe it in your own words and
             we&rsquo;ll pass it to agricultural contractors covering {name},
@@ -195,8 +202,6 @@ export default async function PaddockCountyPage({
               </>
             )}
           </p>
-
-          <StartJobForm />
         </div>
       </main>
 
