@@ -24,6 +24,9 @@ type Review = { quote: string; name: string; county: string; job: string; stars?
  * a customer. His line is a public Facebook comment about the app, and the five
  * stars are the ones he typed at the end of it.
  * He agreed to be quoted (confirmed by Tom, 2026-12-24).
+ *
+ * Added 2026-12-26 at Tom's request: Emma's line is a public Facebook comment,
+ * left after trying the hay shop. No stars, because no rating was given.
  */
 const REVIEWS: Review[] = [
   {
@@ -73,6 +76,12 @@ const REVIEWS: Review[] = [
     county: 'Dumfries and Galloway',
     job: 'Contractor, via Facebook',
     stars: 5,
+  },
+  {
+    quote: 'What a fantastic concept.',
+    name: 'Emma',
+    county: 'South Yorkshire',
+    job: 'Hay shop, via Facebook',
   },
 ];
 
