@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { formatGBP } from '@/lib/sealedQuotes/money';
-import { balesPhrase, forageLabel, orderRef, penceToPounds, sizeLabel } from '@/lib/hay/catalog';
+import { BALE_SIZES, FORAGES, balesPhrase, forageLabel, orderRef, penceToPounds, sizeLabel } from '@/lib/hay/catalog';
 import { PayoutForm, RefundForm, ResolveForm } from './HayAdminForms';
 import { SupplierMap, type MapSupplier } from './SupplierMap';
 import { ShopVisits } from './ShopVisits';
@@ -62,6 +62,17 @@ export default async function AdminHayPage() {
     const n = Number(config?.find((c) => c.key === key)?.value);
     return Number.isFinite(n) && n > 0 ? n : fallback;
   };
+  // Bales a customer could buy now: the same test the search makes (hay_offers).
+  const paused = new Set((suppliers ?? []).filter((s) => s.paused).map((s) => s.contractor_id));
+  const onSale = (listings ?? []).filter(
+    (l) => l.active && !paused.has(l.contractor_id) && ctStatus.get(l.contractor_id) === 'approved',
+  );
+  const bales = (forage?: string, size?: string) =>
+    onSale
+      .filter((l) => (!forage || l.forage === forage) && (!size || l.bale_size === size))
+      .reduce((n, l) => n + l.stock_bales, 0)
+      .toLocaleString('en-GB');
+
   const mapSuppliers: MapSupplier[] = (suppliers ?? []).map((s) => {
     const open = (listings ?? []).filter((l) => l.contractor_id === s.contractor_id && !l.closed_at);
     return {
@@ -89,6 +100,33 @@ export default async function AdminHayPage() {
   return (
     <div>
       <h1>Hay shop</h1>
+      <p>
+        <strong>{bales()} bales in stock</strong>
+      </p>
+      <table className={h.table} style={{ maxWidth: 520, marginBottom: 16 }}>
+        <thead>
+          <tr>
+            <th>Bales</th>
+            {BALE_SIZES.map((b) => (
+              <th key={b.value}>{b.short}</th>
+            ))}
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FORAGES.map((f) => (
+            <tr key={f.value}>
+              <td>{f.label}</td>
+              {BALE_SIZES.map((b) => (
+                <td key={b.value}>{bales(f.value, b.value)}</td>
+              ))}
+              <td>
+                <strong>{bales(f.value)}</strong>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p className={h.small}>
         {sold.length} order{sold.length === 1 ? '' : 's'} paid · {formatGBP(takings)} taken · {formatGBP(fees)} service and card ·{' '}
         {(listings ?? []).filter((l) => l.active).length} live listings from {(suppliers ?? []).length} supplier{(suppliers ?? []).length === 1 ? '' : 's'} ·{' '}
