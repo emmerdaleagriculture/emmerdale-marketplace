@@ -1,4 +1,5 @@
 import { jsonLd } from '@/lib/jsonld';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -30,6 +31,7 @@ export async function CountyVerticalPage({
   siblings,
   coverage,
   extra,
+  stock,
 }: {
   vertical: VerticalKey;
   county: CountyRef;
@@ -38,6 +40,8 @@ export async function CountyVerticalPage({
   coverage: number;
   /** Hand-written per-county section and FAQs (countyExtras.ts). */
   extra?: CountyExtra;
+  /** Hay only: what is on sale in reach of the county. */
+  stock?: ReactNode;
 }) {
   const v = VERTICALS[vertical];
   const name = county.name;
@@ -101,6 +105,7 @@ export async function CountyVerticalPage({
           {v.category === 'hay' && (
             <>
               <HaySearch />
+              {stock}
               <div className={a.groupTitle} style={{ marginTop: 28 }}>
                 Or send an enquiry
               </div>

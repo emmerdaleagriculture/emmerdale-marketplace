@@ -161,6 +161,9 @@ const NO_LANDING_PAGE = new Set(['City of London']);
  */
 export async function allCountyRefs(): Promise<CountyRef[]> {
   const counties = await getCounties();
+  // Empty only when the read failed. Without this a county page rebuilt at
+  // that moment is cached as a 404.
+  if (counties.length === 0) throw new Error('counties could not be read');
   return counties
     .filter((c) => !NO_LANDING_PAGE.has(c.name))
     .map((c) => ({ name: c.name, slug: countySlug(c.name), region: c.region }));

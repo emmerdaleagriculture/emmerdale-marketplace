@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { allCountyRefs } from '@/lib/verticals';
 import { getCountyServiceCoverage, getCountyDirectory } from '@/lib/reference';
 import { VERTICALS } from '@/lib/verticals';
+import { isHeldBack } from '@/lib/countyIndexing';
+import { getCountyStock } from '@/lib/hay/countyStock.server';
 import { getNotesData, countByTag } from '@/lib/notes/data';
 import { getCostSnapshot } from '@/lib/costPerAcre/load';
 import { EMPTY_SNAPSHOT } from '@/lib/costPerAcre/model';
@@ -57,7 +59,7 @@ function latestDate(dates: (string | null)[]): Date | undefined {
 // login is noindex (no search value), so it's excluded here too. The homepage
 // uses the bare origin (no trailing slash) to match its rendered canonical.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [counties, hayCoverage, tractorCoverage, notes, directory, costSnapshot] = await Promise.all([
+  const [counties, hayCoverage, tractorCoverage, notes, directory, costSnapshot, hayStock] = await Promise.all([
     allCountyRefs(),
     getCountyServiceCoverage(VERTICALS['hay-bales'].serviceId),
     getCountyServiceCoverage(VERTICALS['tractor-hire'].serviceId),
@@ -66,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The page itself should fail loudly if its table is unreadable; the
     // sitemap should not lose 300 URLs over one. Left out instead.
     getCostSnapshot().catch(() => EMPTY_SNAPSHOT),
+    getCountyStock(),
   ]);
   // The cost-per-acre page is noindex until its first snapshot has figures;
   // after that its lastmod is the snapshot's date, which is when it changed.
@@ -84,14 +87,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const directoryListed = Object.values(directory).some((entries) => entries.length > 0);
   // Only list hay/tractor county pages a contractor of THAT service covers —
   // the same per-service rule as the page's own robots meta, so we never
-  // submit a page that is noindex, or a tractor-hire page whose only
-  // "coverage" is a straw supplier.
+  // submit a page that is noindex (countyIndexing.ts holds some back), or a
+  // tractor-hire page whose only "coverage" is a straw supplier.
   const countyPages: MetadataRoute.Sitemap = [
     ...counties
-      .filter((c) => (hayCoverage[c.name] ?? 0) > 0)
+      .filter((c) => (hayCoverage[c.name] ?? 0) > 0 && !isHeldBack('hay-bales', c.slug, hayStock[c.name]?.open))
       .map((c) => ({ url: `${SITE}/hay-bales/${c.slug}`, lastModified: DATES.verticalCounty, changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...counties
-      .filter((c) => (tractorCoverage[c.name] ?? 0) > 0)
+      .filter((c) => (tractorCoverage[c.name] ?? 0) > 0 && !isHeldBack('tractor-hire', c.slug))
       .map((c) => ({ url: `${SITE}/tractor-hire/${c.slug}`, lastModified: DATES.verticalCounty, changeFrequency: 'monthly' as const, priority: 0.5 })),
   ];
 
