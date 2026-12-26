@@ -3,6 +3,8 @@ export type FormState = {
   ok?: boolean;
   error?: string;
   message?: string;
+  /** Something was really stored. A bot trap answers `ok` without it. */
+  saved?: boolean;
 };
 
 export const emptyFormState: FormState = {};
