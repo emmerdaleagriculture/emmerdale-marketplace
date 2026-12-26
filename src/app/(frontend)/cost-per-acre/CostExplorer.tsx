@@ -83,10 +83,11 @@ export function CostExplorer({
       }
       setNoticed(null);
       setSelected(name);
-      // When the panel is below the fold (a phone, where it stacks under the
-      // map), bring it up.
+      // When the panel is off screen (a phone, where it stacks above the
+      // map), bring it back.
+      const box = panelRef.current?.getBoundingClientRect();
       const panel = panelRef.current;
-      if (panel && panel.getBoundingClientRect().top > window.innerHeight * 0.8) {
+      if (panel && box && (box.bottom < 120 || box.top > window.innerHeight * 0.8)) {
         panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };

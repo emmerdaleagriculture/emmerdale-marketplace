@@ -70,6 +70,13 @@
   opacity: 0.9;
 }
 
+/* ===== SEARCH ===== */
+.searchWrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 24px 0;
+}
+
 /* ===== FEATURED ===== */
 .featuredWrap {
   max-width: 1400px;

@@ -83,13 +83,37 @@ export async function CountyVerticalPage({
           {/* Real breadcrumb (with BreadcrumbList JSON-LD) rather than the
               bare back-link these pages used to carry. */}
           <Breadcrumb
+            tone="light"
             items={[{ label: v.crumbLabel, href: `/${vertical}` }, { label: name }]}
           />
           <div className={a.eyebrow}>{v.eyebrow} · {name}</div>
           <h1 className={a.title}>
             {v.h1Main(name)} <em>{v.h1Em}</em>
           </h1>
-          <p className={a.sub}>{v.intro(name)}</p>
+          <p className={a.sub}>
+            {v.category === 'hay'
+              ? 'See who has bales in stock near you, and what they cost.'
+              : 'Driver included. Tell us the occasion; no obligation.'}
+          </p>
+
+          {/* Hay can be bought outright from suppliers' listings; the
+              enquiry stays below for anything nobody has listed. */}
+          {v.category === 'hay' && (
+            <>
+              <HaySearch />
+              <div className={a.groupTitle} style={{ marginTop: 28 }}>
+                Or send an enquiry
+              </div>
+            </>
+          )}
+          <EnquiryForm
+            category={v.category}
+            detailsLabel={v.detailsLabel}
+            detailsPlaceholder={v.detailsPlaceholder}
+            submitLabel={v.submitLabel}
+          />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>{v.intro(name)}</p>
 
           <p className={a.sub} style={{ marginTop: -6 }}>
             {coverage > 0 ? (
@@ -108,24 +132,6 @@ export async function CountyVerticalPage({
               </>
             )}
           </p>
-
-          {/* Hay can be bought outright from suppliers' listings; the
-              enquiry stays below for anything nobody has listed. */}
-          {v.category === 'hay' && (
-            <>
-              <div className={a.groupTitle}>Buy bales near you</div>
-              <HaySearch />
-            </>
-          )}
-          <div className={a.groupTitle} style={v.category === 'hay' ? { marginTop: 28 } : undefined}>
-            {v.category === 'hay' ? 'Or send an enquiry' : 'Send an enquiry'}
-          </div>
-          <EnquiryForm
-            category={v.category}
-            detailsLabel={v.detailsLabel}
-            detailsPlaceholder={v.detailsPlaceholder}
-            submitLabel={v.submitLabel}
-          />
         </div>
       </main>
 

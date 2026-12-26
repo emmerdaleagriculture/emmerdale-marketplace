@@ -21,20 +21,20 @@ const SITE = siteUrl();
 const DATES = {
   /** Home: coverage copy now names the whole UK (Northern Ireland). */
   home: new Date('2026-10-10'),
-  /** Hub titles and descriptions rewritten (SEO review). */
-  hubs: new Date('2026-10-11'),
-  /** Paddock county pages: the Open members' directory added. */
-  paddockCounty: new Date('2026-10-21'),
-  /** Hay and tractor county pages: the Open members' directory added. */
-  verticalCounty: new Date('2026-10-21'),
-  /** Contractor recruiting page: title and description trimmed. */
-  contractors: new Date('2026-10-11'),
-  /** Service pages: pipe laying, trenching and mini digger added (2026-11-10). */
-  services: new Date('2026-11-10'),
+  /** The search, form or lookup moved to the top of the page. */
+  hubs: new Date('2026-12-26'),
+  /** The search, form or lookup moved to the top of the page. */
+  paddockCounty: new Date('2026-12-26'),
+  /** The search, form or lookup moved to the top of the page. */
+  verticalCounty: new Date('2026-12-26'),
+  /** The search, form or lookup moved to the top of the page. */
+  contractors: new Date('2026-12-26'),
+  /** The search, form or lookup moved to the top of the page. */
+  services: new Date('2026-12-26'),
   /** Customer terms v2.1 and the charter (insurance wording). */
   legal: new Date('2026-09-23'),
-  /** The directory of Open members taking direct enquiries. */
-  directory: new Date('2026-10-21'),
+  /** The search, form or lookup moved to the top of the page. */
+  directory: new Date('2026-12-26'),
   /** Info: the hub, work windows and the calendar, first published. */
   info: new Date('2026-11-27'),
   /** How it works for contractors, first published. */

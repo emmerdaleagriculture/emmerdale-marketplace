@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { CountyJobsFinder } from '@/components/find/CountyJobsFinder';
 import { TrackedLink } from '@/components/home/Track';
 import { FloatingJoin } from '@/components/contractors/FloatingJoin';
 import { ServicesSection, CredSection, FaqSection, faqSchema } from '@/components/paddock/PaddockSections';
@@ -255,12 +256,14 @@ export default async function AgriculturalContractorsPage() {
           <h1 className={`${a.title} ${c.heroTitle}`}>
             The jobs <em>come to you.</em>
           </h1>
-          <p className={`${a.sub} ${c.heroSub}`}>
-            Farmers, smallholders and paddock owners tell us what needs doing.
-            We put it in front of the contractors covering that ground. You
-            price the jobs that suit your kit and your diary, and get on with
-            the work you&rsquo;re good at.
-          </p>
+          <div id="join">
+            <CountyJobsFinder
+              counties={[...UK_COUNTY_NAMES].sort()}
+              openJobs={openJobs}
+              signupHref="/signup"
+              location="contractors_hero"
+            />
+          </div>
 
           <ul className={c.trust}>
             {[
@@ -275,22 +278,12 @@ export default async function AgriculturalContractorsPage() {
               </li>
             ))}
           </ul>
-
-          <div className={c.heroCta} id="join">
-            {/* Same event as the homepage operators band, so the supply
-                funnel stays comparable across both entry points. */}
-            <TrackedLink
-              href="/signup"
-              event="operator_apply"
-              params={{ location: 'contractors_hero' }}
-              className={f.btnPrimary}
-            >
-              Join the network →
-            </TrackedLink>
-            <p className={c.heroMeta}>
-              Free to join. No monthly fee. Nothing comes off your invoice.
-            </p>
-          </div>
+          <p className={`${a.sub} ${c.heroSub}`} style={{ marginTop: 24 }}>
+            Farmers, smallholders and paddock owners tell us what needs doing.
+            We put it in front of the contractors covering that ground. You
+            price the jobs that suit your kit and your diary, and get on with
+            the work you&rsquo;re good at.
+          </p>
         </div>
       </main>
 

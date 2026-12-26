@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { CountyJobsFinder } from '@/components/find/CountyJobsFinder';
 import { TrackedLink } from '@/components/home/Track';
 import { FloatingJoin } from '@/components/contractors/FloatingJoin';
 import { PageTracker } from '@/components/PageTracker';
 import { CredSection, FaqSection } from '@/components/paddock/PaddockSections';
+import { UK_COUNTY_NAMES } from '@/lib/coverage';
+import { getOpenJobsByCounty } from '@/lib/openJobs';
 import { HPM_URL } from '@/lib/site';
 import a from '../auth.module.css';
 import s from '../landing.module.css';
@@ -115,7 +118,11 @@ const faqs = [
   },
 ];
 
-export default function PaddockCarePage() {
+// The county lookup reads the open jobs; hourly, as /agriculturalcontractors.
+export const revalidate = 3600;
+
+export default async function PaddockCarePage() {
+  const openJobs = await getOpenJobsByCounty();
   return (
     <div className={a.wrap}>
       <PageTracker path="/paddock-care" />
@@ -127,10 +134,14 @@ export default function PaddockCarePage() {
           <h1 className={`${a.title} ${c.heroTitle}`}>
             Small paddock jobs, <em>sent to you.</em>
           </h1>
-          <p className={`${a.sub} ${c.heroSub}`}>
-            Horse owners and smallholders tell us what their paddocks need. We send you the
-            jobs near your yard, and you price the ones that suit your kit.
-          </p>
+          <div id="join">
+            <CountyJobsFinder
+              counties={[...UK_COUNTY_NAMES].sort()}
+              openJobs={openJobs}
+              signupHref={SIGNUP}
+              location="paddock_care_hero"
+            />
+          </div>
 
           <ul className={c.trust}>
             {['Free to join', 'You set the price', 'Jobs within 40 miles', 'Paid on your invoice'].map(
@@ -141,20 +152,10 @@ export default function PaddockCarePage() {
               ),
             )}
           </ul>
-
-          <div className={c.heroCta} id="join">
-            <TrackedLink
-              href={SIGNUP}
-              event="operator_apply"
-              params={{ location: 'paddock_care_hero' }}
-              className={f.btnPrimary}
-            >
-              Join free →
-            </TrackedLink>
-            <p className={c.heroMeta}>
-              Two minutes to register. No monthly fee. Nothing comes off your invoice.
-            </p>
-          </div>
+          <p className={`${a.sub} ${c.heroSub}`} style={{ marginTop: 24 }}>
+            Horse owners and smallholders tell us what their paddocks need. We send you the
+            jobs near your yard, and you price the ones that suit your kit.
+          </p>
         </div>
       </main>
 

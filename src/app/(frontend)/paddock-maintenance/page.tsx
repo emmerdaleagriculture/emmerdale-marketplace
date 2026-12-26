@@ -115,13 +115,17 @@ export default async function PaddockMaintenancePage() {
             Paddock maintenance: <em>tell us what needs doing.</em>
           </h1>
           <p className={a.sub}>
+            Describe the job and contractors near you send prices. Free, no obligation.
+          </p>
+
+          <StartJobForm />
+
+          <p className={a.sub} style={{ marginTop: 28 }}>
             An overgrown paddock, a field of docks and nettles, grass that got
             away from you over the summer. Describe it in your own words and
             we&rsquo;ll pass it to agricultural contractors covering your area,
             free, and with no obligation to accept a quote.
           </p>
-
-          <StartJobForm />
         </div>
       </main>
 
