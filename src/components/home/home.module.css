@@ -2025,10 +2025,21 @@
 }
 .hayCta {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.hayStock {
+  margin: 0;
+}
+.hayStock strong {
+  display: block;
+  font-size: clamp(32px, 4vw, 42px);
+  line-height: 1.1;
 }
 @media (min-width: 900px) {
   .hayCta {
-    justify-content: flex-end;
+    justify-self: end;
   }
 }
