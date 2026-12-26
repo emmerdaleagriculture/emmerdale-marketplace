@@ -21,6 +21,7 @@ import { HOME_SERVICES } from '@/lib/home/services';
 import { HAY_CARD_SLUG } from '@/lib/hay/handoff';
 import { HEADLINE, KICKER, OPERATOR_QUESTION, PROMISES, STANDFIRST, TICKER } from '@/lib/home/proposition';
 import { getHayCoverage } from '@/lib/hay/coverage.server';
+import { getHayStock } from '@/lib/hay/stock.server';
 import { getCountyCoverage } from '@/lib/reference';
 import { allCountyRefs } from '@/lib/verticals';
 import {
@@ -196,13 +197,18 @@ const Tick = () => (
 );
 
 export default async function LandingPage() {
-  const [coverage, counties, hayCoverage] = await Promise.all([
+  const [coverage, counties, hayCoverage, hayStock] = await Promise.all([
     getCountyCoverage(),
     allCountyRefs(),
     // An extra: if it can't be read the page goes out without the hay map.
     getHayCoverage().catch((err) => {
       console.error('[home] hay coverage failed:', err);
       return {};
+    }),
+    // Likewise: no figure is better than a wrong one.
+    getHayStock().catch((err) => {
+      console.error('[home] hay stock failed:', err);
+      return 0;
     }),
   ]);
   const coveredCounties = UK_COUNTY_NAMES.filter((n) => (coverage[n] ?? 0) > 0);
@@ -307,6 +313,11 @@ export default async function LandingPage() {
               </p>
             </div>
             <div className={s.hayCta}>
+              {hayStock > 0 && (
+                <p className={s.hayStock}>
+                  <strong>{hayStock.toLocaleString('en-GB')}</strong> bales for sale in our marketplace today
+                </p>
+              )}
               <CtaLink href="/hay-bales/buy" location="home_hay_band" className={`${s.btn} ${s.btnLg} ${s.btnYellow}`}>
                 Find bales near you now
               </CtaLink>
