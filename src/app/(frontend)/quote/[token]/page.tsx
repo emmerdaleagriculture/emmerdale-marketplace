@@ -20,6 +20,8 @@ import { BoundaryPreview } from '@/components/job/BoundaryPreview';
 import type { BoundaryPolygon } from '@/lib/jobParse/geometry';
 import { PricePosition } from './PricePosition';
 import { QuoteForm } from './QuoteForm';
+import { HayStockInvite } from './HayStockInvite';
+import { HAY_SERVICE_ID } from '@/lib/hay/catalog';
 import { CustomerContact, type RevealedContact } from './CustomerContact';
 import { DeclineForm } from './DeclineForm';
 import { ContactUsButton } from '@/components/ContactUsButton';
@@ -37,9 +39,6 @@ export const metadata: Metadata = {
 };
 
 // The token is the auth — every load is a live lookup.
-/** Hay, straw and haylage: the fee is £2 a bale (20261129120000). */
-const HAY_SERVICE_ID = 16;
-
 export const dynamic = 'force-dynamic';
 
 /**
@@ -68,7 +67,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
     if (error) console.error('[sq] record view failed:', error.message);
   });
   // Everything depends only on the invitation: one round trip, not four.
-  const [live, photos, positionRes, threadState, threadMessages, moderatedUntil, visits, visitBlock, passed, contractorRes] = await Promise.all([
+  const [live, photos, positionRes, threadState, threadMessages, moderatedUntil, visits, visitBlock, passed, contractorRes, hayListingRes] = await Promise.all([
     getLiveQuote(js.id, invitation.contractor_id),
     signPhotos(js.photo_paths),
     // Where their price sits, and whether the customer has seen it. Returns no
@@ -90,10 +89,17 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
     visitBlocked(invitation.id, 'contractor'),
     getPassOnCurrentPrice(js.id, invitation.contractor_id),
     admin.from('contractors').select('status, paid_only_since').eq('id', invitation.contractor_id).maybeSingle(),
+    // Any listing at all, removed or off sale included: they know the shop.
+    service?.id === HAY_SERVICE_ID
+      ? admin.from('hay_listings').select('id').eq('contractor_id', invitation.contractor_id).limit(1)
+      : null,
   ]);
   // Suspended: the thread is the banner alone, and the words stay on the server.
   const suspended = contractorRes.data?.status === 'suspended';
   const messages = suspended ? [] : threadMessages;
+  // A failed read (data null) shows nothing rather than inviting a supplier
+  // who already lists.
+  const inviteToList = !suspended && hayListingRes?.data?.length === 0;
   // An agreed visit is the one thing before award that shows the contractor
   // where the customer is and how to reach them. Read only when there is one
   // to show it for, and not once the thread has closed around a job that
@@ -470,6 +476,8 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                 </div>
               )}
 
+              {live && inviteToList && <HayStockInvite />}
+
               {/* Only rendered once enough others have priced — the threshold
                   is decided in SQL, so a thin field simply returns nulls and
                   nothing appears here. */}
@@ -525,6 +533,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
                   areaPriced={Boolean(service?.area_priced && acres)}
                   acres={acres}
                   revising={Boolean(live)}
+                  afterSent={!live && inviteToList ? <HayStockInvite /> : null}
                   defaultValidUntil={js.expires_at ? js.expires_at.slice(0, 10) : null}
                 />
               </div>

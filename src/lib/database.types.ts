@@ -2141,6 +2141,12 @@ export type Database = {
         }
         Relationships: []
       }
+      hay_stock_invites: {
+        Row: { contractor_id: string; submission_id: string | null; created_at: string }
+        Insert: { contractor_id: string; submission_id?: string | null; created_at?: string }
+        Update: { contractor_id?: string; submission_id?: string | null; created_at?: string }
+        Relationships: []
+      }
       hay_suppliers: {
         Row: {
           collect: boolean
