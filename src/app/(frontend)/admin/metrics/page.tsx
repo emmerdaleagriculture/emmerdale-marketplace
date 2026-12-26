@@ -12,6 +12,7 @@ import { CommissionTest } from './CommissionTest';
 import { MessagesSection } from './MessagesSection';
 import { WaitingJobs, loadWaitingJobs } from './WaitingJobs';
 import { TOKEN_PACK } from '@/lib/books/askTokens';
+import { MEMBERSHIP_NAMES } from '@/lib/membership';
 
 export const metadata: Metadata = { title: 'Overview · Admin' };
 export const dynamic = 'force-dynamic';
@@ -490,7 +491,7 @@ export default async function AdminDashboard() {
             />
             <Tile
               value={n(pm.windows_30d.jobs)}
-              label="Jobs held for premium, 30 days"
+              label="Jobs held for members, 30 days"
               hint={`${n(pm.windows_30d.premium_priced)} priced by a member · ${n(pm.windows_30d.premium_booked)} booked`}
             />
             <Tile
@@ -520,7 +521,7 @@ export default async function AdminDashboard() {
                     <Link href={`/admin/contractors/${m.id}`}>{m.name}</Link>
                   </td>
                   <td>
-                    {m.tier === 'open' ? 'Open · ' : ''}
+                    {m.tier ? `${MEMBERSHIP_NAMES[m.tier]} · ` : ''}
                     {m.kind === 'annual' ? 'Yearly' : m.kind === 'comped' ? 'Comped' : 'Monthly'}
                     {m.status === 'past_due' ? ' · payment failed' : ''}
                   </td>

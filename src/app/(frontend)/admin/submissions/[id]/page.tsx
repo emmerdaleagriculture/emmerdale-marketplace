@@ -1,3 +1,4 @@
+import { jobEventLabel, jobEventReason } from '@/lib/sealedQuotes/jobEventLabels';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -684,10 +685,10 @@ export default async function SubmissionDetailPage({
                 <td>
                   {e.event_type === 'status_change'
                     ? `${e.from_status ?? '·'} → ${e.to_status ?? '·'}`
-                    : e.event_type}
+                    : jobEventLabel(e.event_type)}
                 </td>
                 <td>{e.actor_type}</td>
-                <td>{e.reason ?? '—'}</td>
+                <td>{jobEventReason(e.reason)}</td>
               </tr>
             ))}
           </AdminTable>
