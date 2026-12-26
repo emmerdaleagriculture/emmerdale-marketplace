@@ -79,7 +79,7 @@ describe('hayJobTitle', () => {
   it('says what is wanted and how it moves', () => {
     expect(hayJobTitle({ forage: 'hay', bale_count: '20', bale_size: 'not_sure', delivery: 'collect' })).toBe('20 bales of hay, customer collects');
     expect(hayJobTitle({ forage: 'hay,straw', bale_count: '6', bale_size: 'round', delivery: 'delivered' })).toBe('6 round bales of hay/straw, delivered');
-    expect(hayJobTitle({ forage: 'wrapped_haylage', bale_count: '1', bale_size: 'large_square', delivery: 'either' })).toBe('1 large square bale of wrapped haylage, delivery or collection');
+    expect(hayJobTitle({ forage: 'haylage', bale_count: '1', bale_size: 'large_square', delivery: 'either' })).toBe('1 large square bale of haylage, delivery or collection');
     expect(hayJobTitle({ forage: 'hay', bale_count: '4' })).toBe('4 bales of hay');
   });
   it('is null when it cannot say, so the service name is used', () => {
