@@ -17,7 +17,7 @@ import type { VerticalKey } from '@/lib/verticals';
  *    never found are held back.
  *  - Paddock: out of season, and the pages that bring the most leads. None.
  *
- * A hay page opens by itself once bales are in reach of the county, and stays
+ * A hay page opens by itself once bales are in reach of most of the county, and stays
  * open for 60 days after the last of them goes (hay/countyStock.ts, run by the
  * hourly hay-orders job). Any page can be opened for good by deleting its slug:
  * do that once it has two or more jobs there. Look at the tractor and paddock

@@ -1,6 +1,6 @@
 import { averageReachByCounty } from '@/lib/radiusCoverage';
 import { BALE_SIZES, FORAGES, hayFeePerBale, type BaleSize, type Forage } from './catalog';
-import { hayReach, type HayReachRow } from './coverage';
+import type { HayReachRow } from './coverage';
 
 /** One row of a county page's stock table: a forage in a bale size. */
 export type CountyStockLine = {
@@ -26,18 +26,27 @@ export type CountyStockRow = {
 
 /** A supplier counts for a county once they reach this share of it, so clipping a corner doesn't. */
 const MIN_SHARE = 0.25;
-/** Suppliers a typical spot in the county must have in reach for the page to open. */
-const OPEN_AT = 1;
+/**
+ * Suppliers in reach of a spot in the county, on average, for the page to
+ * open: half, so a typical spot has one. Not 1, which a single supplier only
+ * meets by covering every corner (one in the middle of Suffolk scores 0.997).
+ */
+const OPEN_AT = 0.5;
 /** How long a page stays open after the last bale in reach goes. */
 export const STAY_OPEN_DAYS = 60;
 
-/** The bales on sale that can be delivered to, or collected from, each county. */
+/**
+ * The bales on sale that can be delivered to, or collected from, each county,
+ * and how many of those suppliers an average spot in it has in reach. Both
+ * count the same suppliers, so a page never opens with nothing to show.
+ */
 export function stockByCounty(
   rows: HayStockRow[],
   roadFactor: number,
   collectMaxMiles: number,
-): Record<string, CountyStockLine[]> {
+): Record<string, { lines: CountyStockLine[]; reach: number }> {
   const out: Record<string, Map<string, CountyStockLine>> = {};
+  const reach: Record<string, number> = {};
   for (const r of rows) {
     const at = (miles: number) =>
       averageReachByCounty([{ lat: Number(r.yard_lat), lng: Number(r.yard_lng), miles: miles / roadFactor }]);
@@ -45,10 +54,12 @@ export function stockByCounty(
     const collects = r.collect ? at(collectMaxMiles) : {};
     for (const county of new Set([...Object.keys(delivers), ...Object.keys(collects)])) {
       const collect = (collects[county] ?? 0) >= MIN_SHARE;
+      let share = 0;
       for (const l of r.hay_listings) {
         // Below the supplier's minimum there is nothing they would deliver.
         const delivery = (delivers[county] ?? 0) >= MIN_SHARE && l.stock_bales >= (r.delivery_min_bales ?? 1);
         if (l.stock_bales <= 0 || (!delivery && !collect)) continue;
+        share = Math.max(share, delivery ? delivers[county] : 0, collect ? collects[county] : 0);
         const lines = (out[county] ??= new Map());
         const key = `${l.forage} ${l.bale_size}`;
         const price = l.price_pence + hayFeePerBale(l.bale_size);
@@ -62,13 +73,14 @@ export function stockByCounty(
           collect: collect || (seen?.collect ?? false),
         });
       }
+      if (share > 0) reach[county] = (reach[county] ?? 0) + share;
     }
   }
   const order = FORAGES.flatMap((f) => BALE_SIZES.map((b) => `${f.value} ${b.value}`));
   return Object.fromEntries(
     Object.entries(out).map(([county, lines]) => [
       county,
-      order.flatMap((k) => (lines.has(k) ? [lines.get(k)!] : [])),
+      { lines: order.flatMap((k) => (lines.has(k) ? [lines.get(k)!] : [])), reach: reach[county] },
     ]),
   );
 }
@@ -88,19 +100,18 @@ export function nextCountyStock(
   collectMaxMiles: number,
   now: Date,
 ): { rows: CountyStockRow[]; changed: string[]; openChanged: boolean } {
-  const reach = averageReachByCounty(hayReach(rows, roadFactor, collectMaxMiles));
   const stock = stockByCounty(rows, roadFactor, collectMaxMiles);
   const before = new Map(previous.map((p) => [p.county, p]));
   const cutoff = now.getTime() - STAY_OPEN_DAYS * 86_400_000;
 
   const changed: string[] = [];
   let openChanged = false;
-  const next = [...new Set([...before.keys(), ...Object.keys(reach), ...Object.keys(stock)])].sort().map((county) => {
+  const next = [...new Set([...before.keys(), ...Object.keys(stock)])].sort().map((county) => {
     const was = before.get(county);
-    const last = (reach[county] ?? 0) >= OPEN_AT ? now.toISOString() : (was?.last_in_reach_at ?? null);
+    const last = (stock[county]?.reach ?? 0) >= OPEN_AT ? now.toISOString() : (was?.last_in_reach_at ?? null);
     const row: CountyStockRow = {
       county,
-      lines: stock[county] ?? [],
+      lines: stock[county]?.lines ?? [],
       open: last !== null && new Date(last).getTime() >= cutoff,
       last_in_reach_at: last,
     };

@@ -27,7 +27,7 @@ describe('stockByCounty', () => {
       1.2,
       60,
     );
-    expect(by.Hampshire).toEqual([{ forage: 'hay', size: 'small', bales: 140, fromPence: 450, delivery: true, collect: true }]);
+    expect(by.Hampshire.lines).toEqual([{ forage: 'hay', size: 'small', bales: 140, fromPence: 450, delivery: true, collect: true }]);
     expect(by.Highland).toBeUndefined();
   });
 
@@ -43,6 +43,19 @@ describe('stockByCounty', () => {
 });
 
 describe('nextCountyStock', () => {
+  it('opens for one supplier who misses the odd corner', () => {
+    // Mid Suffolk: 50 straight-line miles reach 99.7% of the county.
+    const r = run([], [supplier({ yard_lat: 52.19, yard_lng: 1.0 })]).rows.find((x) => x.county === 'Suffolk');
+    expect(r?.open).toBe(true);
+  });
+
+  it('stays shut when suppliers only clip the county, however many', () => {
+    const clip = supplier({ collect: false, delivers: true, delivery_radius_miles: 12, delivery_min_bales: 1 });
+    const r = run([], Array.from({ length: 12 }, () => clip));
+    expect(hants(r.rows)?.open ?? false).toBe(false);
+    for (const row of r.rows) if (row.open) expect(row.lines.length).toBeGreaterThan(0);
+  });
+
   it('opens a county when bales come into reach', () => {
     const first = run([], [supplier()]);
     expect(hants(first.rows)).toMatchObject({ open: true, last_in_reach_at: now.toISOString() });

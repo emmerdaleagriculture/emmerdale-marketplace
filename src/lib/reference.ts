@@ -73,10 +73,13 @@ export const getCountyCoverage = unstable_cache(
 export const getCountyServiceCoverage = unstable_cache(
   async (serviceId: number): Promise<Record<string, number>> => {
     const supabase = createServiceRoleClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('county_service_coverage')
       .select('name, contractors')
       .eq('service_id', serviceId);
+    // Thrown, not read as "no contractors": that would be cached, and take the
+    // county pages out of Google for a week.
+    if (error) throw error;
     const counts: Record<string, number> = {};
     for (const row of data ?? []) {
       if (row.name && row.contractors) counts[row.name] = row.contractors;
