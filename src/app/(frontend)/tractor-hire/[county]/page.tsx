@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { CountyVerticalPage } from '@/components/verticals/CountyVerticalPage';
 import { allCountyRefs, resolveCountyBySlug, VERTICALS } from '@/lib/verticals';
 import { getCountyServiceCoverage } from '@/lib/reference';
+import { isHeldBack } from '@/lib/countyIndexing';
 import { TRACTOR_HIRE_COUNTY_EXTRAS } from '@/lib/countyExtras';
 
 export const dynamicParams = false;
@@ -36,7 +37,8 @@ export async function generateMetadata({
     alternates: { canonical: `/tractor-hire/${county}` },
     // Only ask Google to index counties we actually cover — keeps thin,
     // no-coverage pages out of the index while still capturing enquiries.
-    robots: { index: coverage > 0, follow: true },
+    // Some covered counties are held back too: see countyIndexing.ts.
+    robots: { index: coverage > 0 && !isHeldBack('tractor-hire', county), follow: true },
   };
 }
 

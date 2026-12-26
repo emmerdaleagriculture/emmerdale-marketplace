@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { allCountyRefs } from '@/lib/verticals';
 import { getCountyServiceCoverage, getCountyDirectory } from '@/lib/reference';
 import { VERTICALS } from '@/lib/verticals';
+import { isHeldBack } from '@/lib/countyIndexing';
 import { getNotesData, countByTag } from '@/lib/notes/data';
 import { getCostSnapshot } from '@/lib/costPerAcre/load';
 import { EMPTY_SNAPSHOT } from '@/lib/costPerAcre/model';
@@ -84,14 +85,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const directoryListed = Object.values(directory).some((entries) => entries.length > 0);
   // Only list hay/tractor county pages a contractor of THAT service covers —
   // the same per-service rule as the page's own robots meta, so we never
-  // submit a page that is noindex, or a tractor-hire page whose only
+  // submit a page that is noindex (countyIndexing.ts holds some back), or a tractor-hire page whose only
   // "coverage" is a straw supplier.
   const countyPages: MetadataRoute.Sitemap = [
     ...counties
-      .filter((c) => (hayCoverage[c.name] ?? 0) > 0)
+      .filter((c) => (hayCoverage[c.name] ?? 0) > 0 && !isHeldBack('hay-bales', c.slug))
       .map((c) => ({ url: `${SITE}/hay-bales/${c.slug}`, lastModified: DATES.verticalCounty, changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...counties
-      .filter((c) => (tractorCoverage[c.name] ?? 0) > 0)
+      .filter((c) => (tractorCoverage[c.name] ?? 0) > 0 && !isHeldBack('tractor-hire', c.slug))
       .map((c) => ({ url: `${SITE}/tractor-hire/${c.slug}`, lastModified: DATES.verticalCounty, changeFrequency: 'monthly' as const, priority: 0.5 })),
   ];
 

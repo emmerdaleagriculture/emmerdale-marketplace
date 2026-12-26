@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { CountyVerticalPage } from '@/components/verticals/CountyVerticalPage';
 import { allCountyRefs, resolveCountyBySlug, VERTICALS } from '@/lib/verticals';
 import { getCountyServiceCoverage } from '@/lib/reference';
+import { isHeldBack } from '@/lib/countyIndexing';
 
 export const dynamicParams = false;
 // A week, not a day. Hundreds of county pages each see under a visit a day,
@@ -34,7 +35,8 @@ export async function generateMetadata({
     alternates: { canonical: `/hay-bales/${county}` },
     // Only ask Google to index counties we actually cover — keeps thin,
     // no-coverage pages out of the index while still capturing enquiries.
-    robots: { index: coverage > 0, follow: true },
+    // Some covered counties are held back too: see countyIndexing.ts.
+    robots: { index: coverage > 0 && !isHeldBack('hay-bales', county), follow: true },
   };
 }
 
